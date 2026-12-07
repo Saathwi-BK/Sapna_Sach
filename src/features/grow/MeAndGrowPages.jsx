@@ -1,0 +1,699 @@
+import React, { useState } from 'react';
+import {
+  Award,
+  Calendar,
+  Check,
+  ChevronRight,
+  HeartPulse,
+  Megaphone,
+  MessageSquare,
+  Palette,
+  PhoneCall,
+  RefreshCw,
+  Send,
+  Settings as SettingsIcon,
+  Share2,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Store,
+  Users,
+} from 'lucide-react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useApp } from '../../context/AppContext';
+import { TRUSTED_SITES } from '../../data/demoData';
+import { LANGUAGES } from '../../lib/i18n';
+import { generateHelperReply } from '../../lib/aiEngine';
+import {
+  AIBox,
+  BottomSheet,
+  DemoDataChip,
+  EstimateChip,
+  InlineSpeak,
+  PageHeader,
+  PrimaryButton,
+  SecondaryButton,
+} from '../../components/ui/Buttons';
+import { ListingCard, TrustedLinkCard } from '../../components/cards/Cards';
+import { MicButton } from '../../components/voice/VoiceControls';
+
+const BRAND_PALETTES = [
+  { name: 'Saffron Glow', primary: '#F59E0B', accent: '#3730A3', bg: '#FFF8EC' },
+  { name: 'Deep Indigo', primary: '#3730A3', accent: '#F59E0B', bg: '#EEF2FF' },
+  { name: 'Marigold Spice', primary: '#D97706', accent: '#1E1B4B', bg: '#FEF3C7' },
+  { name: 'Festival Coral', primary: '#F97316', accent: '#3730A3', bg: '#FFF7ED' },
+  { name: 'Mint Trust', primary: '#16A34A', accent: '#1E1B4B', bg: '#ECFDF5' },
+  { name: 'Royal Plum', primary: '#6D28D9', accent: '#F59E0B', bg: '#F5F3FF' },
+];
+
+export function MeHubPage() {
+  const { state, updateUser, myShop, t } = useApp();
+  const navigate = useNavigate();
+
+  const role = state.user?.roleMode || 'dreamer';
+
+  const links = [
+    { icon: Store, label: t('me.myShop'), sub: myShop?.shopName, to: `/shop/${myShop?.id || 'seller-lakshmi'}` },
+    { icon: Palette, label: t('me.brandKit'), sub: 'Name, colours, story & share link', to: '/me/shop' },
+    { icon: Megaphone, label: t('me.adMaker'), sub: 'Poster, WhatsApp, Reel script', to: '/me/ads' },
+    { icon: Calendar, label: t('me.festivalPlanner'), sub: 'Upcoming festival offer ideas', to: '/me/ads/festival' },
+    { icon: Users, label: t('me.socialSetup'), sub: 'WhatsApp, Google Maps, Instagram', to: '/me/social-setup' },
+    { icon: MessageSquare, label: t('chat.title'), sub: `${state.threads.length} active conversation(s)`, to: '/chat' },
+    { icon: HeartPulse, label: t('me.healthScore'), sub: 'Score, tips & Smart Price Helper', to: '/me/health' },
+    { icon: SettingsIcon, label: t('me.settings'), sub: 'Language & accessibility mode', to: '/settings' },
+  ];
+
+  return (
+    <div>
+      <PageHeader title={t('me.title')} />
+      <div className="page-pad">
+        {/* Role Mode Switcher (PRD Section 2) */}
+        <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--indigo-700)' }}>
+            {t('me.roleMode')}
+          </span>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+            {[
+              ['dreamer', t('me.roleDreamer')],
+              ['seller', t('me.roleSeller')],
+              ['buyer', t('me.roleBuyer')],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => updateUser({ roleMode: id })}
+                className={`ss-chip ${role === id ? 'ss-chip-saffron' : ''}`}
+                style={{ justifyContent: 'center', fontWeight: 700 }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {links.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.to}
+              type="button"
+              onClick={() => navigate(item.to)}
+              className="ss-card ss-card-interactive"
+              style={{ display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left' }}
+            >
+              <span
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 14,
+                  background: 'var(--saffron-100)',
+                  color: 'var(--indigo-900)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <Icon size={20} />
+              </span>
+              <div style={{ flex: 1 }}>
+                <strong style={{ color: 'var(--indigo-900)' }}>{item.label}</strong>
+                <div style={{ fontSize: '0.84rem', color: 'var(--ink-500)' }}>{item.sub}</div>
+              </div>
+              <ChevronRight size={19} color="#6B7280" />
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function MyShopEditorPage() {
+  const { myShop, updateSellerProfile, showToast, t } = useApp();
+  const navigate = useNavigate();
+
+  const [shopName, setShopName] = useState(myShop?.shopName || 'Lakshmi Home Bakes');
+  const [story, setStory] = useState(myShop?.story || '');
+  const [city, setCity] = useState(myShop?.city || 'Chennai');
+  const [palette, setPalette] = useState(myShop?.brandColors || BRAND_PALETTES[0]);
+
+  const handleSave = () => {
+    updateSellerProfile(myShop.id, { shopName, story, city, brandColors: palette });
+    showToast('Brand kit saved!');
+    navigate(`/shop/${myShop.id}`);
+  };
+
+  return (
+    <div>
+      <PageHeader title={t('me.brandKit')} backTo="/me" />
+      <div className="page-pad">
+        {/* Live Logo Preview */}
+        <div
+          className="ss-card"
+          style={{
+            background: palette.bg,
+            borderColor: palette.primary,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 14,
+          }}
+        >
+          <div
+            style={{
+              width: 64,
+              height: 64,
+              borderRadius: 20,
+              background: palette.primary,
+              color: '#FFFFFF',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontFamily: 'var(--font-heading)',
+              fontSize: '2rem',
+              fontWeight: 800,
+              flexShrink: 0,
+            }}
+          >
+            {shopName.charAt(0) || 'S'}
+          </div>
+          <div>
+            <h2 style={{ color: palette.accent }}>{shopName}</h2>
+            <p style={{ fontSize: '0.86rem' }}>{city}</p>
+          </div>
+        </div>
+
+        <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div>
+            <label className="ss-label">Shop name</label>
+            <input className="ss-input" value={shopName} onChange={(e) => setShopName(e.target.value)} />
+          </div>
+          <div>
+            <label className="ss-label">City / Area</label>
+            <input className="ss-input" value={city} onChange={(e) => setCity(e.target.value)} />
+          </div>
+          <div>
+            <label className="ss-label">One-line story</label>
+            <textarea className="ss-textarea" value={story} onChange={(e) => setStory(e.target.value)} />
+          </div>
+
+          <div>
+            <label className="ss-label">Brand colours (6 palettes)</label>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+              {BRAND_PALETTES.map((p) => (
+                <button
+                  key={p.name}
+                  type="button"
+                  onClick={() => setPalette(p)}
+                  className="ss-chip"
+                  style={{
+                    justifyContent: 'center',
+                    borderColor: palette.primary === p.primary ? p.primary : 'var(--line)',
+                    borderWidth: palette.primary === p.primary ? 2 : 1,
+                    background: p.bg,
+                  }}
+                >
+                  <span style={{ width: 14, height: 14, borderRadius: 99, background: p.primary }} />
+                  <span style={{ fontSize: '0.72rem' }}>{p.name.split(' ')[0]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <PrimaryButton icon={Check} onClick={handleSave}>
+          {t('common.save')} & Preview Shop
+        </PrimaryButton>
+      </div>
+    </div>
+  );
+}
+
+export function PublicShopPage() {
+  const { sellerId } = useParams();
+  const { state, addReview, showToast, t } = useApp();
+  const navigate = useNavigate();
+
+  const seller = state.sellers.find((s) => s.id === sellerId) || state.sellers[0];
+  const shopListings = state.listings.filter((l) => l.sellerId === seller?.id);
+  const shopReviews = state.reviews.filter((r) => r.sellerId === seller?.id);
+
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [stars, setStars] = useState(5);
+  const [reviewText, setReviewText] = useState('');
+
+  if (!seller) return null;
+
+  const shareShop = async () => {
+    const url = window.location.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: seller.shopName, text: seller.story, url });
+        return;
+      } catch {
+        // fallback
+      }
+    }
+    navigator.clipboard?.writeText(url);
+    showToast('Shop link copied!');
+  };
+
+  const digits = (seller.phone || '+919840123456').replace(/\D/g, '');
+
+  return (
+    <div style={{ paddingBottom: 80 }}>
+      <PageHeader
+        title={seller.shopName}
+        backTo={-1}
+        rightSlot={
+          <button type="button" className="ss-chip" onClick={shareShop}>
+            <Share2 size={16} /> {t('common.share')}
+          </button>
+        }
+      />
+
+      <div className="page-pad">
+        {/* Hero Cover */}
+        <div
+          className="ss-card"
+          style={{
+            background: seller.brandColors?.bg || 'var(--saffron-100)',
+            borderColor: seller.brandColors?.primary || 'var(--saffron-500)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+          }}
+        >
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            <div
+              style={{
+                width: 60,
+                height: 60,
+                borderRadius: 18,
+                background: seller.brandColors?.primary || '#F59E0B',
+                color: '#FFFFFF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontFamily: 'var(--font-heading)',
+                fontSize: '1.8rem',
+                fontWeight: 800,
+                flexShrink: 0,
+              }}
+            >
+              {seller.shopName.charAt(0)}
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                {seller.isNew && (
+                  <span className="ss-chip ss-chip-founding" style={{ minHeight: 26, fontSize: '0.72rem' }}>
+                    <Award size={13} /> {t('match.foundingSeller')}
+                  </span>
+                )}
+                {seller.isDemo && <DemoDataChip />}
+              </div>
+              <h2 style={{ marginTop: 4 }}>{seller.shopName}</h2>
+              <p style={{ fontSize: '0.86rem', color: 'var(--ink-500)' }}>
+                {seller.name} · {seller.city}
+              </p>
+            </div>
+            <InlineSpeak text={`${seller.shopName}. ${seller.story}`} />
+          </div>
+          <p>{seller.story}</p>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {(seller.languages || []).map((l) => (
+              <span key={l} className="ss-chip" style={{ minHeight: 28, fontSize: '0.76rem' }}>
+                Speaks {l.toUpperCase()}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* Listings Grid */}
+        <h2 style={{ fontSize: '1.1rem' }}>Products & Services ({shopListings.length})</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          {shopListings.map((l) => (
+            <ListingCard key={l.id} listing={l} seller={seller} onClick={() => navigate(`/market/listing/${l.id}`)} />
+          ))}
+        </div>
+
+        {/* Reviews & Trust (PRD Section 7.25) */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
+          <h2 style={{ fontSize: '1.1rem' }}>{t('shop.reviews')}</h2>
+          <button type="button" className="ss-chip ss-chip-saffron" onClick={() => setReviewOpen(true)}>
+            {t('shop.writeReview')}
+          </button>
+        </div>
+
+        <AIBox title={t('shop.aiReviewSummary')} speakText="Buyers love fresh taste, neat packing, and warm polite communication.">
+          <p style={{ fontSize: '0.92rem' }}>
+            ⭐ <strong>{seller.rating || 4.9}</strong> ({shopReviews.length || seller.reviewCount} reviews) — Buyers love: <em>fresh homemade quality, less sugar option, on-time delivery</em>.
+          </p>
+        </AIBox>
+
+        {shopReviews.map((rev) => (
+          <div key={rev.id} className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <strong>{rev.author}</strong>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: '#B45309', fontWeight: 700 }}>
+                <Star size={14} fill="#F59E0B" color="#F59E0B" /> {rev.rating}
+              </span>
+            </div>
+            <p style={{ fontSize: '0.9rem' }}>{rev.text}</p>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', color: 'var(--ink-500)' }}>
+              <span>{rev.date}</span>
+              {rev.verified && (
+                <span style={{ color: 'var(--success)', fontWeight: 700, display: 'inline-flex', gap: 4 }}>
+                  <ShieldCheck size={14} /> Verified buyer
+                </span>
+              )}
+            </div>
+          </div>
+        ))}
+
+        {/* Sticky Call & WhatsApp Bar (PRD Section 7.4) */}
+        <div
+          className="ss-card"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: 10,
+            position: 'sticky',
+            bottom: 8,
+            zIndex: 15,
+            borderColor: 'var(--saffron-500)',
+          }}
+        >
+          <a href={`tel:+${digits}`} className="ss-btn ss-btn-secondary ss-btn-compact">
+            <PhoneCall size={18} /> {t('shop.call')}
+          </a>
+          <a
+            href={`https://wa.me/${digits}?text=${encodeURIComponent(`Namaste ${seller.name}, I saw ${seller.shopName} on Sapne Sach!`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ss-btn ss-btn-success ss-btn-compact"
+          >
+            {t('shop.whatsapp')}
+          </a>
+        </div>
+      </div>
+
+      <BottomSheet open={reviewOpen} onClose={() => setReviewOpen(false)} title={t('shop.writeReview')}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setStars(n)}
+                className="ss-chip"
+                style={{ minWidth: 48, minHeight: 48, justifyContent: 'center' }}
+              >
+                <Star size={22} fill={n <= stars ? '#F59E0B' : 'none'} color="#F59E0B" />
+              </button>
+            ))}
+          </div>
+          <MicButton
+            value={reviewText}
+            onChange={setReviewText}
+            onSubmit={(txt) => {
+              addReview({ sellerId: seller.id, author: state.user?.name || 'Neighbour', rating: stars, text: txt });
+              setReviewText('');
+              setReviewOpen(false);
+              showToast('Thank you for your review!');
+            }}
+            submitLabel="Post review"
+          />
+        </div>
+      </BottomSheet>
+    </div>
+  );
+}
+
+export function HealthScorePage() {
+  const { state, t } = useApp();
+  const navigate = useNavigate();
+
+  // Smart Price Helper (PRD Section 7.23)
+  const [materials, setMaterials] = useState(280);
+  const [packaging, setPackaging] = useState(40);
+  const [hours, setHours] = useState(2);
+
+  const cost = Number(materials) + Number(packaging) + Number(hours) * 80;
+  const suggestedPrice = Math.round(cost * 1.3);
+
+  const score = state.user?.hasShop ? 78 : 54;
+  const factors = [
+    { label: 'Profile & Story', pct: state.user?.skill ? 90 : 50 },
+    { label: 'Product Photos', pct: state.user?.hasShop ? 85 : 30 },
+    { label: 'Quick Replies', pct: 80 },
+    { label: 'Orders & Reviews', pct: 60 },
+  ];
+
+  return (
+    <div>
+      <PageHeader title={t('health.title')} backTo="/me" />
+      <div className="page-pad">
+        {/* Circular Health Score (PRD Section 7.24) */}
+        <div className="ss-card" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div
+            style={{
+              width: 84,
+              height: 84,
+              borderRadius: 99,
+              background: `conic-gradient(#16A34A ${score * 3.6}deg, #E8DFCC 0deg)`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <div
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: 99,
+                background: '#FFFFFF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontFamily: 'var(--font-heading)',
+                fontSize: '1.5rem',
+                fontWeight: 800,
+                color: 'var(--indigo-900)',
+              }}
+            >
+              {score}
+            </div>
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <h2 style={{ fontSize: '1.15rem' }}>Growing steadily!</h2>
+              <EstimateChip />
+            </div>
+            <p style={{ fontSize: '0.88rem', color: 'var(--ink-500)', marginTop: 4 }}>
+              Great start — adding 1 more daylight photo and sharing a festive poster can boost local orders.
+            </p>
+          </div>
+        </div>
+
+        <div className="ss-card" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          {factors.map((f) => (
+            <div key={f.label} style={{ background: 'var(--cream-50)', padding: 10, borderRadius: 12 }}>
+              <div style={{ fontSize: '0.8rem', color: 'var(--ink-500)' }}>{f.label}</div>
+              <strong style={{ color: 'var(--indigo-900)', fontSize: '1.05rem' }}>{f.pct}%</strong>
+            </div>
+          ))}
+        </div>
+
+        {/* Weekly Tips */}
+        <h2 style={{ fontSize: '1.08rem' }}>{t('health.tipsTitle')}</h2>
+        <div className="ss-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+          <div>
+            <strong>Share your WhatsApp poster in 2 groups</strong>
+            <p style={{ fontSize: '0.84rem', color: 'var(--ink-500)' }}>Takes 2 minutes, brings first enquiries</p>
+          </div>
+          <PrimaryButton compact onClick={() => navigate('/me/ads')}>
+            {t('health.doNow')}
+          </PrimaryButton>
+        </div>
+
+        {/* Smart Price Helper Calculator (PRD Section 7.23) */}
+        <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h2 style={{ fontSize: '1.1rem' }}>Smart Price Helper</h2>
+            <EstimateChip />
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+            <div>
+              <label className="ss-label" style={{ fontSize: '0.78rem' }}>Materials (₹)</label>
+              <input type="number" className="ss-input" value={materials} onChange={(e) => setMaterials(e.target.value)} />
+            </div>
+            <div>
+              <label className="ss-label" style={{ fontSize: '0.78rem' }}>Packing (₹)</label>
+              <input type="number" className="ss-input" value={packaging} onChange={(e) => setPackaging(e.target.value)} />
+            </div>
+            <div>
+              <label className="ss-label" style={{ fontSize: '0.78rem' }}>Hours</label>
+              <input type="number" className="ss-input" value={hours} onChange={(e) => setHours(e.target.value)} />
+            </div>
+          </div>
+          <div className="ss-card" style={{ background: 'var(--indigo-50)', borderColor: '#C7D2FE' }}>
+            <strong style={{ color: 'var(--indigo-900)' }}>Suggested fair price: ₹{suggestedPrice}</strong>
+            <p style={{ fontSize: '0.82rem', color: 'var(--ink-500)', marginTop: 2 }}>
+              Includes ₹{cost} base cost + time + 30% healthy profit margin. Nearby range: ₹{Math.round(suggestedPrice * 0.9)} – ₹{Math.round(suggestedPrice * 1.15)}.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function HelperPage() {
+  const { state, t } = useApp();
+  const [messages, setMessages] = useState([
+    {
+      id: 'h1',
+      role: 'ai',
+      text: 'Namaste! Ask me anything by voice or text — pricing cakes, government schemes, or getting your first buyer.',
+      siteIds: ['udyam'],
+    },
+  ]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const ask = async (qText) => {
+    const q = (qText ?? input).trim();
+    if (!q) return;
+    setInput('');
+    setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: 'user', text: q }]);
+    setLoading(true);
+    try {
+      const reply = await generateHelperReply(q, state.lang);
+      setMessages((prev) => [
+        ...prev,
+        { id: `a-${Date.now()}`, role: 'ai', text: reply.text, siteIds: reply.siteIds },
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div>
+      <PageHeader title={t('helper.title')} backTo={-1} />
+      <div className="page-pad">
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {['How do I price my cake?', 'Which scheme can I apply for?', 'How to get my first 5 buyers?'].map((chip) => (
+            <button key={chip} type="button" className="ss-chip ss-chip-saffron" onClick={() => ask(chip)}>
+              {chip}
+            </button>
+          ))}
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {messages.map((m) => (
+            <div key={m.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div
+                className="ss-card"
+                style={{
+                  alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
+                  maxWidth: '90%',
+                  background: m.role === 'user' ? 'var(--saffron-100)' : 'var(--indigo-50)',
+                  borderColor: m.role === 'user' ? '#F59E0B' : '#C7D2FE',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                  <strong style={{ fontSize: '0.8rem', color: 'var(--indigo-700)' }}>
+                    {m.role === 'user' ? 'You' : t('helper.title')}
+                  </strong>
+                  {m.role === 'ai' && <InlineSpeak text={m.text} />}
+                </div>
+                <p>{m.text}</p>
+              </div>
+              {m.siteIds?.map((sid) => {
+                const site = TRUSTED_SITES.find((s) => s.id === sid);
+                return <TrustedLinkCard key={sid} site={site} />;
+              })}
+            </div>
+          ))}
+          {loading && <div className="ss-chip ss-chip-indigo">{t('common.loading')}</div>}
+        </div>
+
+        <div className="ss-card">
+          <MicButton
+            value={input}
+            onChange={setInput}
+            placeholder={t('helper.placeholder')}
+            onSubmit={ask}
+            submitLabel="Ask"
+            compact
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function SettingsPage() {
+  const { state, setLang, toggleA11y, resetDemo, signOut, t } = useApp();
+  const navigate = useNavigate();
+
+  return (
+    <div>
+      <PageHeader title={t('settings.title')} backTo="/me" />
+      <div className="page-pad">
+        <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <h2>{t('settings.language')}</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            {LANGUAGES.map((l) => (
+              <button
+                key={l.code}
+                type="button"
+                onClick={() => setLang(l.code)}
+                className={`ss-chip ${state.lang === l.code ? 'ss-chip-saffron' : ''}`}
+                style={{ justifyContent: 'center', fontWeight: 700, minHeight: 48 }}
+              >
+                {l.nativeName}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={toggleA11y}
+          className="ss-card ss-card-interactive"
+          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+        >
+          <span style={{ fontWeight: 700, textAlign: 'left' }}>{t('settings.accessibility')}</span>
+          <span className={`ss-chip ${state.a11yMode ? 'ss-chip-indigo' : ''}`}>
+            {state.a11yMode ? 'ON' : 'OFF'}
+          </span>
+        </button>
+
+        <SecondaryButton
+          icon={RefreshCw}
+          onClick={() => {
+            resetDemo();
+            navigate('/welcome');
+          }}
+        >
+          {t('settings.resetDemo')}
+        </SecondaryButton>
+
+        <button
+          type="button"
+          className="ss-btn ss-btn-danger-outline"
+          onClick={() => {
+            signOut();
+            navigate('/welcome');
+          }}
+        >
+          Sign out
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,77 @@
+:root {
+  /* Core Palette (PRD Section 4.1) */
+  --saffron-500: #F59E0B;
+  --saffron-600: #D97706;
+  --saffron-100: #FEF3C7;
+  --indigo-700: #3730A3;
+  --indigo-900: #1E1B4B;
+  --indigo-50: #EEF2FF;
+  --cream-50: #FFF8EC;
+  --white: #FFFFFF;
+  --ink-700: #374151;
+  --ink-500: #6B7280;
+  --line: #E8DFCC;
+  --success: #16A34A;
+  --success-bg: #DCFCE7;
+  --warning: #B45309;
+  --warning-bg: #FEF3C7;
+  --danger: #DC2626;
+  --danger-bg: #FEE2E2;
+  --founding: linear-gradient(135deg, #F59E0B, #F97316);
+
+  /* Typography */
+  --font-heading: 'Baloo 2', 'Noto Sans', system-ui, -apple-system, sans-serif;
+  --font-body: 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+
+  /* Type scale */
+  --text-display: 1.75rem;   /* 28px */
+  --lh-display: 2.25rem;     /* 36px */
+  --text-h1: 1.5rem;         /* 24px */
+  --lh-h1: 2rem;             /* 32px */
+  --text-h2: 1.25rem;        /* 20px */
+  --lh-h2: 1.75rem;          /* 28px */
+  --text-body: 1.0625rem;    /* 17px */
+  --lh-body: 1.7rem;         /* >= 1.6x */
+  --text-caption: 0.875rem;  /* 14px */
+  --lh-caption: 1.25rem;     /* 20px */
+
+  /* Spacing (4px grid) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* Radii */
+  --radius-btn: 16px;
+  --radius-card: 20px;
+  --radius-pill: 9999px;
+  --radius-sheet: 28px;
+
+  /* Warm Shadows */
+  --shadow-card: 0 2px 8px rgba(120, 80, 20, 0.08);
+  --shadow-card-hover: 0 6px 18px rgba(120, 80, 20, 0.12);
+  --shadow-sheet: 0 -8px 24px rgba(30, 27, 75, 0.12);
+  --shadow-fab: 0 6px 20px rgba(245, 158, 11, 0.35);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-med: 220ms;
+}
+
+/* Accessibility Mode: 1.25x root scale & stronger contrast borders */
+html.a11y-mode {
+  font-size: 20px;
+}
+
+html.a11y-mode body {
+  --line: #C7B99B;
+}
+
+html.a11y-mode .ss-card,
+html.a11y-mode .ss-btn-secondary {
+  border-width: 2px;
+}

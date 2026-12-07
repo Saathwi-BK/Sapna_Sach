@@ -1,0 +1,281 @@
+import React from 'react';
+import { ArrowLeft, Loader2, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useApp } from '../../context/AppContext';
+import { EmptyIllustration } from './BrandMark';
+
+export function PrimaryButton({
+  children,
+  icon: Icon,
+  loading = false,
+  compact = false,
+  className = '',
+  ...props
+}) {
+  return (
+    <button
+      type="button"
+      className={`ss-btn ss-btn-primary ${compact ? 'ss-btn-compact' : ''} ${className}`}
+      disabled={loading || props.disabled}
+      {...props}
+    >
+      {loading ? <Loader2 size={20} className="spin" /> : Icon ? <Icon size={20} /> : null}
+      <span>{children}</span>
+    </button>
+  );
+}
+
+export function SecondaryButton({
+  children,
+  icon: Icon,
+  compact = false,
+  className = '',
+  ...props
+}) {
+  return (
+    <button
+      type="button"
+      className={`ss-btn ss-btn-secondary ${compact ? 'ss-btn-compact' : ''} ${className}`}
+      {...props}
+    >
+      {Icon && <Icon size={19} />}
+      <span>{children}</span>
+    </button>
+  );
+}
+
+export function DemoDataChip({ simulated = false }) {
+  const { t } = useApp();
+  return (
+    <span className="ss-chip ss-chip-demo">
+      {simulated ? t('common.simulated') : t('common.demoData')}
+    </span>
+  );
+}
+
+export function AIChip({ label }) {
+  const { t } = useApp();
+  return (
+    <span className="ss-chip ss-chip-indigo" style={{ minHeight: 28, padding: '2px 10px', fontSize: '0.78rem' }}>
+      <Sparkles size={14} />
+      <span>{label || t('common.aiTag')}</span>
+    </span>
+  );
+}
+
+export function EstimateChip({ label }) {
+  const { t } = useApp();
+  return (
+    <span className="ss-chip ss-chip-warning" style={{ minHeight: 28, padding: '2px 10px', fontSize: '0.78rem' }}>
+      <span>{label || t('common.estimateTag')}</span>
+    </span>
+  );
+}
+
+export function AIBox({ title, children, speakText, onEdit, isEstimate = false }) {
+  const { t } = useApp();
+  return (
+    <div
+      className="ss-card"
+      style={{
+        background: 'var(--indigo-50)',
+        borderColor: '#C7D2FE',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 10,
+      }}
+      role="region"
+      aria-live="polite"
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <AIChip />
+          {isEstimate && <EstimateChip />}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {speakText && <InlineSpeak text={speakText} />}
+          {onEdit && (
+            <button
+              type="button"
+              onClick={onEdit}
+              className="ss-chip"
+              style={{ minHeight: 36, fontSize: '0.8rem' }}
+            >
+              {t('common.edit')}
+            </button>
+          )}
+        </div>
+      </div>
+      {title && (
+        <strong style={{ color: 'var(--indigo-900)', fontFamily: 'var(--font-heading)', fontSize: '1.05rem' }}>
+          {title}
+        </strong>
+      )}
+      <div>{children}</div>
+    </div>
+  );
+}
+
+export function InlineSpeak({ text, langOverride }) {
+  const { state, t } = useApp();
+  const [speaking, setSpeaking] = React.useState(false);
+
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return null;
+  }
+
+  const toggle = () => {
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = `${langOverride || state.lang}-IN`;
+      utter.rate = 0.95;
+      utter.onstart = () => setSpeaking(true);
+      utter.onend = () => setSpeaking(false);
+      utter.onerror = () => setSpeaking(false);
+      window.speechSynthesis.speak(utter);
+    } catch {
+      setSpeaking(false);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={speaking ? t('common.stopSpeak') : t('common.speak')}
+      className="ss-chip"
+      style={{
+        minHeight: 40,
+        minWidth: 40,
+        padding: '4px 10px',
+        background: speaking ? 'var(--saffron-100)' : 'var(--white)',
+        borderColor: speaking ? 'var(--saffron-500)' : 'var(--line)',
+        color: 'var(--indigo-700)',
+      }}
+    >
+      {speaking ? <VolumeX size={17} /> : <Volume2 size={17} />}
+      <span style={{ fontSize: '0.78rem' }}>{speaking ? t('common.stopSpeak') : t('common.speak')}</span>
+    </button>
+  );
+}
+
+export function PageHeader({ title, subtitle, backTo, rightSlot }) {
+  const navigate = useNavigate();
+  const { t } = useApp();
+
+  return (
+    <header
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 10,
+        padding: '12px 16px 6px',
+        background: 'var(--cream-50)',
+        position: 'sticky',
+        top: 0,
+        zIndex: 20,
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+        {backTo && (
+          <button
+            type="button"
+            onClick={() => (backTo === -1 ? navigate(-1) : navigate(backTo))}
+            aria-label={t('common.back')}
+            className="ss-chip"
+            style={{ minWidth: 48, minHeight: 48, justifyContent: 'center', padding: 0 }}
+          >
+            <ArrowLeft size={22} color="#1E1B4B" />
+          </button>
+        )}
+        <div style={{ minWidth: 0 }}>
+          <h1 style={{ fontSize: '1.35rem', lineHeight: 1.25 }}>{title}</h1>
+          {subtitle && (
+            <p style={{ fontSize: '0.88rem', color: 'var(--ink-500)', lineHeight: 1.35 }}>{subtitle}</p>
+          )}
+        </div>
+      </div>
+      {rightSlot}
+    </header>
+  );
+}
+
+export function BottomSheet({ open, onClose, title, children }) {
+  const { t } = useApp();
+  if (!open) return null;
+
+  return (
+    <div className="ss-sheet-backdrop" onClick={onClose} role="dialog" aria-modal="true">
+      <div className="ss-sheet" onClick={(e) => e.stopPropagation()}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+          <h2 style={{ fontSize: '1.2rem' }}>{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('common.close')}
+            className="ss-chip"
+            style={{ minWidth: 48, minHeight: 48, justifyContent: 'center', padding: 0 }}
+          >
+            <X size={20} />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function EmptyState({ message, actionLabel, onAction }) {
+  return (
+    <div className="ss-card" style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: 24 }}>
+      <EmptyIllustration />
+      <p style={{ color: 'var(--ink-700)', maxWidth: 280 }}>{message}</p>
+      {actionLabel && onAction && (
+        <PrimaryButton compact onClick={onAction}>
+          {actionLabel}
+        </PrimaryButton>
+      )}
+    </div>
+  );
+}
+
+export function SkeletonCard() {
+  return (
+    <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div className="ss-skeleton" style={{ height: 140, width: '100%' }} />
+      <div className="ss-skeleton" style={{ height: 22, width: '75%' }} />
+      <div className="ss-skeleton" style={{ height: 16, width: '45%' }} />
+    </div>
+  );
+}
+
+export function ConfettiBurst({ show }) {
+  if (!show) return null;
+  const colors = ['#F59E0B', '#3730A3', '#16A34A', '#F97316', '#FEF3C7'];
+  return (
+    <div
+      aria-hidden="true"
+      style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 80 }}
+    >
+      {Array.from({ length: 18 }).map((_, idx) => (
+        <span
+          key={idx}
+          className="ss-confetti-piece"
+          style={{
+            left: `${5 + idx * 5.2}%`,
+            top: `${(idx % 3) * 14}px`,
+            background: colors[idx % colors.length],
+            animationDelay: `${(idx % 5) * 70}ms`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}

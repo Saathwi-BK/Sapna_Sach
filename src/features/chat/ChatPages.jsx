@@ -1,0 +1,356 @@
+import React, { useState } from 'react';
+import {
+  AlertTriangle,
+  Bot,
+  ChevronDown,
+  ChevronUp,
+  Mic,
+  Send,
+  Tag,
+  UserCheck,
+} from 'lucide-react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useApp } from '../../context/AppContext';
+import { useVoice } from '../../hooks/useVoice';
+import { getLanguageMeta } from '../../lib/i18n';
+import { detectCustomNeed, translateMessageText } from '../../lib/aiEngine';
+import {
+  DemoDataChip,
+  InlineSpeak,
+  PageHeader,
+} from '../../components/ui/Buttons';
+import { OfferSheet } from '../../components/cards/Cards';
+
+export function ChatListPage() {
+  const { state, t } = useApp();
+  const navigate = useNavigate();
+
+  return (
+    <div>
+      <PageHeader title={t('chat.title')} backTo="/market" rightSlot={<DemoDataChip />} />
+      <div className="page-pad">
+        {state.threads.map((th) => {
+          const last = th.messages[th.messages.length - 1];
+          const preview = last?.translations?.[state.lang] || last?.originalText || '';
+          return (
+            <button
+              key={th.id}
+              type="button"
+              onClick={() => navigate(`/chat/${th.id}`)}
+              className="ss-card ss-card-interactive"
+              style={{ display: 'flex', gap: 12, alignItems: 'center', textAlign: 'left' }}
+            >
+              <div
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 16,
+                  background: 'var(--saffron-500)',
+                  color: 'var(--indigo-900)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: 800,
+                  fontSize: '1.2rem',
+                  flexShrink: 0,
+                }}
+              >
+                {th.sellerName.charAt(0)}
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <strong style={{ color: 'var(--indigo-900)' }}>{th.sellerName}</strong>
+                  <span style={{ fontSize: '0.76rem', color: 'var(--ink-500)' }}>{last?.createdAt}</span>
+                </div>
+                <p style={{ fontSize: '0.88rem', color: 'var(--ink-700)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {preview}
+                </p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function ChatThreadPage() {
+  const { threadId } = useParams();
+  const { state, appendMessage, takeOverThread, createOffer, showToast, t } = useApp();
+  const navigate = useNavigate();
+
+  const thread = state.threads.find((th) => th.id === threadId) || state.threads[0];
+  const [input, setInput] = useState('');
+  const [translating, setTranslating] = useState(false);
+  const [expandedOrig, setExpandedOrig] = useState({});
+  const [offerOpen, setOfferOpen] = useState(false);
+
+  const { listening, startListening, stopListening, transcript } = useVoice(state.lang);
+
+  React.useEffect(() => {
+    if (transcript) setInput(transcript);
+  }, [transcript]);
+
+  if (!thread) return null;
+
+  const myLang = state.lang;
+  const partnerLang = myLang === thread.sellerLang ? thread.buyerLang : thread.sellerLang;
+  const myLangName = getLanguageMeta(myLang).nativeName;
+  const partnerLangName = getLanguageMeta(partnerLang).nativeName;
+
+  const handleSend = async (textOverride) => {
+    const text = (textOverride ?? input).trim();
+    if (!text) return;
+
+    setInput('');
+    setTranslating(true);
+    try {
+      const translations = await translateMessageText(text, myLang, ['en', 'hi', 'ta', 'bn']);
+      const needsSeller = detectCustomNeed(text);
+
+      const newMsg = {
+        id: `m-${Date.now()}`,
+        fromId: state.user?.id || 'buyer-ramesh',
+        senderRole: state.user?.roleMode === 'seller' ? 'seller' : 'buyer',
+        originalText: text,
+        originalLang: myLang,
+        translations,
+        createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      };
+
+      appendMessage(thread.id, newMsg, needsSeller);
+
+      // Simulated live reply from Sales Agent if active and user is in buyer role
+      if (thread.autoAgentActive && state.user?.roleMode !== 'seller') {
+        const replyOrig = needsSeller
+          ? 'சிறப்பு கோரிக்கை பெறப்பட்டது! விற்பனையாளர் லட்சுமி விரைவில் நேரடியாகப் பதிலளிப்பார்.'
+          : 'நன்றி! உங்கள் ஆர்டர் சனிக்கிழமைக்குக் கிடைக்கும். கீழே உள்ள "விலை கேளுங்கள்" பொத்தானை அழுத்தி ஆஃபர் அனுப்பவும்.';
+        const replyTranslations = await translateMessageText(replyOrig, thread.sellerLang, ['en', 'hi', 'ta', 'bn']);
+        if (!needsSeller) {
+          replyTranslations.en = 'Thank you! Available for Saturday. Tap Make Offer below to confirm your price.';
+          replyTranslations.hi = 'धन्यवाद! शनिवार के लिए उपलब्ध है। अपनी कीमत भेजने के लिए नीचे ऑफर बटन दबाएँ।';
+          replyTranslations.bn = 'ধন্যবাদ! শনিবারের জন্য পাওয়া যাবে। নিচে অফার বাটনে ক্লিক করে দাম পাঠান।';
+        } else {
+          replyTranslations.en = 'Custom request noted! Seller Lakshmi has been alerted to reply personally.';
+          replyTranslations.hi = 'विशेष अनुरोध नोट कर लिया गया है! विक्रेता लक्ष्मी स्वयं उत्तर देंगी।';
+          replyTranslations.bn = 'বিশেষ অনুরোধ নোট করা হয়েছে! বিক্রেতা লক্ষ্মী নিজেই উত্তর দেবেন।';
+        }
+        appendMessage(
+          thread.id,
+          {
+            id: `m-auto-${Date.now()}`,
+            fromId: thread.sellerId,
+            senderRole: 'seller',
+            isAutoReply: true,
+            originalText: replyOrig,
+            originalLang: thread.sellerLang,
+            translations: replyTranslations,
+            createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          },
+          needsSeller
+        );
+      }
+    } finally {
+      setTranslating(false);
+    }
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
+      <PageHeader
+        title={thread.sellerName}
+        subtitle={t('chat.sendingLang', { from: myLangName, to: partnerLangName })}
+        backTo="/market"
+        rightSlot={
+          <button
+            type="button"
+            className="ss-chip ss-chip-saffron"
+            onClick={() => setOfferOpen(true)}
+          >
+            <Tag size={15} /> {t('match.offerBtn')}
+          </button>
+        }
+      />
+
+      <div className="page-pad" style={{ flex: 1 }}>
+        {/* Sales Agent status & Needs Seller banner (PRD Section 7.20) */}
+        {thread.needsSeller && (
+          <div className="ss-card" style={{ background: 'var(--warning-bg)', borderColor: '#F59E0B', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: 'var(--warning)', fontSize: '0.88rem' }}>
+              <AlertTriangle size={18} /> {t('chat.needsSeller')}
+            </span>
+            <button
+              type="button"
+              className="ss-chip"
+              onClick={() => {
+                takeOverThread(thread.id);
+                showToast('You took over the chat!');
+              }}
+            >
+              <UserCheck size={15} /> {t('chat.takeOver')}
+            </button>
+          </div>
+        )}
+
+        {thread.autoAgentActive && !thread.needsSeller && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, background: 'var(--indigo-50)', padding: '8px 12px', borderRadius: 12 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', fontWeight: 700, color: 'var(--indigo-700)' }}>
+              <Bot size={16} /> {t('chat.autoReplyTag')}
+            </span>
+            <button
+              type="button"
+              className="ss-chip"
+              style={{ minHeight: 32, fontSize: '0.78rem' }}
+              onClick={() => {
+                takeOverThread(thread.id);
+                showToast('Sales assistant paused — you are replying directly');
+              }}
+            >
+              {t('chat.takeOver')}
+            </button>
+          </div>
+        )}
+
+        {/* Messages */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {thread.messages.map((msg) => {
+            const isMine =
+              (state.user?.roleMode === 'seller' && msg.senderRole === 'seller') ||
+              (state.user?.roleMode !== 'seller' && msg.senderRole === 'buyer');
+            const translated = msg.translations?.[myLang] || msg.originalText;
+            const showOrig = Boolean(expandedOrig[msg.id]);
+
+            return (
+              <div
+                key={msg.id}
+                style={{
+                  alignSelf: isMine ? 'flex-end' : 'flex-start',
+                  maxWidth: '88%',
+                  background: isMine ? 'var(--saffron-100)' : 'var(--white)',
+                  border: `1px solid ${isMine ? '#F59E0B' : 'var(--line)'}`,
+                  borderRadius: 18,
+                  padding: '10px 14px',
+                  boxShadow: 'var(--shadow-card)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <span className="ss-chip" style={{ minHeight: 24, padding: '1px 8px', fontSize: '0.72rem' }}>
+                    {getLanguageMeta(msg.originalLang).nativeName}
+                    {msg.isAutoReply ? ` · ${t('chat.autoReplyTag')}` : ''}
+                  </span>
+                  <InlineSpeak text={translated} langOverride={myLang} />
+                </div>
+
+                <p style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--indigo-900)', lineHeight: 1.5 }}>
+                  {translated}
+                </p>
+
+                {msg.originalLang !== myLang && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setExpandedOrig((p) => ({ ...p, [msg.id]: !p[msg.id] }))}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        padding: 0,
+                        color: 'var(--indigo-700)',
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {showOrig ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                      {showOrig ? t('chat.hideOriginal') : t('chat.showOriginal')}
+                    </button>
+                    {showOrig && (
+                      <p style={{ fontSize: '0.84rem', color: 'var(--ink-500)', marginTop: 4 }}>
+                        {msg.originalText}
+                      </p>
+                    )}
+                  </div>
+                )}
+                <span style={{ fontSize: '0.72rem', color: 'var(--ink-500)', alignSelf: 'flex-end' }}>
+                  {msg.createdAt}
+                </span>
+              </div>
+            );
+          })}
+
+          {translating && (
+            <div className="ss-chip ss-chip-indigo" style={{ alignSelf: 'flex-start' }}>
+              {t('chat.translating')}
+            </div>
+          )}
+        </div>
+
+        {/* Composer */}
+        <div
+          className="ss-card"
+          style={{
+            marginTop: 'auto',
+            padding: 10,
+            display: 'flex',
+            gap: 8,
+            alignItems: 'center',
+          }}
+        >
+          <button
+            type="button"
+            onClick={listening ? stopListening : startListening}
+            className="ss-chip ss-chip-saffron"
+            style={{ minWidth: 48, minHeight: 48, justifyContent: 'center', padding: 0 }}
+            aria-label={t('voice.tapToSpeak')}
+          >
+            <Mic size={20} color={listening ? '#DC2626' : '#1E1B4B'} />
+          </button>
+          <input
+            className="ss-input"
+            style={{ flex: 1 }}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+            placeholder={t('chat.typeMessage')}
+            aria-label={t('chat.typeMessage')}
+          />
+          <button
+            type="button"
+            onClick={() => handleSend()}
+            className="ss-btn ss-btn-primary ss-btn-compact"
+            style={{ minWidth: 48, minHeight: 48, padding: '0 14px' }}
+            aria-label="Send"
+          >
+            <Send size={18} />
+          </button>
+        </div>
+      </div>
+
+      <OfferSheet
+        open={offerOpen}
+        onClose={() => setOfferOpen(false)}
+        target={{ title: `${thread.sellerName} order`, listedPrice: 950 }}
+        onSubmit={({ price, note }) => {
+          createOffer({
+            listingId: thread.listingId || 'list-1',
+            listingTitle: `${thread.sellerName} order`,
+            listedPrice: 950,
+            fromId: state.user?.id || 'buyer-ramesh',
+            fromName: state.user?.name || 'Ramesh Verma',
+            toId: thread.sellerId,
+            toName: thread.sellerName,
+            price,
+            note,
+          });
+          showToast(`Offer of ₹${price} sent!`);
+          navigate('/market?tab=offers');
+        }}
+      />
+    </div>
+  );
+}

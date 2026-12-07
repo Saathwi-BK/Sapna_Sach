@@ -1,0 +1,161 @@
+import React, { Suspense, lazy } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AppProvider, useApp } from '../context/AppContext';
+import { AppShell } from '../components/layout/AppShell';
+import { SkeletonCard } from '../components/ui/Buttons';
+
+// Eager shell routes
+import { WelcomePage } from '../features/onboarding/WelcomePage';
+import { ProfilePage } from '../features/onboarding/ProfilePage';
+import { PhotoToShopPage } from '../features/onboarding/PhotoToShopPage';
+import { HomePage } from '../features/home/HomePage';
+
+// Lazy-loaded feature bundles (PRD Section 9.3 code splitting)
+const StartHubPage = lazy(() =>
+  import('../features/start/StartPages').then((m) => ({ default: m.StartHubPage }))
+);
+const QuizPage = lazy(() =>
+  import('../features/start/StartPages').then((m) => ({ default: m.QuizPage }))
+);
+const AreaScanPage = lazy(() =>
+  import('../features/start/StartPages').then((m) => ({ default: m.AreaScanPage }))
+);
+const StartPlanPage = lazy(() =>
+  import('../features/start/StartPages').then((m) => ({ default: m.StartPlanPage }))
+);
+const TrustedSitesPage = lazy(() =>
+  import('../features/start/StartPages').then((m) => ({ default: m.TrustedSitesPage }))
+);
+
+const AdMakerPage = lazy(() =>
+  import('../features/promote/PromotePages').then((m) => ({ default: m.AdMakerPage }))
+);
+const FestivalPlannerPage = lazy(() =>
+  import('../features/promote/PromotePages').then((m) => ({ default: m.FestivalPlannerPage }))
+);
+const SocialSetupPage = lazy(() =>
+  import('../features/promote/PromotePages').then((m) => ({ default: m.SocialSetupPage }))
+);
+
+const TalkToFindPage = lazy(() =>
+  import('../features/match/MatchPages').then((m) => ({ default: m.TalkToFindPage }))
+);
+const MatchResultsPage = lazy(() =>
+  import('../features/match/MatchPages').then((m) => ({ default: m.MatchResultsPage }))
+);
+const EventBundlePage = lazy(() =>
+  import('../features/match/MatchPages').then((m) => ({ default: m.EventBundlePage }))
+);
+const SupplierMatchPage = lazy(() =>
+  import('../features/match/MatchPages').then((m) => ({ default: m.SupplierMatchPage }))
+);
+
+const MarketPage = lazy(() =>
+  import('../features/market/MarketPages').then((m) => ({ default: m.MarketPage }))
+);
+const ListingDetailPage = lazy(() =>
+  import('../features/market/MarketPages').then((m) => ({ default: m.ListingDetailPage }))
+);
+const PostNeedPage = lazy(() =>
+  import('../features/market/MarketPages').then((m) => ({ default: m.PostNeedPage }))
+);
+
+const ChatListPage = lazy(() =>
+  import('../features/chat/ChatPages').then((m) => ({ default: m.ChatListPage }))
+);
+const ChatThreadPage = lazy(() =>
+  import('../features/chat/ChatPages').then((m) => ({ default: m.ChatThreadPage }))
+);
+
+const MeHubPage = lazy(() =>
+  import('../features/grow/MeAndGrowPages').then((m) => ({ default: m.MeHubPage }))
+);
+const MyShopEditorPage = lazy(() =>
+  import('../features/grow/MeAndGrowPages').then((m) => ({ default: m.MyShopEditorPage }))
+);
+const PublicShopPage = lazy(() =>
+  import('../features/grow/MeAndGrowPages').then((m) => ({ default: m.PublicShopPage }))
+);
+const HealthScorePage = lazy(() =>
+  import('../features/grow/MeAndGrowPages').then((m) => ({ default: m.HealthScorePage }))
+);
+const HelperPage = lazy(() =>
+  import('../features/grow/MeAndGrowPages').then((m) => ({ default: m.HelperPage }))
+);
+const SettingsPage = lazy(() =>
+  import('../features/grow/MeAndGrowPages').then((m) => ({ default: m.SettingsPage }))
+);
+
+const NO_TAB_PREFIXES = ['/welcome', '/onboarding', '/chat', '/helper'];
+
+function AppRoutes() {
+  const { state } = useApp();
+  const location = useLocation();
+  const showTabs = !NO_TAB_PREFIXES.some((p) => location.pathname.startsWith(p));
+
+  return (
+    <AppShell showTabs={showTabs}>
+      <Suspense
+        fallback={
+          <div className="page-pad">
+            <SkeletonCard />
+            <SkeletonCard />
+          </div>
+        }
+      >
+        <Routes>
+          <Route
+            path="/"
+            element={<Navigate to={state.user ? '/home' : '/welcome'} replace />}
+          />
+          <Route path="/welcome" element={<WelcomePage />} />
+          <Route path="/onboarding/profile" element={<ProfilePage />} />
+          <Route path="/onboarding/shop" element={<PhotoToShopPage />} />
+
+          <Route path="/home" element={<HomePage />} />
+
+          <Route path="/start" element={<StartHubPage />} />
+          <Route path="/start/quiz" element={<QuizPage />} />
+          <Route path="/start/area-scan" element={<AreaScanPage />} />
+          <Route path="/start/plan" element={<StartPlanPage />} />
+          <Route path="/start/plan/:stepId" element={<StartPlanPage />} />
+          <Route path="/start/sites" element={<TrustedSitesPage />} />
+
+          <Route path="/match" element={<TalkToFindPage />} />
+          <Route path="/match/results" element={<MatchResultsPage />} />
+          <Route path="/match/event-bundle" element={<EventBundlePage />} />
+          <Route path="/match/supplier" element={<SupplierMatchPage />} />
+
+          <Route path="/market" element={<MarketPage />} />
+          <Route path="/market/listing/:id" element={<ListingDetailPage />} />
+          <Route path="/market/wanted/new" element={<PostNeedPage />} />
+
+          <Route path="/chat" element={<ChatListPage />} />
+          <Route path="/chat/:threadId" element={<ChatThreadPage />} />
+
+          <Route path="/me" element={<MeHubPage />} />
+          <Route path="/me/shop" element={<MyShopEditorPage />} />
+          <Route path="/shop/:sellerId" element={<PublicShopPage />} />
+          <Route path="/me/ads" element={<AdMakerPage />} />
+          <Route path="/me/ads/festival" element={<FestivalPlannerPage />} />
+          <Route path="/me/social-setup" element={<SocialSetupPage />} />
+          <Route path="/me/health" element={<HealthScorePage />} />
+          <Route path="/helper" element={<HelperPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+    </AppShell>
+  );
+}
+
+export default function App() {
+  return (
+    <AppProvider>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </AppProvider>
+  );
+}

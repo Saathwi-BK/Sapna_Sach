@@ -1,0 +1,7 @@
+# Replace PART1_USER, PART2_USER, PART3_USER with real GitHub usernames, add "@" before each,
+# then remove the leading "#". To REQUIRE both approvals on shared/, GitHub rulesets are needed:
+# listing two owners alone is satisfied by either one.
+# /frontend/              PART1_USER
+# /backend/build_grow/    PART2_USER
+# /backend/match_trade/   PART3_USER
+# /backend/shared/        PART2_USER PART3_USER

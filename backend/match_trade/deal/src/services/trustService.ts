@@ -1,0 +1,224 @@
+import { maskPersonalData } from "./chatService";
+import {
+  DealServiceError,
+  type AuthenticatedUser,
+} from "./dealService";
+
+export interface TrustDeal {
+  id: string;
+  buyerUserId: string;
+  sellerUserId: string;
+  buyerDoneAt: Date | null;
+  sellerDoneAt: Date | null;
+  doneAt: Date | null;
+}
+
+export interface ReviewRecord {
+  id: string;
+  dealId: string;
+  reviewerUserId: string;
+  shopId: string;
+  text: string;
+  createdAt: Date;
+}
+
+export interface RatingRecord {
+  id: string;
+  dealId: string;
+  raterUserId: string;
+  shopId: string;
+  score: number;
+  createdAt: Date;
+}
+
+export interface TrustRepository {
+  findTrustDeal(dealId: string): Promise<TrustDeal | null>;
+  confirmDone(dealId: string, userId: string): Promise<TrustDeal | null>;
+  findReview(dealId: string, reviewerUserId: string): Promise<ReviewRecord | null>;
+  findReviewById(reviewId: string): Promise<ReviewRecord | null>;
+  createReview(input: Omit<ReviewRecord, "id" | "createdAt">): Promise<ReviewRecord>;
+  listReviews(
+    shopId: string,
+    limit: number,
+    cursor?: string,
+  ): Promise<{ reviews: ReviewRecord[]; hasMore: boolean }>;
+  findRating(dealId: string, raterUserId: string): Promise<RatingRecord | null>;
+  createRating(input: Omit<RatingRecord, "id" | "createdAt">): Promise<RatingRecord>;
+}
+
+export interface ReviewPage {
+  reviews: ReviewRecord[];
+  nextCursor: string | null;
+}
+
+export interface TrustService {
+  markDone(dealId: string, actor: AuthenticatedUser): Promise<TrustDeal>;
+  createReview(
+    actor: AuthenticatedUser,
+    dealId: string,
+    shopId: string,
+    text: string,
+  ): Promise<ReviewRecord>;
+  getReviews(shopId: string, limit: number, cursor?: string): Promise<ReviewPage>;
+  createRating(
+    actor: AuthenticatedUser,
+    dealId: string,
+    score: number,
+  ): Promise<RatingRecord>;
+}
+
+export function summariseReviews(
+  reviews: Array<{ id: string; text: string }>,
+): { summary: string; spamFlags: Array<{ reviewId: string; reason: string }> } {
+  const seen = new Set<string>();
+  const spamFlags: Array<{ reviewId: string; reason: string }> = [];
+  for (const review of reviews) {
+    const normalized = review.text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (/https?:\/\/|www\./i.test(review.text)) {
+      spamFlags.push({ reviewId: review.id, reason: "contains_link" });
+    } else if (normalized && seen.has(normalized)) {
+      spamFlags.push({ reviewId: review.id, reason: "duplicate_text" });
+    }
+    if (normalized) seen.add(normalized);
+  }
+
+  const summary =
+    reviews.length === 0
+      ? "No reviews yet."
+      : `${reviews.length} review${reviews.length === 1 ? "" : "s"} received.`;
+  return { summary, spamFlags };
+}
+
+function requireParticipant(deal: TrustDeal, userId: string): void {
+  if (userId !== deal.buyerUserId && userId !== deal.sellerUserId) {
+    throw new DealServiceError(
+      403,
+      "FORBIDDEN",
+      "Only deal participants can perform this action",
+    );
+  }
+}
+
+export function createTrustService(repository: TrustRepository): TrustService {
+  return {
+    async markDone(dealId, actor) {
+      const deal = await repository.findTrustDeal(dealId);
+      if (!deal) {
+        throw new DealServiceError(404, "DEAL_NOT_FOUND", "Deal not found");
+      }
+      requireParticipant(deal, actor.userId);
+      const updated = await repository.confirmDone(dealId, actor.userId);
+      if (!updated) {
+        throw new DealServiceError(404, "DEAL_NOT_FOUND", "Deal not found");
+      }
+      return updated;
+    },
+
+    async createReview(actor, dealId, shopId, text) {
+      const deal = await repository.findTrustDeal(dealId);
+      if (!deal) {
+        throw new DealServiceError(404, "DEAL_NOT_FOUND", "Deal not found");
+      }
+      requireParticipant(deal, actor.userId);
+      if (!deal.doneAt) {
+        throw new DealServiceError(
+          409,
+          "DEAL_NOT_DONE",
+          "Both participants must confirm the deal before reviewing",
+        );
+      }
+      const expectedShopId =
+        actor.userId === deal.buyerUserId ? deal.sellerUserId : deal.buyerUserId;
+      if (shopId !== expectedShopId) {
+        throw new DealServiceError(
+          400,
+          "INVALID_REVIEW_TARGET",
+          "Reviews must be for the other deal participant",
+        );
+      }
+      if (await repository.findReview(dealId, actor.userId)) {
+        throw new DealServiceError(
+          409,
+          "REVIEW_EXISTS",
+          "A participant can review a deal only once",
+        );
+      }
+      const safeText = maskPersonalData(text.trim());
+      if (!safeText || safeText.length > 1000) {
+        throw new DealServiceError(
+          400,
+          "INVALID_REVIEW",
+          "Review text must contain 1 to 1000 characters",
+        );
+      }
+      return repository.createReview({
+        dealId,
+        reviewerUserId: actor.userId,
+        shopId,
+        text: safeText,
+      });
+    },
+
+    async getReviews(shopId, limit, cursor) {
+      if (!shopId.trim()) {
+        throw new DealServiceError(400, "INVALID_SHOP_ID", "Shop ID is required");
+      }
+      if (cursor) {
+        const cursorReview = await repository.findReviewById(cursor);
+        if (!cursorReview || cursorReview.shopId !== shopId) {
+          throw new DealServiceError(
+            400,
+            "INVALID_CURSOR",
+            "Cursor must identify a review for this shop",
+          );
+        }
+      }
+      const page = await repository.listReviews(shopId, limit, cursor);
+      return {
+        reviews: page.reviews,
+        nextCursor:
+          page.hasMore && page.reviews.length > 0
+            ? page.reviews[page.reviews.length - 1].id
+            : null,
+      };
+    },
+
+    async createRating(actor, dealId, score) {
+      const deal = await repository.findTrustDeal(dealId);
+      if (!deal) {
+        throw new DealServiceError(404, "DEAL_NOT_FOUND", "Deal not found");
+      }
+      requireParticipant(deal, actor.userId);
+      if (!deal.doneAt) {
+        throw new DealServiceError(
+          409,
+          "DEAL_NOT_DONE",
+          "Both participants must confirm the deal before rating",
+        );
+      }
+      if (!Number.isInteger(score) || score < 1 || score > 5) {
+        throw new DealServiceError(
+          400,
+          "INVALID_RATING",
+          "Rating must be an integer from 1 to 5",
+        );
+      }
+      if (await repository.findRating(dealId, actor.userId)) {
+        throw new DealServiceError(
+          409,
+          "RATING_EXISTS",
+          "A participant can rate a deal only once",
+        );
+      }
+      return repository.createRating({
+        dealId,
+        raterUserId: actor.userId,
+        shopId:
+          actor.userId === deal.buyerUserId
+            ? deal.sellerUserId
+            : deal.buyerUserId,
+        score,
+      });
+    },
+  };
+}

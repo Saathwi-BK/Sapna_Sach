@@ -39,11 +39,44 @@ model Deal {
   buyerUserId    String              @map("buyer_user_id")
   sellerUserId   String              @map("seller_user_id")
   acceptedAt     DateTime            @default(now()) @map("accepted_at") @db.Timestamptz(6)
+  buyerDoneAt    DateTime?           @map("buyer_done_at") @db.Timestamptz(6)
+  sellerDoneAt   DateTime?           @map("seller_done_at") @db.Timestamptz(6)
+  doneAt         DateTime?           @map("done_at") @db.Timestamptz(6)
   createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   offer          DealOffer           @relation(fields: [offerId], references: [id], onDelete: Cascade)
   phoneShareLogs DealPhoneShareLog[]
+  reviews        DealReview[]
+  ratings        DealRating[]
 
   @@map("deal_deals")
+}
+
+model DealReview {
+  id             String   @id @default(uuid()) @db.Uuid
+  dealId         String   @map("deal_id") @db.Uuid
+  reviewerUserId String   @map("reviewer_user_id")
+  shopId         String   @map("shop_id")
+  text           String   @db.VarChar(1000)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  deal           Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@unique([dealId, reviewerUserId])
+  @@index([shopId, createdAt, id])
+  @@map("deal_reviews")
+}
+
+model DealRating {
+  id          String   @id @default(uuid()) @db.Uuid
+  dealId      String   @map("deal_id") @db.Uuid
+  raterUserId String   @map("rater_user_id")
+  shopId      String   @map("shop_id")
+  score       Int
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  deal        Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@unique([dealId, raterUserId])
+  @@index([shopId, createdAt])
+  @@map("deal_ratings")
 }
 
 model DealPhoneShareLog {

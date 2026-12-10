@@ -49,6 +49,13 @@ that reader's consent is active. `POST /translate` accepts `{ "text": "...",
 "fromLang": "en", "toLang": "hi" }`; use `"auto"` for `fromLang` to let the
 provider detect it. Translation failure returns the source text plus an error.
 
+Either deal participant can confirm completion with `POST /deals/:id/done`;
+both confirmations are required before the deal is done. Participants can then
+submit one review per deal through `POST /reviews` and one rating (1-5) through
+`POST /ratings`; both create requests require an `Idempotency-Key` header.
+Reviews are listed with `GET /reviews/:shopId?limit=20&cursor=...`.
+Review summaries and rule-based spam flags are provided by the trust service.
+
 ## Build and tests
 
 ```powershell

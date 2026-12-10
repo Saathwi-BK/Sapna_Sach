@@ -2,6 +2,12 @@ import {
   DealServiceError,
   type AuthenticatedUser,
 } from "./dealService";
+import {
+  createTranslationProviderFromEnv,
+  translateText,
+  type AiResult,
+  type TranslationProvider,
+} from "./translationService";
 
 export interface ChatRecord {
   id: string;
@@ -44,6 +50,12 @@ export interface ChatRepository {
     limit: number,
     cursor?: string,
   ): Promise<{ messages: MessageRecord[]; hasMore: boolean }>;
+  setTranslationConsent(
+    chatId: string,
+    userId: string,
+    granted: boolean,
+  ): Promise<void>;
+  hasTranslationConsent(chatId: string, userId: string): Promise<boolean>;
 }
 
 export interface CreateChatInput {
@@ -54,7 +66,13 @@ export interface CreateChatInput {
 
 export interface ChatPage {
   chat: ChatRecord;
-  messages: MessageRecord[];
+  messages: Array<
+    MessageRecord & {
+      originalText: string;
+      translatedText?: string;
+      translationError?: string;
+    }
+  >;
   nextCursor: string | null;
 }
 
@@ -71,7 +89,18 @@ export interface ChatService {
     actor: AuthenticatedUser,
     limit: number,
     cursor?: string,
+    toLang?: string,
   ): Promise<ChatPage>;
+  setTranslationConsent(
+    chatId: string,
+    actor: AuthenticatedUser,
+    granted: boolean,
+  ): Promise<void>;
+  translate(
+    text: string,
+    fromLang: string,
+    toLang: string,
+  ): Promise<AiResult<string>>;
 }
 
 const emailPattern = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
@@ -106,7 +135,10 @@ function requireParticipant(chat: ChatRecord, actor: AuthenticatedUser): void {
   }
 }
 
-export function createChatService(repository: ChatRepository): ChatService {
+export function createChatService(
+  repository: ChatRepository,
+  translationProvider: TranslationProvider = createTranslationProviderFromEnv(),
+): ChatService {
   return {
     async createChat(actor, input) {
       const participantUserId = input.participantUserId.trim();
@@ -209,7 +241,7 @@ export function createChatService(repository: ChatRepository): ChatService {
       });
     },
 
-    async getChat(chatId, actor, limit, cursor) {
+    async getChat(chatId, actor, limit, cursor, toLang) {
       const chat = await repository.findChat(chatId);
       if (!chat) {
         throw new DealServiceError(404, "CHAT_NOT_FOUND", "Chat not found");
@@ -224,14 +256,58 @@ export function createChatService(repository: ChatRepository): ChatService {
       }
 
       const page = await repository.listMessages(chatId, limit, cursor);
+      const canTranslate =
+        toLang !== undefined &&
+        (await repository.hasTranslationConsent(chatId, actor.userId));
+      const messages = await Promise.all(
+        page.messages.map(async (message) => {
+          const output = { ...message, originalText: message.text };
+          if (!canTranslate || toLang === undefined) return output;
+          const translation = await translateText(
+            message.text,
+            "auto",
+            toLang,
+            translationProvider,
+          );
+          return {
+            ...output,
+            translatedText:
+              chat.offerId !== null &&
+              (await repository.isOfferAccepted(chat.offerId))
+                ? translation.data
+                : maskPersonalData(translation.data),
+            ...(translation.error ? { translationError: translation.error } : {}),
+          };
+        }),
+      );
       return {
         chat,
-        messages: page.messages,
+        messages,
         nextCursor:
           page.hasMore && page.messages.length > 0
             ? page.messages[page.messages.length - 1].id
             : null,
       };
+    },
+
+    async setTranslationConsent(chatId, actor, granted) {
+      const chat = await repository.findChat(chatId);
+      if (!chat) {
+        throw new DealServiceError(404, "CHAT_NOT_FOUND", "Chat not found");
+      }
+      requireParticipant(chat, actor);
+      await repository.setTranslationConsent(chatId, actor.userId, granted);
+    },
+
+    async translate(text, fromLang, toLang) {
+      const safeText = maskPersonalData(text);
+      const result = await translateText(
+        safeText,
+        fromLang,
+        toLang,
+        translationProvider,
+      );
+      return { ...result, data: maskPersonalData(result.data) };
     },
   };
 }

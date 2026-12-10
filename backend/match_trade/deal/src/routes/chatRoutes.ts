@@ -144,14 +144,17 @@ export function createChatRouter(chatService: ChatService) {
       }
       const limit = parseLimit(request.query.limit);
       const cursor = request.query.cursor;
+      const toLang = request.query.toLang;
       if (
         limit === null ||
         (cursor !== undefined &&
-          (typeof cursor !== "string" || !uuidPattern.test(cursor)))
+          (typeof cursor !== "string" || !uuidPattern.test(cursor))) ||
+        (toLang !== undefined &&
+          (typeof toLang !== "string" || !/^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(toLang)))
       ) {
         response.status(400).json({
           error: "INVALID_PAGINATION",
-          message: "Use a limit from 1 to 50 and a valid cursor",
+          message: "Use a valid limit, cursor, and target language",
         });
         return;
       }
@@ -161,6 +164,7 @@ export function createChatRouter(chatService: ChatService) {
         getAuthenticatedUser(request),
         limit,
         typeof cursor === "string" ? cursor : undefined,
+        typeof toLang === "string" ? toLang : undefined,
       );
       response.status(200).json({
         id: result.chat.id,
@@ -171,10 +175,92 @@ export function createChatRouter(chatService: ChatService) {
           id: message.id,
           senderUserId: message.senderUserId,
           text: message.text,
+          originalText: message.originalText,
+          ...(message.translatedText !== undefined
+            ? { translatedText: message.translatedText }
+            : {}),
+          ...(message.translationError
+            ? { translationError: message.translationError }
+            : {}),
           createdAt: message.createdAt,
         })),
         nextCursor: result.nextCursor,
       });
+    }),
+  );
+
+  router.put(
+    "/chats/:id/translation-consent",
+    asyncRoute(async (request, response) => {
+      const chatId = request.params.id;
+      if (typeof chatId !== "string" || !uuidPattern.test(chatId)) {
+        response.status(400).json({
+          error: "INVALID_CHAT_ID",
+          message: "Chat ID must be a UUID",
+        });
+        return;
+      }
+      if (
+        typeof request.body !== "object" ||
+        request.body === null ||
+        Array.isArray(request.body) ||
+        typeof request.body.granted !== "boolean"
+      ) {
+        response.status(400).json({
+          error: "INVALID_CONSENT",
+          message: "granted must be a boolean",
+        });
+        return;
+      }
+
+      await chatService.setTranslationConsent(
+        chatId,
+        getAuthenticatedUser(request),
+        request.body.granted,
+      );
+      response.status(200).json({ chatId, granted: request.body.granted });
+    }),
+  );
+
+  router.post(
+    "/translate",
+    asyncRoute(async (request, response) => {
+      if (
+        typeof request.body !== "object" ||
+        request.body === null ||
+        Array.isArray(request.body) ||
+        typeof request.body.text !== "string" ||
+        typeof request.body.toLang !== "string" ||
+        (request.body.fromLang !== undefined &&
+          typeof request.body.fromLang !== "string")
+      ) {
+        response.status(400).json({
+          error: "INVALID_TRANSLATION",
+          message: "text and toLang are required",
+        });
+        return;
+      }
+      const text = request.body.text.trim();
+      const toLang = request.body.toLang.trim();
+      const fromLang =
+        typeof request.body.fromLang === "string"
+          ? request.body.fromLang.trim()
+          : "auto";
+      if (
+        !text ||
+        text.length > 2000 ||
+        !/^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(toLang) ||
+        (fromLang !== "auto" && !/^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(fromLang))
+      ) {
+        response.status(400).json({
+          error: "INVALID_TRANSLATION",
+          message: "Use text up to 2000 characters and valid language codes",
+        });
+        return;
+      }
+      response.status(200).json(
+        await chatService.translate(text, fromLang, toLang),
+      );
     }),
   );
 

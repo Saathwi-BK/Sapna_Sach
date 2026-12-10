@@ -18,6 +18,9 @@ npm run dev
 ```
 
 Set `PORT` (defaults to `3000`) in `.env` if needed. `DATABASE_URL` is reserved for the PostgreSQL connection used by Prisma.
+Translation can use Google Translate when `GOOGLE_TRANSLATE_API_KEY` is set;
+`GOOGLE_TRANSLATE_API_URL` can override the default API endpoint. Without a key,
+translation returns the original, privacy-masked text with an explicit error.
 
 Initialize the PostgreSQL tables from the Prisma schema with:
 
@@ -39,6 +42,12 @@ and exactly one `offerId` or `needId`. Participants send messages through
 Messages in chats without an accepted offer have phone numbers, email addresses,
 and recognized address formats masked before they are stored. Message POSTs
 accept an `Idempotency-Key` header so client retries do not duplicate messages.
+Readers control translation consent with
+`PUT /chats/:id/translation-consent` and `{ "granted": true|false }`.
+`GET /chats/:id?toLang=hi` includes the original and translated text only while
+that reader's consent is active. `POST /translate` accepts `{ "text": "...",
+"fromLang": "en", "toLang": "hi" }`; use `"auto"` for `fromLang` to let the
+provider detect it. Translation failure returns the source text plus an error.
 
 ## Build and tests
 

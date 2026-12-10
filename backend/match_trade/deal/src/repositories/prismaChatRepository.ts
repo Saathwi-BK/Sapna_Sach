@@ -97,6 +97,40 @@ export class PrismaChatRepository implements ChatRepository {
       hasMore: messages.length > limit,
     };
   }
+
+  async setTranslationConsent(
+    chatId: string,
+    userId: string,
+    granted: boolean,
+  ): Promise<void> {
+    const now = new Date();
+    await this.prisma.dealConsent.upsert({
+      where: { chatId_userId: { chatId, userId } },
+      create: {
+        chatId,
+        userId,
+        grantedAt: granted ? now : null,
+        withdrawnAt: granted ? null : now,
+      },
+      update: {
+        grantedAt: granted ? now : undefined,
+        withdrawnAt: granted ? null : now,
+      },
+    });
+  }
+
+  async hasTranslationConsent(chatId: string, userId: string): Promise<boolean> {
+    const consent = await this.prisma.dealConsent.findUnique({
+      where: { chatId_userId: { chatId, userId } },
+      select: { grantedAt: true, withdrawnAt: true },
+    });
+    return (
+      consent?.grantedAt !== null &&
+      consent?.grantedAt !== undefined &&
+      (consent.withdrawnAt === null ||
+        consent.grantedAt.getTime() > consent.withdrawnAt.getTime())
+    );
+  }
 }
 
 export function createPrismaChatService() {

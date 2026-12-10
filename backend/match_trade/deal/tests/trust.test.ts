@@ -4,6 +4,7 @@ import { createApp } from "../src/app";
 import {
   createTrustService,
   summariseReviews,
+  writeTrustNote,
   type ReviewRecord,
   type RatingRecord,
   type TrustDeal,
@@ -108,6 +109,19 @@ class InMemoryRepository implements DealRepository, TrustRepository {
     this.ratings.set(rating.id, rating);
     return rating;
   }
+
+  async findShopStats(shopId: string) {
+    if (shopId !== "seller-1") return null;
+    return {
+      shopId,
+      responseTimeAvg: 30,
+      ratingAvg: 4.5,
+      reviewCount: 2,
+      dealsDone: 3,
+      offersReceived: 4,
+      lastActive: new Date("2026-01-01T10:00:00Z"),
+    };
+  }
 }
 
 describe("deal completion, reviews, and ratings", () => {
@@ -131,6 +145,10 @@ describe("deal completion, reviews, and ratings", () => {
             offersReceived: 0,
             lastActive: null,
           };
+        },
+      }, {
+        async getVerificationLevel(shopId) {
+          return shopId === "seller-1" ? "VERIFIED" : null;
         },
       }),
     );
@@ -262,6 +280,36 @@ describe("deal completion, reviews, and ratings", () => {
       .send({ dealId, score: 6 });
     expect(invalid.status).toBe(400);
   });
+
+  it("returns a plain-language trust check from verification and shop stats", async () => {
+    await repository.createReview({
+      dealId,
+      reviewerUserId: "buyer-1",
+      shopId: "seller-1",
+      text: "Reliable quality",
+    });
+    await repository.createReview({
+      dealId: "00000000-0005-4000-8000-000000000002",
+      reviewerUserId: "buyer-2",
+      shopId: "seller-1",
+      text: "Good service",
+    });
+    const response = await request(app)
+      .get("/api/trade/deal/trust/seller-1")
+      .set("Authorization", "Bearer buyer-1:buyer");
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      shopId: "seller-1",
+      verificationLevel: "VERIFIED",
+      ratingAvg: 4.5,
+      responseTimeAvg: 30,
+      reviewCount: 2,
+    });
+    expect(response.body.trustNote).toContain("verified");
+    expect(response.body.trustNote).toContain("4.5");
+    expect(response.body.trustNote).toContain("usually replies within 1 hour");
+    expect(response.body.trustNote).toContain("2 reviews received");
+  });
 });
 
 describe("review summarisation", () => {
@@ -278,5 +326,17 @@ describe("review summarisation", () => {
         expect.objectContaining({ reviewId: "three" }),
       ]),
     );
+  });
+
+  it("writes a concise plain-language trust note", () => {
+    expect(
+      writeTrustNote({
+        verificationLevel: "UNVERIFIED",
+        reviewSummary: "No reviews yet.",
+        ratingAvg: 0,
+        reviewCount: 0,
+        responseTimeAvg: null,
+      }),
+    ).toContain("No customer reviews yet");
   });
 });

@@ -157,5 +157,20 @@ export function createTrustRouter(service: TrustService) {
     }),
   );
 
+  router.get(
+    "/trust/:shopId",
+    asyncRoute(async (request, response) => {
+      const shopId = request.params.shopId;
+      if (typeof shopId !== "string" || !shopId.trim()) {
+        response.status(400).json({
+          error: "INVALID_SHOP_ID",
+          message: "Shop ID is required",
+        });
+        return;
+      }
+      response.status(200).json(await service.getTrust(shopId));
+    }),
+  );
+
   return router;
 }

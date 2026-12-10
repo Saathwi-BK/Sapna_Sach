@@ -59,6 +59,8 @@ Review summaries and rule-based spam flags are provided by the trust service.
 reviews are added, or ratings are submitted. Response time is averaged in minutes
 from offer response times and chat reply turns; shops averaging at most 60
 minutes are labelled "usually replies within 1 hour".
+`GET /trust/:shopId` combines the local verification stub, review summary,
+average rating, and response-time label into a plain-language trust note.
 
 ## Build and tests
 

@@ -6,6 +6,7 @@ import {
   type TrustDeal,
   type TrustRepository,
 } from "../services/trustService";
+import type { ShopStatsRecord } from "../services/shopStatsService";
 import { createShopStatsService } from "../services/shopStatsService";
 import { PrismaShopStatsRepository } from "./prismaShopStatsRepository";
 
@@ -107,6 +108,10 @@ export class PrismaTrustRepository implements TrustRepository {
     input: Omit<RatingRecord, "id" | "createdAt">,
   ): Promise<RatingRecord> {
     return this.prisma.dealRating.create({ data: input });
+  }
+
+  async findShopStats(shopId: string): Promise<ShopStatsRecord | null> {
+    return this.prisma.shopStats.findUnique({ where: { shopId } });
   }
 }
 

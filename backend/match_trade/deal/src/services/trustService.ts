@@ -4,6 +4,14 @@ import {
   type AuthenticatedUser,
 } from "./dealService";
 import type { ShopStatsUpdater } from "./shopStatsService";
+import {
+  getResponseTimeLabel,
+  type ShopStatsRecord,
+} from "./shopStatsService";
+import {
+  createShopsVerificationStub,
+  type ShopsVerificationStub,
+} from "./shopsStub";
 
 export interface TrustDeal {
   id: string;
@@ -45,6 +53,7 @@ export interface TrustRepository {
   ): Promise<{ reviews: ReviewRecord[]; hasMore: boolean }>;
   findRating(dealId: string, raterUserId: string): Promise<RatingRecord | null>;
   createRating(input: Omit<RatingRecord, "id" | "createdAt">): Promise<RatingRecord>;
+  findShopStats(shopId: string): Promise<ShopStatsRecord | null>;
 }
 
 export interface ReviewPage {
@@ -66,6 +75,40 @@ export interface TrustService {
     dealId: string,
     score: number,
   ): Promise<RatingRecord>;
+  getTrust(shopId: string): Promise<{
+    shopId: string;
+    verificationLevel: string | null;
+    reviewSummary: string;
+    spamFlags: Array<{ reviewId: string; reason: string }>;
+    ratingAvg: number;
+    reviewCount: number;
+    responseTimeAvg: number | null;
+    responseTimeLabel: string;
+    trustNote: string;
+  }>;
+}
+
+export interface TrustNoteInput {
+  verificationLevel: string | null;
+  reviewSummary: string;
+  ratingAvg: number;
+  reviewCount: number;
+  responseTimeAvg: number | null;
+}
+
+export function writeTrustNote(input: TrustNoteInput): string {
+  const verification =
+    input.verificationLevel === null
+      ? "Verification status is unavailable."
+      : input.verificationLevel.toUpperCase() === "VERIFIED"
+        ? "This shop is verified."
+        : "This shop is not verified.";
+  const review =
+    input.reviewCount > 0
+      ? `Rated ${input.ratingAvg.toFixed(1)} from ${input.reviewCount} reviews. ${input.reviewSummary}`
+      : "No customer reviews yet.";
+  const response = getResponseTimeLabel(input.responseTimeAvg);
+  return `${verification} ${review} ${response}.`;
 }
 
 export function summariseReviews(
@@ -103,6 +146,7 @@ function requireParticipant(deal: TrustDeal, userId: string): void {
 export function createTrustService(
   repository: TrustRepository,
   statsUpdater?: ShopStatsUpdater,
+  shopsStub: ShopsVerificationStub = createShopsVerificationStub(),
 ): TrustService {
   return {
     async markDone(dealId, actor) {
@@ -234,6 +278,36 @@ export function createTrustService(
       });
       if (statsUpdater) await statsUpdater.recalculateShopStats(rating.shopId);
       return rating;
+    },
+
+    async getTrust(shopId) {
+      if (!shopId.trim()) {
+        throw new DealServiceError(400, "INVALID_SHOP_ID", "Shop ID is required");
+      }
+      const [verificationLevel, stats, reviewPage] = await Promise.all([
+        shopsStub.getVerificationLevel(shopId),
+        repository.findShopStats(shopId),
+        repository.listReviews(shopId, 50),
+      ]);
+      const reviewSummary = summariseReviews(reviewPage.reviews);
+      const values = {
+        verificationLevel,
+        reviewSummary: reviewSummary.summary,
+        ratingAvg: stats?.ratingAvg ?? 0,
+        reviewCount: stats?.reviewCount ?? reviewPage.reviews.length,
+        responseTimeAvg: stats?.responseTimeAvg ?? null,
+      };
+      return {
+        shopId,
+        verificationLevel,
+        reviewSummary: reviewSummary.summary,
+        spamFlags: reviewSummary.spamFlags,
+        ratingAvg: values.ratingAvg,
+        reviewCount: values.reviewCount,
+        responseTimeAvg: values.responseTimeAvg,
+        responseTimeLabel: getResponseTimeLabel(values.responseTimeAvg),
+        trustNote: writeTrustNote(values),
+      };
     },
   };
 }

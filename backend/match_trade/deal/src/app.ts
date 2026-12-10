@@ -21,6 +21,33 @@ export function createApp(
 ) {
   const app = express();
 
+  const allowedOrigins = new Set(
+    (process.env.CORS_ORIGINS ?? "")
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  );
+  app.use((request, response, next) => {
+    const origin = request.header("Origin");
+    if (origin && allowedOrigins.has(origin)) {
+      response.setHeader("Access-Control-Allow-Origin", origin);
+      response.append("Vary", "Origin");
+      response.setHeader(
+        "Access-Control-Allow-Methods",
+        "GET, POST, PUT, OPTIONS",
+      );
+      response.setHeader(
+        "Access-Control-Allow-Headers",
+        "Authorization, Content-Type, Idempotency-Key",
+      );
+    }
+    if (request.method === "OPTIONS") {
+      response.sendStatus(204);
+      return;
+    }
+    next();
+  });
+
   app.use(express.json({ limit: "32kb" }));
 
   app.get("/api/trade/deal/health", (_request, response) => {

@@ -26,6 +26,7 @@ class InMemoryRepository implements DealRepository, TrustRepository {
   readonly reviews = new Map<string, ReviewRecord>();
   readonly ratings = new Map<string, RatingRecord>();
   readonly shopStatsUpdates: string[] = [];
+  readonly notificationUpdates: Array<{ userId: string; type: string }> = [];
 
   constructor() {
     this.trustDeals.set(dealId, {
@@ -47,6 +48,7 @@ class InMemoryRepository implements DealRepository, TrustRepository {
     };
   }
   async findOffer() { return null; }
+  async findOfferByIdempotencyKey() { return null; }
   async acceptPendingOffer() { return null; }
   async rejectPendingOffer() { return null; }
   async findDealByOfferId() { return null; }
@@ -68,6 +70,14 @@ class InMemoryRepository implements DealRepository, TrustRepository {
   async findReview(deal: string, reviewer: string) {
     return [...this.reviews.values()].find(
       (review) => review.dealId === deal && review.reviewerUserId === reviewer,
+    ) ?? null;
+  }
+
+  async findReviewByIdempotencyKey(reviewer: string, key: string) {
+    return [...this.reviews.values()].find(
+      (review) =>
+        review.reviewerUserId === reviewer &&
+        review.idempotencyKey === key,
     ) ?? null;
   }
 
@@ -97,6 +107,14 @@ class InMemoryRepository implements DealRepository, TrustRepository {
   async findRating(deal: string, rater: string) {
     return [...this.ratings.values()].find(
       (rating) => rating.dealId === deal && rating.raterUserId === rater,
+    ) ?? null;
+  }
+
+  async findRatingByIdempotencyKey(rater: string, key: string) {
+    return [...this.ratings.values()].find(
+      (rating) =>
+        rating.raterUserId === rater &&
+        rating.idempotencyKey === key,
     ) ?? null;
   }
 
@@ -150,6 +168,18 @@ describe("deal completion, reviews, and ratings", () => {
         async getVerificationLevel(shopId) {
           return shopId === "seller-1" ? "VERIFIED" : null;
         },
+      }, {
+        async notify(userId, type, relatedId) {
+          repository.notificationUpdates.push({ userId, type });
+          return {
+            id: "00000000-000a-4000-8000-000000000001",
+            userId,
+            type,
+            message: "You received a new review.",
+            relatedId: relatedId ?? null,
+            createdAt: new Date(),
+          };
+        },
       }),
     );
   });
@@ -178,6 +208,16 @@ describe("deal completion, reviews, and ratings", () => {
       .post(`/api/trade/deal/deals/${dealId}/done`)
       .set("Authorization", "Bearer seller-1:seller");
 
+    const missingKey = await request(app)
+      .post("/api/trade/deal/reviews")
+      .set("Authorization", "Bearer buyer-1:buyer")
+      .send({
+        dealId,
+        shopId: "seller-1",
+        text: "Good quality and reliable delivery",
+      });
+    expect(missingKey.status).toBe(400);
+
     const review = await request(app)
       .post("/api/trade/deal/reviews")
       .set("Authorization", "Bearer buyer-1:buyer")
@@ -190,6 +230,21 @@ describe("deal completion, reviews, and ratings", () => {
     expect(review.status).toBe(201);
     expect(review.body.shopId).toBe("seller-1");
     expect(repository.shopStatsUpdates).toContain("seller-1");
+    expect(repository.notificationUpdates).toEqual([
+      { userId: "seller-1", type: "REVIEW_RECEIVED" },
+    ]);
+
+    const retry = await request(app)
+      .post("/api/trade/deal/reviews")
+      .set("Authorization", "Bearer buyer-1:buyer")
+      .set("Idempotency-Key", "review-1")
+      .send({
+        dealId,
+        shopId: "seller-1",
+        text: "Good quality and reliable delivery",
+      });
+    expect(retry.status).toBe(201);
+    expect(retry.body.id).toBe(review.body.id);
 
     const duplicate = await request(app)
       .post("/api/trade/deal/reviews")
@@ -257,6 +312,12 @@ describe("deal completion, reviews, and ratings", () => {
       .post(`/api/trade/deal/deals/${dealId}/done`)
       .set("Authorization", "Bearer seller-1:seller");
 
+    const missingKey = await request(app)
+      .post("/api/trade/deal/ratings")
+      .set("Authorization", "Bearer buyer-1:buyer")
+      .send({ dealId, score: 5 });
+    expect(missingKey.status).toBe(400);
+
     const rating = await request(app)
       .post("/api/trade/deal/ratings")
       .set("Authorization", "Bearer buyer-1:buyer")
@@ -265,6 +326,14 @@ describe("deal completion, reviews, and ratings", () => {
     expect(rating.status).toBe(201);
     expect(rating.body.shopId).toBe("seller-1");
     expect(repository.shopStatsUpdates).toContain("seller-1");
+
+    const retry = await request(app)
+      .post("/api/trade/deal/ratings")
+      .set("Authorization", "Bearer buyer-1:buyer")
+      .set("Idempotency-Key", "rating-1")
+      .send({ dealId, score: 5 });
+    expect(retry.status).toBe(201);
+    expect(retry.body.id).toBe(rating.body.id);
 
     const duplicate = await request(app)
       .post("/api/trade/deal/ratings")

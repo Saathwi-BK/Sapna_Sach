@@ -9,6 +9,7 @@ import {
   type TranslationProvider,
 } from "./translationService";
 import type { ShopStatsUpdater } from "./shopStatsService";
+import type { NotificationSender } from "./notificationService";
 
 export interface ChatRecord {
   id: string;
@@ -16,6 +17,7 @@ export interface ChatRecord {
   participantTwoUserId: string;
   offerId: string | null;
   needId: string | null;
+  idempotencyKey?: string | null;
   createdAt: Date;
 }
 
@@ -35,6 +37,10 @@ export interface ChatRepository {
     status: "PENDING" | "ACCEPTED" | "REJECTED";
   } | null>;
   createChat(input: Omit<ChatRecord, "id" | "createdAt">): Promise<ChatRecord>;
+  findChatByIdempotencyKey(
+    userId: string,
+    key: string,
+  ): Promise<ChatRecord | null>;
   findChat(chatId: string): Promise<ChatRecord | null>;
   isOfferAccepted(offerId: string): Promise<boolean>;
   findMessageById(chatId: string, messageId: string): Promise<MessageRecord | null>;
@@ -63,6 +69,7 @@ export interface CreateChatInput {
   participantUserId: string;
   offerId?: string;
   needId?: string;
+  idempotencyKey?: string;
 }
 
 export interface ChatPage {
@@ -140,6 +147,7 @@ export function createChatService(
   repository: ChatRepository,
   translationProvider: TranslationProvider = createTranslationProviderFromEnv(),
   statsUpdater?: ShopStatsUpdater,
+  notifications?: NotificationSender,
 ): ChatService {
   async function recalculateParticipants(chat: ChatRecord): Promise<void> {
     if (!statsUpdater) return;
@@ -152,6 +160,17 @@ export function createChatService(
 
   return {
     async createChat(actor, input) {
+      const idempotencyKey = input.idempotencyKey?.trim();
+      if (
+        idempotencyKey !== undefined &&
+        (!idempotencyKey || idempotencyKey.length > 128)
+      ) {
+        throw new DealServiceError(
+          400,
+          "INVALID_IDEMPOTENCY_KEY",
+          "Idempotency-Key must contain 1 to 128 characters",
+        );
+      }
       const participantUserId = input.participantUserId.trim();
       const hasOffer = typeof input.offerId === "string" && input.offerId.length > 0;
       const hasNeed = typeof input.needId === "string" && input.needId.length > 0;
@@ -175,6 +194,26 @@ export function createChatService(
         typeof input.needId === "string" && input.needId.length > 0
           ? input.needId
           : null;
+      if (idempotencyKey) {
+        const existing = await repository.findChatByIdempotencyKey(
+          actor.userId,
+          idempotencyKey,
+        );
+        if (existing) {
+          if (
+            existing.participantTwoUserId !== participantUserId ||
+            existing.offerId !== offerId ||
+            existing.needId !== needId
+          ) {
+            throw new DealServiceError(
+              409,
+              "IDEMPOTENCY_KEY_REUSED",
+              "Idempotency-Key was already used for a different chat",
+            );
+          }
+          return existing;
+        }
+      }
       if (offerId) {
         const offer = await repository.findOfferContext(offerId);
         if (!offer) {
@@ -204,6 +243,7 @@ export function createChatService(
         participantTwoUserId: participantUserId,
         offerId,
         needId,
+        idempotencyKey: idempotencyKey ?? null,
       });
     },
 
@@ -223,24 +263,29 @@ export function createChatService(
         );
       }
       const key = idempotencyKey?.trim();
-      if (key !== undefined && (!key || key.length > 128)) {
+      if (!key || key.length > 128) {
         throw new DealServiceError(
           400,
-          "INVALID_IDEMPOTENCY_KEY",
-          "Idempotency-Key must contain 1 to 128 characters",
+          "IDEMPOTENCY_KEY_REQUIRED",
+          "Provide an Idempotency-Key header",
         );
       }
 
-      if (key) {
-        const existing = await repository.findMessageByIdempotencyKey(
-          chatId,
-          actor.userId,
-          key,
-        );
-        if (existing) {
-          await recalculateParticipants(chat);
-          return existing;
+      const existing = await repository.findMessageByIdempotencyKey(
+        chatId,
+        actor.userId,
+        key,
+      );
+      if (existing) {
+        await recalculateParticipants(chat);
+        if (notifications) {
+          const recipientUserId =
+            actor.userId === chat.participantOneUserId
+              ? chat.participantTwoUserId
+              : chat.participantOneUserId;
+          await notifications.notify(recipientUserId, "NEW_MESSAGE", existing.id);
         }
+        return existing;
       }
 
       const offerAccepted =
@@ -251,9 +296,16 @@ export function createChatService(
         chatId,
         senderUserId: actor.userId,
         text: safeText,
-        idempotencyKey: key ?? null,
+        idempotencyKey: key,
       });
       await recalculateParticipants(chat);
+      if (notifications) {
+        const recipientUserId =
+          actor.userId === chat.participantOneUserId
+            ? chat.participantTwoUserId
+            : chat.participantOneUserId;
+        await notifications.notify(recipientUserId, "NEW_MESSAGE", message.id);
+      }
       return message;
     },
 

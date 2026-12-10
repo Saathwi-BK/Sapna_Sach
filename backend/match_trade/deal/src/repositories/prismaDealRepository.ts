@@ -2,6 +2,8 @@ import { PrismaClient, type DealOffer } from "@prisma/client";
 import { getContactPhone } from "../services/contactPhone";
 import { createShopStatsService } from "../services/shopStatsService";
 import { PrismaShopStatsRepository } from "./prismaShopStatsRepository";
+import { createNotificationService } from "../services/notificationService";
+import { PrismaNotificationRepository } from "./prismaNotificationRepository";
 import {
   createDealService,
   type DealRecord,
@@ -17,6 +19,7 @@ function toOfferRecord(offer: DealOffer): OfferRecord {
     productName: offer.productName,
     price: offer.price.toString(),
     currency: offer.currency,
+    idempotencyKey: offer.idempotencyKey,
     status: offer.status,
     createdAt: offer.createdAt,
   };
@@ -39,7 +42,20 @@ export class PrismaDealRepository implements DealRepository {
     return offer ? toOfferRecord(offer) : null;
   }
 
-  async acceptPendingOffer(offerId: string): Promise<DealRecord | null> {
+  async findOfferByIdempotencyKey(
+    buyerUserId: string,
+    key: string,
+  ): Promise<OfferRecord | null> {
+    const offer = await this.prisma.dealOffer.findUnique({
+      where: { buyerUserId_idempotencyKey: { buyerUserId, idempotencyKey: key } },
+    });
+    return offer ? toOfferRecord(offer) : null;
+  }
+
+  async acceptPendingOffer(
+    offerId: string,
+    idempotencyKey: string,
+  ): Promise<DealRecord | null> {
     return this.prisma.$transaction(async (transaction) => {
       const offer = await transaction.dealOffer.findUnique({
         where: { id: offerId },
@@ -61,6 +77,7 @@ export class PrismaDealRepository implements DealRepository {
           offerId,
           buyerUserId: offer.buyerUserId,
           sellerUserId: offer.sellerUserId,
+          acceptanceIdempotencyKey: idempotencyKey,
         },
       });
       return {
@@ -69,6 +86,7 @@ export class PrismaDealRepository implements DealRepository {
         buyerUserId: deal.buyerUserId,
         sellerUserId: deal.sellerUserId,
         acceptedAt: deal.acceptedAt,
+        acceptanceIdempotencyKey: deal.acceptanceIdempotencyKey,
       };
     });
   }
@@ -96,6 +114,7 @@ export class PrismaDealRepository implements DealRepository {
           buyerUserId: deal.buyerUserId,
           sellerUserId: deal.sellerUserId,
           acceptedAt: deal.acceptedAt,
+          acceptanceIdempotencyKey: deal.acceptanceIdempotencyKey,
         }
       : null;
   }
@@ -115,5 +134,6 @@ export function createPrismaDealService() {
     new PrismaDealRepository(prisma),
     getContactPhone,
     createShopStatsService(new PrismaShopStatsRepository(prisma)),
+    createNotificationService(new PrismaNotificationRepository(prisma)),
   );
 }

@@ -44,6 +44,14 @@ class InMemoryRepository implements DealRepository, ChatRepository {
     return this.offers.get(offerId) ?? null;
   }
 
+  async findOfferByIdempotencyKey(buyerUserId: string, key: string) {
+    return [...this.offers.values()].find(
+      (offer) =>
+        offer.buyerUserId === buyerUserId &&
+        offer.idempotencyKey === key,
+    ) ?? null;
+  }
+
   async acceptPendingOffer(offerId: string) {
     const offer = this.offers.get(offerId);
     if (!offer || offer.status !== "PENDING") return null;
@@ -102,6 +110,14 @@ class InMemoryRepository implements DealRepository, ChatRepository {
 
   async findChat(chatId: string) {
     return this.chats.get(chatId) ?? null;
+  }
+
+  async findChatByIdempotencyKey(userId: string, key: string) {
+    return [...this.chats.values()].find(
+      (chat) =>
+        chat.participantOneUserId === userId &&
+        chat.idempotencyKey === key,
+    ) ?? null;
   }
 
   async isOfferAccepted(offerId: string) {
@@ -166,10 +182,12 @@ describe("chat privacy and access", () => {
   let app: ReturnType<typeof createApp>;
   let chatId: string;
   let statsUpdates: string[];
+  let notificationUpdates: Array<{ userId: string; type: string }>;
 
   beforeEach(async () => {
     repository = new InMemoryRepository();
     statsUpdates = [];
+    notificationUpdates = [];
     const offer = await repository.createOffer({
       buyerUserId: "buyer-1",
       sellerUserId: "seller-1",
@@ -192,11 +210,24 @@ describe("chat privacy and access", () => {
             lastActive: null,
           };
         },
+      }, {
+        async notify(userId, type, relatedId) {
+          notificationUpdates.push({ userId, type });
+          return {
+            id: "00000000-000a-4000-8000-000000000001",
+            userId,
+            type,
+            message: "You received a new chat message.",
+            relatedId: relatedId ?? null,
+            createdAt: new Date(),
+          };
+        },
       }),
     );
     const created = await request(app)
       .post("/api/trade/deal/chats")
       .set("Authorization", "Bearer buyer-1:buyer")
+      .set("Idempotency-Key", "chat-setup")
       .send({ participantUserId: "seller-1", offerId: offer.id });
     expect(created.status).toBe(201);
     chatId = created.body.id as string;
@@ -229,14 +260,40 @@ describe("chat privacy and access", () => {
     expect(repository.messages.values().next().value?.text).toBe(response.body.text);
   });
 
+  it("requires and honors idempotency keys for chat creation and message creation", async () => {
+    const missingChatKey = await request(app)
+      .post("/api/trade/deal/chats")
+      .set("Authorization", "Bearer buyer-1:buyer")
+      .send({ participantUserId: "seller-1", needId: "00000000-0004-4000-8000-000000000001" });
+    expect(missingChatKey.status).toBe(400);
+
+    const retryChat = await request(app)
+      .post("/api/trade/deal/chats")
+      .set("Authorization", "Bearer buyer-1:buyer")
+      .set("Idempotency-Key", "chat-setup")
+      .send({ participantUserId: "seller-1", offerId: "00000000-0000-4000-8000-000000000001" });
+    expect(retryChat.status).toBe(201);
+    expect(retryChat.body.id).toBe(chatId);
+    expect(repository.chats.size).toBe(1);
+
+    const missingMessageKey = await request(app)
+      .post(`/api/trade/deal/chats/${chatId}/messages`)
+      .set("Authorization", "Bearer buyer-1:buyer")
+      .send({ text: "Hello" });
+    expect(missingMessageKey.status).toBe(400);
+    expect(missingMessageKey.body.error).toBe("IDEMPOTENCY_KEY_REQUIRED");
+  });
+
   it("limits chat access to participants and paginates messages", async () => {
     const first = await request(app)
       .post(`/api/trade/deal/chats/${chatId}/messages`)
       .set("Authorization", "Bearer buyer-1:buyer")
+      .set("Idempotency-Key", "page-first")
       .send({ text: "First" });
     await request(app)
       .post(`/api/trade/deal/chats/${chatId}/messages`)
       .set("Authorization", "Bearer seller-1:seller")
+      .set("Idempotency-Key", "page-second")
       .send({ text: "Second" });
 
     const page = await request(app)
@@ -277,5 +334,8 @@ describe("chat privacy and access", () => {
 
     expect(response.status).toBe(201);
     expect(statsUpdates.sort()).toEqual(["buyer-1", "seller-1"]);
+    expect(notificationUpdates).toEqual([
+      { userId: "seller-1", type: "NEW_MESSAGE" },
+    ]);
   });
 });

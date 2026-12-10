@@ -31,9 +31,9 @@ function parseLimit(value: unknown): number | null {
   return Number.isInteger(limit) && limit >= 1 && limit <= 50 ? limit : null;
 }
 
-function hasIdempotencyKey(request: Request): boolean {
+function getIdempotencyKey(request: Request): string | null {
   const key = request.header("Idempotency-Key")?.trim();
-  return key !== undefined && key.length > 0 && key.length <= 128;
+  return key !== undefined && key.length > 0 && key.length <= 128 ? key : null;
 }
 
 export function createTrustRouter(service: TrustService) {
@@ -65,7 +65,8 @@ export function createTrustRouter(service: TrustService) {
   router.post(
     "/reviews",
     asyncRoute(async (request, response) => {
-      if (!hasIdempotencyKey(request)) {
+      const idempotencyKey = getIdempotencyKey(request);
+      if (!idempotencyKey) {
         response.status(400).json({
           error: "IDEMPOTENCY_KEY_REQUIRED",
           message: "Provide an Idempotency-Key header",
@@ -92,8 +93,16 @@ export function createTrustRouter(service: TrustService) {
         request.body.dealId,
         request.body.shopId,
         request.body.text,
+        idempotencyKey,
       );
-      response.status(201).json(review);
+      response.status(201).json({
+        id: review.id,
+        dealId: review.dealId,
+        reviewerUserId: review.reviewerUserId,
+        shopId: review.shopId,
+        text: review.text,
+        createdAt: review.createdAt,
+      });
     }),
   );
 
@@ -120,14 +129,25 @@ export function createTrustRouter(service: TrustService) {
         limit,
         typeof cursor === "string" ? cursor : undefined,
       );
-      response.status(200).json(page);
+      response.status(200).json({
+        reviews: page.reviews.map((review) => ({
+          id: review.id,
+          dealId: review.dealId,
+          reviewerUserId: review.reviewerUserId,
+          shopId: review.shopId,
+          text: review.text,
+          createdAt: review.createdAt,
+        })),
+        nextCursor: page.nextCursor,
+      });
     }),
   );
 
   router.post(
     "/ratings",
     asyncRoute(async (request, response) => {
-      if (!hasIdempotencyKey(request)) {
+      const idempotencyKey = getIdempotencyKey(request);
+      if (!idempotencyKey) {
         response.status(400).json({
           error: "IDEMPOTENCY_KEY_REQUIRED",
           message: "Provide an Idempotency-Key header",
@@ -152,8 +172,16 @@ export function createTrustRouter(service: TrustService) {
         getAuthenticatedUser(request),
         request.body.dealId,
         request.body.score,
+        idempotencyKey,
       );
-      response.status(201).json(rating);
+      response.status(201).json({
+        id: rating.id,
+        dealId: rating.dealId,
+        raterUserId: rating.raterUserId,
+        shopId: rating.shopId,
+        score: rating.score,
+        createdAt: rating.createdAt,
+      });
     }),
   );
 

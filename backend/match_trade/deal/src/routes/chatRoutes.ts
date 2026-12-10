@@ -65,6 +65,14 @@ export function createChatRouter(chatService: ChatService) {
         });
         return;
       }
+      const idempotencyKey = request.header("Idempotency-Key")?.trim();
+      if (!idempotencyKey || idempotencyKey.length > 128) {
+        response.status(400).json({
+          error: "IDEMPOTENCY_KEY_REQUIRED",
+          message: "Provide an Idempotency-Key header",
+        });
+        return;
+      }
       if (
         (input.offerId !== undefined && !uuidPattern.test(input.offerId)) ||
         (input.needId !== undefined && !uuidPattern.test(input.needId))
@@ -78,7 +86,7 @@ export function createChatRouter(chatService: ChatService) {
 
       const chat = await chatService.createChat(
         getAuthenticatedUser(request),
-        input,
+        { ...input, idempotencyKey },
       );
       response.status(201).json({
         id: chat.id,
@@ -114,12 +122,20 @@ export function createChatRouter(chatService: ChatService) {
         });
         return;
       }
+      const idempotencyKey = request.header("Idempotency-Key")?.trim();
+      if (!idempotencyKey || idempotencyKey.length > 128) {
+        response.status(400).json({
+          error: "IDEMPOTENCY_KEY_REQUIRED",
+          message: "Provide an Idempotency-Key header",
+        });
+        return;
+      }
 
       const message = await chatService.sendMessage(
         chatId,
         getAuthenticatedUser(request),
         request.body.text,
-        request.header("Idempotency-Key"),
+        idempotencyKey,
       );
       response.status(201).json({
         id: message.id,

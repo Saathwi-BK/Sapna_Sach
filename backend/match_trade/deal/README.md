@@ -61,6 +61,14 @@ from offer response times and chat reply turns; shops averaging at most 60
 minutes are labelled "usually replies within 1 hour".
 `GET /trust/:shopId` combines the local verification stub, review summary,
 average rating, and response-time label into a plain-language trust note.
+`GET /notifications?limit=20&cursor=...` returns the signed-in user's safe event
+notifications. New offers, accepted/rejected offers, chat messages, and reviews
+create generic notifications; they do not include message or contact details.
+`POST /notifications/subscribe` stores an HTTPS push endpoint and its keys for
+later delivery. It returns only the subscription ID and does not send pushes.
+All POST requests that create offers, chats, messages, deals, reviews, ratings,
+or subscriptions require `Idempotency-Key`; retries with the same key return the
+original resource.
 
 ## Build and tests
 

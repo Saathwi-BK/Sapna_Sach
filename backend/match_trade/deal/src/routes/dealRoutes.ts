@@ -57,6 +57,14 @@ export function createDealRouter(dealService: DealService) {
     "/offers",
     asyncRoute(async (request, response) => {
       const input = parseCreateOfferInput(request.body);
+      const idempotencyKey = request.header("Idempotency-Key")?.trim();
+      if (!idempotencyKey || idempotencyKey.length > 128) {
+        response.status(400).json({
+          error: "IDEMPOTENCY_KEY_REQUIRED",
+          message: "Provide an Idempotency-Key header",
+        });
+        return;
+      }
       if (!input) {
         response.status(400).json({
           error: "INVALID_OFFER",
@@ -67,7 +75,7 @@ export function createDealRouter(dealService: DealService) {
 
       const offer = await dealService.createOffer(
         getAuthenticatedUser(request),
-        input,
+        { ...input, idempotencyKey },
       );
       response.status(201).json({
         id: offer.id,
@@ -85,6 +93,14 @@ export function createDealRouter(dealService: DealService) {
   router.post(
     "/offers/:id/accept",
     asyncRoute(async (request, response) => {
+      const idempotencyKey = request.header("Idempotency-Key")?.trim();
+      if (!idempotencyKey || idempotencyKey.length > 128) {
+        response.status(400).json({
+          error: "IDEMPOTENCY_KEY_REQUIRED",
+          message: "Provide an Idempotency-Key header",
+        });
+        return;
+      }
       const offerId = request.params.id;
       if (typeof offerId !== "string" || !uuidPattern.test(offerId)) {
         response.status(400).json({
@@ -97,6 +113,7 @@ export function createDealRouter(dealService: DealService) {
       const result = await dealService.acceptOffer(
         offerId,
         getAuthenticatedUser(request),
+        idempotencyKey,
       );
       response.status(200).json({
         status: "ACCEPTED",

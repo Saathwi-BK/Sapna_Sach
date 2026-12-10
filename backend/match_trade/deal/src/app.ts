@@ -3,17 +3,21 @@ import express from "express";
 import { createPrismaChatService } from "./repositories/prismaChatRepository";
 import { createPrismaDealService } from "./repositories/prismaDealRepository";
 import { createPrismaTrustService } from "./repositories/prismaTrustRepository";
+import { createPrismaNotificationService } from "./repositories/prismaNotificationRepository";
 import { createChatRouter } from "./routes/chatRoutes";
 import { createDealRouter } from "./routes/dealRoutes";
+import { createNotificationRouter } from "./routes/notificationRoutes";
 import { createTrustRouter } from "./routes/trustRoutes";
 import type { ChatService } from "./services/chatService";
 import { DealServiceError, type DealService } from "./services/dealService";
 import type { TrustService } from "./services/trustService";
+import type { NotificationService } from "./services/notificationService";
 
 export function createApp(
   dealService: DealService = createPrismaDealService(),
   chatService: ChatService = createPrismaChatService(),
   trustService: TrustService = createPrismaTrustService(),
+  notificationService: NotificationService = createPrismaNotificationService(),
 ) {
   const app = express();
 
@@ -26,6 +30,7 @@ export function createApp(
   app.use("/api/trade/deal", createDealRouter(dealService));
   app.use("/api/trade/deal", createChatRouter(chatService));
   app.use("/api/trade/deal", createTrustRouter(trustService));
+  app.use("/api/trade/deal", createNotificationRouter(notificationService));
 
   app.use(
     (

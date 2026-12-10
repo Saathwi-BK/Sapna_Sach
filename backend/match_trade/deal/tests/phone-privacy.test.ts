@@ -34,7 +34,15 @@ class InMemoryDealRepository implements DealRepository {
     return this.offers.get(offerId) ?? null;
   }
 
-  async acceptPendingOffer(offerId: string) {
+  async findOfferByIdempotencyKey(buyerUserId: string, key: string) {
+    return [...this.offers.values()].find(
+      (offer) =>
+        offer.buyerUserId === buyerUserId &&
+        offer.idempotencyKey === key,
+    ) ?? null;
+  }
+
+  async acceptPendingOffer(offerId: string, idempotencyKey: string) {
     const offer = this.offers.get(offerId);
     if (!offer || offer.status !== "PENDING") {
       return null;
@@ -47,6 +55,7 @@ class InMemoryDealRepository implements DealRepository {
       buyerUserId: offer.buyerUserId,
       sellerUserId: offer.sellerUserId,
       acceptedAt: new Date(),
+      acceptanceIdempotencyKey: idempotencyKey,
     };
     this.deals.set(offerId, deal);
     return deal;
@@ -79,10 +88,14 @@ describe("phone sharing privacy", () => {
   let repository: InMemoryDealRepository;
   let app: ReturnType<typeof createApp>;
   let statsUpdates: string[];
+  let notificationUpdates: Array<{ userId: string; type: string }>;
+  let notificationIds: Set<string>;
 
   beforeEach(() => {
     repository = new InMemoryDealRepository();
     statsUpdates = [];
+    notificationUpdates = [];
+    notificationIds = new Set();
     const getContactPhone = (userId: string) =>
       userId === "buyer-1" ? "+15550000001" : "+15550000002";
     app = createApp(
@@ -99,14 +112,41 @@ describe("phone sharing privacy", () => {
             lastActive: null,
           };
         },
+      }, {
+        async notify(userId, type, relatedId) {
+          const eventKey = `${userId}:${type}:${relatedId}`;
+          if (!notificationIds.has(eventKey)) {
+            notificationIds.add(eventKey);
+            notificationUpdates.push({ userId, type });
+          }
+          return {
+            id: "00000000-000a-4000-8000-000000000001",
+            userId,
+            type,
+            message: "You received a new deal update.",
+            relatedId: relatedId ?? null,
+            createdAt: new Date(),
+          };
+        },
       }),
     );
   });
 
   it("recalculates the seller's statistics after an offer is received", async () => {
+    const missingKey = await request(app)
+      .post("/api/trade/deal/offers")
+      .set("Authorization", "Bearer buyer-1:buyer")
+      .send({
+        sellerUserId: "seller-1",
+        productName: "Handmade baskets",
+        price: 250,
+      });
+    expect(missingKey.status).toBe(400);
+
     const response = await request(app)
       .post("/api/trade/deal/offers")
       .set("Authorization", "Bearer buyer-1:buyer")
+      .set("Idempotency-Key", "offer-stats")
       .send({
         sellerUserId: "seller-1",
         productName: "Handmade baskets",
@@ -121,6 +161,7 @@ describe("phone sharing privacy", () => {
     const created = await request(app)
       .post("/api/trade/deal/offers")
       .set("Authorization", "Bearer buyer-1:buyer")
+      .set("Idempotency-Key", "offer-pending")
       .send({
         sellerUserId: "seller-1",
         productName: "Handmade baskets",
@@ -148,12 +189,17 @@ describe("phone sharing privacy", () => {
     expect(JSON.stringify(rejected.body)).not.toContain("+15550000001");
     expect(JSON.stringify(rejected.body)).not.toContain("+15550000002");
     expect(repository.phoneShareLogs).toHaveLength(0);
+    expect(notificationUpdates).toEqual([
+      { userId: "seller-1", type: "NEW_OFFER" },
+      { userId: "buyer-1", type: "OFFER_REJECTED" },
+    ]);
   });
 
   it("shares phones only with deal participants and audits each share", async () => {
     const created = await request(app)
       .post("/api/trade/deal/offers")
       .set("Authorization", "Bearer buyer-1:buyer")
+      .set("Idempotency-Key", "offer-accepted")
       .send({
         sellerUserId: "seller-1",
         productName: "Handmade baskets",
@@ -164,10 +210,23 @@ describe("phone sharing privacy", () => {
     const accepted = await request(app)
       .post(`/api/trade/deal/offers/${offerId}/accept`)
       .set("Authorization", "Bearer seller-1:seller");
+    expect(accepted.status).toBe(400);
 
-    expect(accepted.status).toBe(200);
-    expect(accepted.body.contactPhone).toBe("+15550000001");
-    expect(JSON.stringify(accepted.body)).not.toContain("+15550000002");
+    const acceptedWithKey = await request(app)
+      .post(`/api/trade/deal/offers/${offerId}/accept`)
+      .set("Authorization", "Bearer seller-1:seller")
+      .set("Idempotency-Key", "accept-1");
+
+    expect(acceptedWithKey.status).toBe(200);
+    expect(acceptedWithKey.body.contactPhone).toBe("+15550000001");
+    expect(JSON.stringify(acceptedWithKey.body)).not.toContain("+15550000002");
+
+    const acceptedRetry = await request(app)
+      .post(`/api/trade/deal/offers/${offerId}/accept`)
+      .set("Authorization", "Bearer seller-1:seller")
+      .set("Idempotency-Key", "accept-1");
+    expect(acceptedRetry.status).toBe(200);
+    expect(acceptedRetry.body.dealId).toBe(acceptedWithKey.body.dealId);
 
     const buyerContact = await request(app)
       .get(`/api/trade/deal/offers/${offerId}/contact`)
@@ -192,9 +251,40 @@ describe("phone sharing privacy", () => {
       },
       {
         dealId: "00000000-0001-4000-8000-000000000001",
+        viewerUserId: "seller-1",
+        phoneOwnerUserId: "buyer-1",
+      },
+      {
+        dealId: "00000000-0001-4000-8000-000000000001",
         viewerUserId: "buyer-1",
         phoneOwnerUserId: "seller-1",
       },
+    ]);
+    expect(notificationUpdates).toEqual([
+      { userId: "seller-1", type: "NEW_OFFER" },
+      { userId: "buyer-1", type: "OFFER_ACCEPTED" },
+    ]);
+  });
+
+  it("returns the original offer when the same idempotency key is retried", async () => {
+    const create = () =>
+      request(app)
+        .post("/api/trade/deal/offers")
+        .set("Authorization", "Bearer buyer-1:buyer")
+        .set("Idempotency-Key", "offer-retry")
+        .send({
+          sellerUserId: "seller-1",
+          productName: "Handmade baskets",
+          price: 250,
+        });
+    const first = await create();
+    const retry = await create();
+
+    expect(first.status).toBe(201);
+    expect(retry.status).toBe(201);
+    expect(retry.body.id).toBe(first.body.id);
+    expect(notificationUpdates).toEqual([
+      { userId: "seller-1", type: "NEW_OFFER" },
     ]);
   });
 });

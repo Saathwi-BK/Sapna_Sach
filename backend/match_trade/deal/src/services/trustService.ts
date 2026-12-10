@@ -12,6 +12,7 @@ import {
   createShopsVerificationStub,
   type ShopsVerificationStub,
 } from "./shopsStub";
+import type { NotificationSender } from "./notificationService";
 
 export interface TrustDeal {
   id: string;
@@ -26,6 +27,7 @@ export interface ReviewRecord {
   id: string;
   dealId: string;
   reviewerUserId: string;
+  idempotencyKey?: string | null;
   shopId: string;
   text: string;
   createdAt: Date;
@@ -35,6 +37,7 @@ export interface RatingRecord {
   id: string;
   dealId: string;
   raterUserId: string;
+  idempotencyKey?: string | null;
   shopId: string;
   score: number;
   createdAt: Date;
@@ -44,6 +47,10 @@ export interface TrustRepository {
   findTrustDeal(dealId: string): Promise<TrustDeal | null>;
   confirmDone(dealId: string, userId: string): Promise<TrustDeal | null>;
   findReview(dealId: string, reviewerUserId: string): Promise<ReviewRecord | null>;
+  findReviewByIdempotencyKey(
+    reviewerUserId: string,
+    key: string,
+  ): Promise<ReviewRecord | null>;
   findReviewById(reviewId: string): Promise<ReviewRecord | null>;
   createReview(input: Omit<ReviewRecord, "id" | "createdAt">): Promise<ReviewRecord>;
   listReviews(
@@ -52,6 +59,10 @@ export interface TrustRepository {
     cursor?: string,
   ): Promise<{ reviews: ReviewRecord[]; hasMore: boolean }>;
   findRating(dealId: string, raterUserId: string): Promise<RatingRecord | null>;
+  findRatingByIdempotencyKey(
+    raterUserId: string,
+    key: string,
+  ): Promise<RatingRecord | null>;
   createRating(input: Omit<RatingRecord, "id" | "createdAt">): Promise<RatingRecord>;
   findShopStats(shopId: string): Promise<ShopStatsRecord | null>;
 }
@@ -68,12 +79,14 @@ export interface TrustService {
     dealId: string,
     shopId: string,
     text: string,
+    idempotencyKey: string,
   ): Promise<ReviewRecord>;
   getReviews(shopId: string, limit: number, cursor?: string): Promise<ReviewPage>;
   createRating(
     actor: AuthenticatedUser,
     dealId: string,
     score: number,
+    idempotencyKey: string,
   ): Promise<RatingRecord>;
   getTrust(shopId: string): Promise<{
     shopId: string;
@@ -147,6 +160,7 @@ export function createTrustService(
   repository: TrustRepository,
   statsUpdater?: ShopStatsUpdater,
   shopsStub: ShopsVerificationStub = createShopsVerificationStub(),
+  notifications?: NotificationSender,
 ): TrustService {
   return {
     async markDone(dealId, actor) {
@@ -169,12 +183,46 @@ export function createTrustService(
       return updated;
     },
 
-    async createReview(actor, dealId, shopId, text) {
+    async createReview(actor, dealId, shopId, text, idempotencyKey) {
       const deal = await repository.findTrustDeal(dealId);
       if (!deal) {
         throw new DealServiceError(404, "DEAL_NOT_FOUND", "Deal not found");
       }
       requireParticipant(deal, actor.userId);
+      const safeText = maskPersonalData(text.trim());
+      if (!safeText || safeText.length > 1000) {
+        throw new DealServiceError(
+          400,
+          "INVALID_REVIEW",
+          "Review text must contain 1 to 1000 characters",
+        );
+      }
+      const previous = await repository.findReviewByIdempotencyKey(
+        actor.userId,
+        idempotencyKey,
+      );
+      if (previous) {
+        if (
+          previous.dealId !== dealId ||
+          previous.shopId !== shopId ||
+          previous.text !== safeText
+        ) {
+          throw new DealServiceError(
+            409,
+            "IDEMPOTENCY_KEY_REUSED",
+            "Idempotency-Key was already used for a different review",
+          );
+        }
+        if (statsUpdater) await statsUpdater.recalculateShopStats(previous.shopId);
+        if (notifications) {
+          await notifications.notify(
+            previous.shopId,
+            "REVIEW_RECEIVED",
+            previous.id,
+          );
+        }
+        return previous;
+      }
       if (!deal.doneAt) {
         throw new DealServiceError(
           409,
@@ -198,21 +246,17 @@ export function createTrustService(
           "A participant can review a deal only once",
         );
       }
-      const safeText = maskPersonalData(text.trim());
-      if (!safeText || safeText.length > 1000) {
-        throw new DealServiceError(
-          400,
-          "INVALID_REVIEW",
-          "Review text must contain 1 to 1000 characters",
-        );
-      }
       const review = await repository.createReview({
         dealId,
         reviewerUserId: actor.userId,
+        idempotencyKey,
         shopId,
         text: safeText,
       });
       if (statsUpdater) await statsUpdater.recalculateShopStats(shopId);
+      if (notifications) {
+        await notifications.notify(shopId, "REVIEW_RECEIVED", review.id);
+      }
       return review;
     },
 
@@ -240,12 +284,27 @@ export function createTrustService(
       };
     },
 
-    async createRating(actor, dealId, score) {
+    async createRating(actor, dealId, score, idempotencyKey) {
       const deal = await repository.findTrustDeal(dealId);
       if (!deal) {
         throw new DealServiceError(404, "DEAL_NOT_FOUND", "Deal not found");
       }
       requireParticipant(deal, actor.userId);
+      const previous = await repository.findRatingByIdempotencyKey(
+        actor.userId,
+        idempotencyKey,
+      );
+      if (previous) {
+        if (previous.dealId !== dealId || previous.score !== score) {
+          throw new DealServiceError(
+            409,
+            "IDEMPOTENCY_KEY_REUSED",
+            "Idempotency-Key was already used for a different rating",
+          );
+        }
+        if (statsUpdater) await statsUpdater.recalculateShopStats(previous.shopId);
+        return previous;
+      }
       if (!deal.doneAt) {
         throw new DealServiceError(
           409,
@@ -270,6 +329,7 @@ export function createTrustService(
       const rating = await repository.createRating({
         dealId,
         raterUserId: actor.userId,
+        idempotencyKey,
         shopId:
           actor.userId === deal.buyerUserId
             ? deal.sellerUserId

@@ -1,4 +1,5 @@
 import type { ShopStatsUpdater } from "./shopStatsService";
+import type { NotificationSender } from "./notificationService";
 
 export type DealOfferStatus = "PENDING" | "ACCEPTED" | "REJECTED";
 export type UserRole = "buyer" | "seller";
@@ -13,6 +14,7 @@ export interface CreateOfferInput {
   productName: string;
   price: number;
   currency?: string;
+  idempotencyKey?: string;
 }
 
 export interface OfferRecord {
@@ -22,6 +24,7 @@ export interface OfferRecord {
   productName: string;
   price: string;
   currency: string;
+  idempotencyKey?: string | null;
   status: DealOfferStatus;
   createdAt: Date;
 }
@@ -32,6 +35,7 @@ export interface DealRecord {
   buyerUserId: string;
   sellerUserId: string;
   acceptedAt: Date;
+  acceptanceIdempotencyKey?: string | null;
 }
 
 export interface DealRepository {
@@ -39,7 +43,14 @@ export interface DealRepository {
     input: Omit<OfferRecord, "id" | "status" | "createdAt">,
   ): Promise<OfferRecord>;
   findOffer(offerId: string): Promise<OfferRecord | null>;
-  acceptPendingOffer(offerId: string): Promise<DealRecord | null>;
+  findOfferByIdempotencyKey(
+    buyerUserId: string,
+    key: string,
+  ): Promise<OfferRecord | null>;
+  acceptPendingOffer(
+    offerId: string,
+    idempotencyKey: string,
+  ): Promise<DealRecord | null>;
   rejectPendingOffer(offerId: string): Promise<OfferRecord | null>;
   findDealByOfferId(offerId: string): Promise<DealRecord | null>;
   createPhoneShareLog(entry: {
@@ -57,6 +68,7 @@ export interface DealService {
   acceptOffer(
     offerId: string,
     actor: AuthenticatedUser,
+    idempotencyKey: string,
   ): Promise<{ deal: DealRecord; contactPhone: string }>;
   rejectOffer(offerId: string, actor: AuthenticatedUser): Promise<OfferRecord>;
   getContact(
@@ -82,6 +94,7 @@ export function createDealService(
   repository: DealRepository,
   getContactPhone: ContactPhoneProvider,
   statsUpdater?: ShopStatsUpdater,
+  notifications?: NotificationSender,
 ): DealService {
   async function shareContact(
     deal: DealRecord,
@@ -124,20 +137,69 @@ export function createDealService(
         );
       }
 
+      const idempotencyKey = input.idempotencyKey?.trim();
+      if (idempotencyKey !== undefined) {
+        if (!idempotencyKey || idempotencyKey.length > 128) {
+          throw new DealServiceError(
+            400,
+            "INVALID_IDEMPOTENCY_KEY",
+            "Idempotency-Key must contain 1 to 128 characters",
+          );
+        }
+        const existing = await repository.findOfferByIdempotencyKey(
+          actor.userId,
+          idempotencyKey,
+        );
+        if (existing) {
+          const sameRequest =
+            existing.sellerUserId === input.sellerUserId &&
+            existing.productName === input.productName.trim() &&
+            Number(existing.price) === input.price &&
+            existing.currency === (input.currency ?? "INR");
+          if (!sameRequest) {
+            throw new DealServiceError(
+              409,
+              "IDEMPOTENCY_KEY_REUSED",
+              "Idempotency-Key was already used for a different offer",
+            );
+          }
+          if (notifications) {
+            await notifications.notify(
+              existing.sellerUserId,
+              "NEW_OFFER",
+              existing.id,
+            );
+          }
+          return existing;
+        }
+      }
+
       const offer = await repository.createOffer({
         buyerUserId: actor.userId,
         sellerUserId: input.sellerUserId,
         productName: input.productName.trim(),
         price: input.price.toFixed(2),
         currency: input.currency ?? "INR",
+        idempotencyKey: idempotencyKey ?? null,
       });
       if (statsUpdater) {
         await statsUpdater.recalculateShopStats(offer.sellerUserId);
       }
+      if (notifications) {
+        await notifications.notify(offer.sellerUserId, "NEW_OFFER", offer.id);
+      }
       return offer;
     },
 
-    async acceptOffer(offerId, actor) {
+    async acceptOffer(offerId, actor, idempotencyKey) {
+      const key = idempotencyKey.trim();
+      if (!key || key.length > 128) {
+        throw new DealServiceError(
+          400,
+          "IDEMPOTENCY_KEY_REQUIRED",
+          "Provide an Idempotency-Key header",
+        );
+      }
       const offer = await repository.findOffer(offerId);
       if (!offer) {
         throw new DealServiceError(404, "OFFER_NOT_FOUND", "Offer not found");
@@ -149,6 +211,24 @@ export function createDealService(
           "Only the offer's seller can accept it",
         );
       }
+      if (offer.status === "ACCEPTED") {
+        const existingDeal = await repository.findDealByOfferId(offerId);
+        if (existingDeal?.acceptanceIdempotencyKey === key) {
+          const contact = await shareContact(
+            existingDeal,
+            actor.userId,
+            existingDeal.buyerUserId,
+          );
+          if (notifications) {
+            await notifications.notify(
+              existingDeal.buyerUserId,
+              "OFFER_ACCEPTED",
+              offerId,
+            );
+          }
+          return { deal: existingDeal, ...contact };
+        }
+      }
       if (offer.status !== "PENDING") {
         throw new DealServiceError(
           409,
@@ -157,7 +237,7 @@ export function createDealService(
         );
       }
 
-      const deal = await repository.acceptPendingOffer(offerId);
+      const deal = await repository.acceptPendingOffer(offerId, key);
       if (!deal) {
         throw new DealServiceError(
           409,
@@ -167,6 +247,9 @@ export function createDealService(
       }
 
       const contact = await shareContact(deal, actor.userId, deal.buyerUserId);
+      if (notifications) {
+        await notifications.notify(deal.buyerUserId, "OFFER_ACCEPTED", offerId);
+      }
       return { deal, ...contact };
     },
 
@@ -196,6 +279,13 @@ export function createDealService(
           409,
           "OFFER_NOT_PENDING",
           "Only pending offers can be rejected",
+        );
+      }
+      if (notifications) {
+        await notifications.notify(
+          rejectedOffer.buyerUserId,
+          "OFFER_REJECTED",
+          offerId,
         );
       }
       return rejectedOffer;

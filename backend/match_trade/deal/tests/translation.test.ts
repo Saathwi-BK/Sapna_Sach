@@ -42,6 +42,14 @@ class InMemoryRepository implements DealRepository, ChatRepository {
     return this.offers.get(offerId) ?? null;
   }
 
+  async findOfferByIdempotencyKey(buyerUserId: string, key: string) {
+    return [...this.offers.values()].find(
+      (offer) =>
+        offer.buyerUserId === buyerUserId &&
+        offer.idempotencyKey === key,
+    ) ?? null;
+  }
+
   async acceptPendingOffer(offerId: string) {
     const offer = this.offers.get(offerId);
     if (!offer || offer.status !== "PENDING") return null;
@@ -93,6 +101,14 @@ class InMemoryRepository implements DealRepository, ChatRepository {
 
   async findChat(chatId: string) {
     return this.chats.get(chatId) ?? null;
+  }
+
+  async findChatByIdempotencyKey(userId: string, key: string) {
+    return [...this.chats.values()].find(
+      (chat) =>
+        chat.participantOneUserId === userId &&
+        chat.idempotencyKey === key,
+    ) ?? null;
   }
 
   async isOfferAccepted(offerId: string) {

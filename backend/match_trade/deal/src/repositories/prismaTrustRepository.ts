@@ -9,6 +9,8 @@ import {
 import type { ShopStatsRecord } from "../services/shopStatsService";
 import { createShopStatsService } from "../services/shopStatsService";
 import { PrismaShopStatsRepository } from "./prismaShopStatsRepository";
+import { createNotificationService } from "../services/notificationService";
+import { PrismaNotificationRepository } from "./prismaNotificationRepository";
 
 function toTrustDeal(deal: {
   id: string;
@@ -71,6 +73,15 @@ export class PrismaTrustRepository implements TrustRepository {
     });
   }
 
+  async findReviewByIdempotencyKey(
+    reviewerUserId: string,
+    key: string,
+  ): Promise<ReviewRecord | null> {
+    return this.prisma.dealReview.findUnique({
+      where: { reviewerUserId_idempotencyKey: { reviewerUserId, idempotencyKey: key } },
+    });
+  }
+
   async findReviewById(reviewId: string): Promise<ReviewRecord | null> {
     return this.prisma.dealReview.findUnique({ where: { id: reviewId } });
   }
@@ -104,6 +115,15 @@ export class PrismaTrustRepository implements TrustRepository {
     });
   }
 
+  async findRatingByIdempotencyKey(
+    raterUserId: string,
+    key: string,
+  ): Promise<RatingRecord | null> {
+    return this.prisma.dealRating.findUnique({
+      where: { raterUserId_idempotencyKey: { raterUserId, idempotencyKey: key } },
+    });
+  }
+
   async createRating(
     input: Omit<RatingRecord, "id" | "createdAt">,
   ): Promise<RatingRecord> {
@@ -120,5 +140,7 @@ export function createPrismaTrustService() {
   return createTrustService(
     new PrismaTrustRepository(prisma),
     createShopStatsService(new PrismaShopStatsRepository(prisma)),
+    undefined,
+    createNotificationService(new PrismaNotificationRepository(prisma)),
   );
 }

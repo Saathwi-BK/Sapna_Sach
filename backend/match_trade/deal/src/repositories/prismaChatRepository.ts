@@ -7,6 +7,8 @@ import {
 } from "../services/chatService";
 import { createShopStatsService } from "../services/shopStatsService";
 import { PrismaShopStatsRepository } from "./prismaShopStatsRepository";
+import { createNotificationService } from "../services/notificationService";
+import { PrismaNotificationRepository } from "./prismaNotificationRepository";
 
 export class PrismaChatRepository implements ChatRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -26,6 +28,20 @@ export class PrismaChatRepository implements ChatRepository {
     input: Omit<ChatRecord, "id" | "createdAt">,
   ): Promise<ChatRecord> {
     return this.prisma.dealChat.create({ data: input });
+  }
+
+  async findChatByIdempotencyKey(
+    userId: string,
+    key: string,
+  ): Promise<ChatRecord | null> {
+    return this.prisma.dealChat.findUnique({
+      where: {
+        participantOneUserId_idempotencyKey: {
+          participantOneUserId: userId,
+          idempotencyKey: key,
+        },
+      },
+    });
   }
 
   async findChat(chatId: string): Promise<ChatRecord | null> {
@@ -141,5 +157,6 @@ export function createPrismaChatService() {
     new PrismaChatRepository(prisma),
     undefined,
     createShopStatsService(new PrismaShopStatsRepository(prisma)),
+    createNotificationService(new PrismaNotificationRepository(prisma)),
   );
 }

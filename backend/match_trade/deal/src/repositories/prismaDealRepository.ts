@@ -1,5 +1,7 @@
 import { PrismaClient, type DealOffer } from "@prisma/client";
 import { getContactPhone } from "../services/contactPhone";
+import { createShopStatsService } from "../services/shopStatsService";
+import { PrismaShopStatsRepository } from "./prismaShopStatsRepository";
 import {
   createDealService,
   type DealRecord,
@@ -108,8 +110,10 @@ export class PrismaDealRepository implements DealRepository {
 }
 
 export function createPrismaDealService() {
+  const prisma = new PrismaClient();
   return createDealService(
-    new PrismaDealRepository(new PrismaClient()),
+    new PrismaDealRepository(prisma),
     getContactPhone,
+    createShopStatsService(new PrismaShopStatsRepository(prisma)),
   );
 }

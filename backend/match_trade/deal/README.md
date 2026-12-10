@@ -55,6 +55,10 @@ submit one review per deal through `POST /reviews` and one rating (1-5) through
 `POST /ratings`; both create requests require an `Idempotency-Key` header.
 Reviews are listed with `GET /reviews/:shopId?limit=20&cursor=...`.
 Review summaries and rule-based spam flags are provided by the trust service.
+`shop_stats` is recalculated when offers arrive, messages are sent, deals finish,
+reviews are added, or ratings are submitted. Response time is averaged in minutes
+from offer response times and chat reply turns; shops averaging at most 60
+minutes are labelled "usually replies within 1 hour".
 
 ## Build and tests
 

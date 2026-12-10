@@ -78,12 +78,43 @@ class InMemoryDealRepository implements DealRepository {
 describe("phone sharing privacy", () => {
   let repository: InMemoryDealRepository;
   let app: ReturnType<typeof createApp>;
+  let statsUpdates: string[];
 
   beforeEach(() => {
     repository = new InMemoryDealRepository();
+    statsUpdates = [];
     const getContactPhone = (userId: string) =>
       userId === "buyer-1" ? "+15550000001" : "+15550000002";
-    app = createApp(createDealService(repository, getContactPhone));
+    app = createApp(
+      createDealService(repository, getContactPhone, {
+        async recalculateShopStats(shopId) {
+          statsUpdates.push(shopId);
+          return {
+            shopId,
+            responseTimeAvg: null,
+            ratingAvg: 0,
+            reviewCount: 0,
+            dealsDone: 0,
+            offersReceived: 0,
+            lastActive: null,
+          };
+        },
+      }),
+    );
+  });
+
+  it("recalculates the seller's statistics after an offer is received", async () => {
+    const response = await request(app)
+      .post("/api/trade/deal/offers")
+      .set("Authorization", "Bearer buyer-1:buyer")
+      .send({
+        sellerUserId: "seller-1",
+        productName: "Handmade baskets",
+        price: 250,
+      });
+
+    expect(response.status).toBe(201);
+    expect(statsUpdates).toEqual(["seller-1"]);
   });
 
   it("never returns a phone number before an offer is accepted", async () => {

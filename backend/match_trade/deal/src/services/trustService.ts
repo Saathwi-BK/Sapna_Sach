@@ -3,6 +3,7 @@ import {
   DealServiceError,
   type AuthenticatedUser,
 } from "./dealService";
+import type { ShopStatsUpdater } from "./shopStatsService";
 
 export interface TrustDeal {
   id: string;
@@ -99,7 +100,10 @@ function requireParticipant(deal: TrustDeal, userId: string): void {
   }
 }
 
-export function createTrustService(repository: TrustRepository): TrustService {
+export function createTrustService(
+  repository: TrustRepository,
+  statsUpdater?: ShopStatsUpdater,
+): TrustService {
   return {
     async markDone(dealId, actor) {
       const deal = await repository.findTrustDeal(dealId);
@@ -110,6 +114,13 @@ export function createTrustService(repository: TrustRepository): TrustService {
       const updated = await repository.confirmDone(dealId, actor.userId);
       if (!updated) {
         throw new DealServiceError(404, "DEAL_NOT_FOUND", "Deal not found");
+      }
+      if (updated.doneAt && statsUpdater) {
+        await Promise.all(
+          [updated.buyerUserId, updated.sellerUserId].map((shopId) =>
+            statsUpdater.recalculateShopStats(shopId),
+          ),
+        );
       }
       return updated;
     },
@@ -151,12 +162,14 @@ export function createTrustService(repository: TrustRepository): TrustService {
           "Review text must contain 1 to 1000 characters",
         );
       }
-      return repository.createReview({
+      const review = await repository.createReview({
         dealId,
         reviewerUserId: actor.userId,
         shopId,
         text: safeText,
       });
+      if (statsUpdater) await statsUpdater.recalculateShopStats(shopId);
+      return review;
     },
 
     async getReviews(shopId, limit, cursor) {
@@ -210,7 +223,7 @@ export function createTrustService(repository: TrustRepository): TrustService {
           "A participant can rate a deal only once",
         );
       }
-      return repository.createRating({
+      const rating = await repository.createRating({
         dealId,
         raterUserId: actor.userId,
         shopId:
@@ -219,6 +232,8 @@ export function createTrustService(repository: TrustRepository): TrustService {
             : deal.buyerUserId,
         score,
       });
+      if (statsUpdater) await statsUpdater.recalculateShopStats(rating.shopId);
+      return rating;
     },
   };
 }

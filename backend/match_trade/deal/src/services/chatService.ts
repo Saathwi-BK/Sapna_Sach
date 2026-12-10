@@ -8,6 +8,7 @@ import {
   type AiResult,
   type TranslationProvider,
 } from "./translationService";
+import type { ShopStatsUpdater } from "./shopStatsService";
 
 export interface ChatRecord {
   id: string;
@@ -138,7 +139,17 @@ function requireParticipant(chat: ChatRecord, actor: AuthenticatedUser): void {
 export function createChatService(
   repository: ChatRepository,
   translationProvider: TranslationProvider = createTranslationProviderFromEnv(),
+  statsUpdater?: ShopStatsUpdater,
 ): ChatService {
+  async function recalculateParticipants(chat: ChatRecord): Promise<void> {
+    if (!statsUpdater) return;
+    await Promise.all(
+      [...new Set([chat.participantOneUserId, chat.participantTwoUserId])].map(
+        (shopId) => statsUpdater.recalculateShopStats(shopId),
+      ),
+    );
+  }
+
   return {
     async createChat(actor, input) {
       const participantUserId = input.participantUserId.trim();
@@ -226,19 +237,24 @@ export function createChatService(
           actor.userId,
           key,
         );
-        if (existing) return existing;
+        if (existing) {
+          await recalculateParticipants(chat);
+          return existing;
+        }
       }
 
       const offerAccepted =
         chat.offerId !== null &&
         (await repository.isOfferAccepted(chat.offerId));
       const safeText = offerAccepted ? cleanText : maskPersonalData(cleanText);
-      return repository.createMessage({
+      const message = await repository.createMessage({
         chatId,
         senderUserId: actor.userId,
         text: safeText,
         idempotencyKey: key ?? null,
       });
+      await recalculateParticipants(chat);
+      return message;
     },
 
     async getChat(chatId, actor, limit, cursor, toLang) {

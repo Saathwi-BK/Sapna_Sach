@@ -79,6 +79,19 @@ model DealRating {
   @@map("deal_ratings")
 }
 
+model ShopStats {
+  shopId          String    @id @map("shop_id")
+  responseTimeAvg Float?    @map("response_time_avg")
+  ratingAvg       Float     @default(0) @map("rating_avg")
+  reviewCount     Int       @default(0) @map("review_count")
+  dealsDone       Int       @default(0) @map("deals_done")
+  offersReceived  Int       @default(0) @map("offers_received")
+  lastActive      DateTime? @map("last_active") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("shop_stats")
+}
+
 model DealPhoneShareLog {
   id               String   @id @default(uuid()) @db.Uuid
   dealId           String   @map("deal_id") @db.Uuid

@@ -6,6 +6,8 @@ import {
   type TrustDeal,
   type TrustRepository,
 } from "../services/trustService";
+import { createShopStatsService } from "../services/shopStatsService";
+import { PrismaShopStatsRepository } from "./prismaShopStatsRepository";
 
 function toTrustDeal(deal: {
   id: string;
@@ -109,5 +111,9 @@ export class PrismaTrustRepository implements TrustRepository {
 }
 
 export function createPrismaTrustService() {
-  return createTrustService(new PrismaTrustRepository(new PrismaClient()));
+  const prisma = new PrismaClient();
+  return createTrustService(
+    new PrismaTrustRepository(prisma),
+    createShopStatsService(new PrismaShopStatsRepository(prisma)),
+  );
 }

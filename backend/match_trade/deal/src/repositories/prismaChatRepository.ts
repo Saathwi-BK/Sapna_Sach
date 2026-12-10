@@ -5,6 +5,8 @@ import {
   type ChatRepository,
   type MessageRecord,
 } from "../services/chatService";
+import { createShopStatsService } from "../services/shopStatsService";
+import { PrismaShopStatsRepository } from "./prismaShopStatsRepository";
 
 export class PrismaChatRepository implements ChatRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -134,7 +136,10 @@ export class PrismaChatRepository implements ChatRepository {
 }
 
 export function createPrismaChatService() {
+  const prisma = new PrismaClient();
   return createChatService(
-    new PrismaChatRepository(new PrismaClient()),
+    new PrismaChatRepository(prisma),
+    undefined,
+    createShopStatsService(new PrismaShopStatsRepository(prisma)),
   );
 }

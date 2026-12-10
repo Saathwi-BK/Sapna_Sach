@@ -1,3 +1,5 @@
+import type { ShopStatsUpdater } from "./shopStatsService";
+
 export type DealOfferStatus = "PENDING" | "ACCEPTED" | "REJECTED";
 export type UserRole = "buyer" | "seller";
 
@@ -79,6 +81,7 @@ type ContactPhoneProvider = (userId: string) => string | Promise<string>;
 export function createDealService(
   repository: DealRepository,
   getContactPhone: ContactPhoneProvider,
+  statsUpdater?: ShopStatsUpdater,
 ): DealService {
   async function shareContact(
     deal: DealRecord,
@@ -121,13 +124,17 @@ export function createDealService(
         );
       }
 
-      return repository.createOffer({
+      const offer = await repository.createOffer({
         buyerUserId: actor.userId,
         sellerUserId: input.sellerUserId,
         productName: input.productName.trim(),
         price: input.price.toFixed(2),
         currency: input.currency ?? "INR",
       });
+      if (statsUpdater) {
+        await statsUpdater.recalculateShopStats(offer.sellerUserId);
+      }
+      return offer;
     },
 
     async acceptOffer(offerId, actor) {

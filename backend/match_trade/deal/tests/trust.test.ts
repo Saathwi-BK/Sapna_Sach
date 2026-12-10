@@ -24,6 +24,7 @@ class InMemoryRepository implements DealRepository, TrustRepository {
   readonly trustDeals = new Map<string, TrustDeal>();
   readonly reviews = new Map<string, ReviewRecord>();
   readonly ratings = new Map<string, RatingRecord>();
+  readonly shopStatsUpdates: string[] = [];
 
   constructor() {
     this.trustDeals.set(dealId, {
@@ -118,7 +119,20 @@ describe("deal completion, reviews, and ratings", () => {
     app = createApp(
       createDealService(repository, () => "+919876543210"),
       undefined,
-      createTrustService(repository),
+      createTrustService(repository, {
+        async recalculateShopStats(shopId) {
+          repository.shopStatsUpdates.push(shopId);
+          return {
+            shopId,
+            responseTimeAvg: null,
+            ratingAvg: 0,
+            reviewCount: 0,
+            dealsDone: 0,
+            offersReceived: 0,
+            lastActive: null,
+          };
+        },
+      }),
     );
   });
 
@@ -128,12 +142,14 @@ describe("deal completion, reviews, and ratings", () => {
       .set("Authorization", "Bearer buyer-1:buyer");
     expect(buyer.status).toBe(200);
     expect(buyer.body.done).toBe(false);
+    expect(repository.shopStatsUpdates).toEqual([]);
 
     const seller = await request(app)
       .post(`/api/trade/deal/deals/${dealId}/done`)
       .set("Authorization", "Bearer seller-1:seller");
     expect(seller.status).toBe(200);
     expect(seller.body.done).toBe(true);
+    expect(repository.shopStatsUpdates.sort()).toEqual(["buyer-1", "seller-1"]);
   });
 
   it("allows one review by either deal participant after completion", async () => {
@@ -155,6 +171,7 @@ describe("deal completion, reviews, and ratings", () => {
       });
     expect(review.status).toBe(201);
     expect(review.body.shopId).toBe("seller-1");
+    expect(repository.shopStatsUpdates).toContain("seller-1");
 
     const duplicate = await request(app)
       .post("/api/trade/deal/reviews")
@@ -229,6 +246,7 @@ describe("deal completion, reviews, and ratings", () => {
       .send({ dealId, score: 5 });
     expect(rating.status).toBe(201);
     expect(rating.body.shopId).toBe("seller-1");
+    expect(repository.shopStatsUpdates).toContain("seller-1");
 
     const duplicate = await request(app)
       .post("/api/trade/deal/ratings")

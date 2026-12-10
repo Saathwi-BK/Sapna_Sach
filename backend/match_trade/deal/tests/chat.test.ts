@@ -165,9 +165,11 @@ describe("chat privacy and access", () => {
   let repository: InMemoryRepository;
   let app: ReturnType<typeof createApp>;
   let chatId: string;
+  let statsUpdates: string[];
 
   beforeEach(async () => {
     repository = new InMemoryRepository();
+    statsUpdates = [];
     const offer = await repository.createOffer({
       buyerUserId: "buyer-1",
       sellerUserId: "seller-1",
@@ -177,7 +179,20 @@ describe("chat privacy and access", () => {
     });
     app = createApp(
       createDealService(repository, () => "+919876543210"),
-      createChatService(repository),
+      createChatService(repository, undefined, {
+        async recalculateShopStats(shopId) {
+          statsUpdates.push(shopId);
+          return {
+            shopId,
+            responseTimeAvg: null,
+            ratingAvg: 0,
+            reviewCount: 0,
+            dealsDone: 0,
+            offersReceived: 0,
+            lastActive: null,
+          };
+        },
+      }),
     );
     const created = await request(app)
       .post("/api/trade/deal/chats")
@@ -251,5 +266,16 @@ describe("chat privacy and access", () => {
     expect(retry.status).toBe(201);
     expect(retry.body.id).toBe(first.body.id);
     expect(repository.messages.size).toBe(1);
+  });
+
+  it("recalculates both participants' shop statistics after a message", async () => {
+    const response = await request(app)
+      .post(`/api/trade/deal/chats/${chatId}/messages`)
+      .set("Authorization", "Bearer buyer-1:buyer")
+      .set("Idempotency-Key", "stats-message")
+      .send({ text: "Hello" });
+
+    expect(response.status).toBe(201);
+    expect(statsUpdates.sort()).toEqual(["buyer-1", "seller-1"]);
   });
 });

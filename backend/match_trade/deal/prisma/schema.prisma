@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DealOfferStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+
+  @@map("deal_offer_status")
+}
+
+model DealOffer {
+  id          String           @id @default(uuid()) @db.Uuid
+  buyerUserId String           @map("buyer_user_id")
+  sellerUserId String          @map("seller_user_id")
+  productName String           @map("product_name")
+  price       Decimal          @db.Decimal(12, 2)
+  currency    String           @default("INR") @db.VarChar(3)
+  status      DealOfferStatus  @default(PENDING)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deal        Deal?
+
+  @@index([buyerUserId, status])
+  @@index([sellerUserId, status])
+  @@map("deal_offers")
+}
+
+model Deal {
+  id             String                @id @default(uuid()) @db.Uuid
+  offerId        String                @unique @map("offer_id") @db.Uuid
+  buyerUserId    String                @map("buyer_user_id")
+  sellerUserId   String                @map("seller_user_id")
+  acceptedAt     DateTime              @default(now()) @map("accepted_at") @db.Timestamptz(6)
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  offer          DealOffer             @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  phoneShareLogs DealPhoneShareLog[]
+
+  @@map("deal_deals")
+}
+
+model DealPhoneShareLog {
+  id               String   @id @default(uuid()) @db.Uuid
+  dealId           String   @map("deal_id") @db.Uuid
+  viewerUserId     String   @map("viewer_user_id")
+  phoneOwnerUserId String   @map("phone_owner_user_id")
+  sharedAt         DateTime @default(now()) @map("shared_at") @db.Timestamptz(6)
+  deal             Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@index([dealId, sharedAt])
+  @@map("deal_phone_share_log")
+}

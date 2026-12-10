@@ -1,0 +1,237 @@
+import {
+  DealServiceError,
+  type AuthenticatedUser,
+} from "./dealService";
+
+export interface ChatRecord {
+  id: string;
+  participantOneUserId: string;
+  participantTwoUserId: string;
+  offerId: string | null;
+  needId: string | null;
+  createdAt: Date;
+}
+
+export interface MessageRecord {
+  id: string;
+  chatId: string;
+  senderUserId: string;
+  text: string;
+  idempotencyKey: string | null;
+  createdAt: Date;
+}
+
+export interface ChatRepository {
+  findOfferContext(offerId: string): Promise<{
+    buyerUserId: string;
+    sellerUserId: string;
+    status: "PENDING" | "ACCEPTED" | "REJECTED";
+  } | null>;
+  createChat(input: Omit<ChatRecord, "id" | "createdAt">): Promise<ChatRecord>;
+  findChat(chatId: string): Promise<ChatRecord | null>;
+  isOfferAccepted(offerId: string): Promise<boolean>;
+  findMessageById(chatId: string, messageId: string): Promise<MessageRecord | null>;
+  findMessageByIdempotencyKey(
+    chatId: string,
+    senderUserId: string,
+    key: string,
+  ): Promise<MessageRecord | null>;
+  createMessage(
+    input: Omit<MessageRecord, "id" | "createdAt">,
+  ): Promise<MessageRecord>;
+  listMessages(
+    chatId: string,
+    limit: number,
+    cursor?: string,
+  ): Promise<{ messages: MessageRecord[]; hasMore: boolean }>;
+}
+
+export interface CreateChatInput {
+  participantUserId: string;
+  offerId?: string;
+  needId?: string;
+}
+
+export interface ChatPage {
+  chat: ChatRecord;
+  messages: MessageRecord[];
+  nextCursor: string | null;
+}
+
+export interface ChatService {
+  createChat(actor: AuthenticatedUser, input: CreateChatInput): Promise<ChatRecord>;
+  sendMessage(
+    chatId: string,
+    actor: AuthenticatedUser,
+    text: string,
+    idempotencyKey?: string,
+  ): Promise<MessageRecord>;
+  getChat(
+    chatId: string,
+    actor: AuthenticatedUser,
+    limit: number,
+    cursor?: string,
+  ): Promise<ChatPage>;
+}
+
+const emailPattern = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
+const phonePattern = /(?<!\d)(?:\+?91[\s-]?)?[6-9](?:[\s-]?\d){9}(?!\d)/g;
+const labeledAddressPattern =
+  /\b(?:address|addr)\s*[:=-]\s*[^;\n]+/gi;
+const streetAddressPattern =
+  /\b\d{1,5}\s+(?:[A-Z0-9.'/-]+\s+){0,5}(?:road|rd|street|st|lane|ln|nagar|colony|layout|cross|main|market|extension|extn)\b[^;\n]*/gi;
+
+export function maskPersonalData(text: string): string {
+  return text
+    .replace(emailPattern, "[email hidden]")
+    .replace(phonePattern, "[phone hidden]")
+    .replace(labeledAddressPattern, "[address hidden]")
+    .replace(streetAddressPattern, "[address hidden]");
+}
+
+function isParticipant(chat: ChatRecord, userId: string): boolean {
+  return (
+    chat.participantOneUserId === userId ||
+    chat.participantTwoUserId === userId
+  );
+}
+
+function requireParticipant(chat: ChatRecord, actor: AuthenticatedUser): void {
+  if (!isParticipant(chat, actor.userId)) {
+    throw new DealServiceError(
+      403,
+      "FORBIDDEN",
+      "Only chat participants can access this chat",
+    );
+  }
+}
+
+export function createChatService(repository: ChatRepository): ChatService {
+  return {
+    async createChat(actor, input) {
+      const participantUserId = input.participantUserId.trim();
+      const hasOffer = typeof input.offerId === "string" && input.offerId.length > 0;
+      const hasNeed = typeof input.needId === "string" && input.needId.length > 0;
+      if (
+        !participantUserId ||
+        participantUserId === actor.userId ||
+        hasOffer === hasNeed
+      ) {
+        throw new DealServiceError(
+          400,
+          "INVALID_CHAT",
+          "Provide another participant and exactly one offerId or needId",
+        );
+      }
+
+      const offerId =
+        typeof input.offerId === "string" && input.offerId.length > 0
+          ? input.offerId
+          : null;
+      const needId =
+        typeof input.needId === "string" && input.needId.length > 0
+          ? input.needId
+          : null;
+      if (offerId) {
+        const offer = await repository.findOfferContext(offerId);
+        if (!offer) {
+          throw new DealServiceError(404, "OFFER_NOT_FOUND", "Offer not found");
+        }
+        if (offer.status === "REJECTED") {
+          throw new DealServiceError(
+            409,
+            "OFFER_REJECTED",
+            "A chat cannot be started for a rejected offer",
+          );
+        }
+        const isOfferParty =
+          [offer.buyerUserId, offer.sellerUserId].includes(actor.userId) &&
+          [offer.buyerUserId, offer.sellerUserId].includes(participantUserId);
+        if (!isOfferParty) {
+          throw new DealServiceError(
+            403,
+            "FORBIDDEN",
+            "Offer chats are limited to the offer participants",
+          );
+        }
+      }
+
+      return repository.createChat({
+        participantOneUserId: actor.userId,
+        participantTwoUserId: participantUserId,
+        offerId,
+        needId,
+      });
+    },
+
+    async sendMessage(chatId, actor, text, idempotencyKey) {
+      const chat = await repository.findChat(chatId);
+      if (!chat) {
+        throw new DealServiceError(404, "CHAT_NOT_FOUND", "Chat not found");
+      }
+      requireParticipant(chat, actor);
+
+      const cleanText = text.trim();
+      if (!cleanText || cleanText.length > 2000) {
+        throw new DealServiceError(
+          400,
+          "INVALID_MESSAGE",
+          "Message text must contain 1 to 2000 characters",
+        );
+      }
+      const key = idempotencyKey?.trim();
+      if (key !== undefined && (!key || key.length > 128)) {
+        throw new DealServiceError(
+          400,
+          "INVALID_IDEMPOTENCY_KEY",
+          "Idempotency-Key must contain 1 to 128 characters",
+        );
+      }
+
+      if (key) {
+        const existing = await repository.findMessageByIdempotencyKey(
+          chatId,
+          actor.userId,
+          key,
+        );
+        if (existing) return existing;
+      }
+
+      const offerAccepted =
+        chat.offerId !== null &&
+        (await repository.isOfferAccepted(chat.offerId));
+      const safeText = offerAccepted ? cleanText : maskPersonalData(cleanText);
+      return repository.createMessage({
+        chatId,
+        senderUserId: actor.userId,
+        text: safeText,
+        idempotencyKey: key ?? null,
+      });
+    },
+
+    async getChat(chatId, actor, limit, cursor) {
+      const chat = await repository.findChat(chatId);
+      if (!chat) {
+        throw new DealServiceError(404, "CHAT_NOT_FOUND", "Chat not found");
+      }
+      requireParticipant(chat, actor);
+      if (cursor && !(await repository.findMessageById(chatId, cursor))) {
+        throw new DealServiceError(
+          400,
+          "INVALID_CURSOR",
+          "Cursor must identify a message in this chat",
+        );
+      }
+
+      const page = await repository.listMessages(chatId, limit, cursor);
+      return {
+        chat,
+        messages: page.messages,
+        nextCursor:
+          page.hasMore && page.messages.length > 0
+            ? page.messages[page.messages.length - 1].id
+            : null,
+      };
+    },
+  };
+}

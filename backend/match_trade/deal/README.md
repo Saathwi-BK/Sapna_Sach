@@ -33,6 +33,13 @@ The seller accepts or rejects a buyer's offer. Phone details are withheld until
 acceptance, then returned only to a deal participant through acceptance or the
 participant-only `GET /offers/:id/contact` route.
 
+Chats are created at `POST /api/trade/deal/chats` with a `participantUserId`
+and exactly one `offerId` or `needId`. Participants send messages through
+`POST /chats/:id/messages` and read them through `GET /chats/:id?limit=20&cursor=...`.
+Messages in chats without an accepted offer have phone numbers, email addresses,
+and recognized address formats masked before they are stored. Message POSTs
+accept an `Idempotency-Key` header so client retries do not duplicate messages.
+
 ## Build and tests
 
 ```powershell

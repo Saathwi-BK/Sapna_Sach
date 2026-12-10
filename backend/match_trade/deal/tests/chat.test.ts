@@ -1,0 +1,255 @@
+import request from "supertest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "../src/app";
+import {
+  createChatService,
+  maskPersonalData,
+  type ChatRecord,
+  type ChatRepository,
+  type MessageRecord,
+} from "../src/services/chatService";
+import {
+  createDealService,
+  type DealRepository,
+  type DealRecord,
+  type OfferRecord,
+} from "../src/services/dealService";
+
+class InMemoryRepository implements DealRepository, ChatRepository {
+  readonly offers = new Map<string, OfferRecord>();
+  readonly deals = new Map<string, DealRecord>();
+  readonly chats = new Map<string, ChatRecord>();
+  readonly messages = new Map<string, MessageRecord>();
+  readonly phoneShareLogs: Array<{
+    dealId: string;
+    viewerUserId: string;
+    phoneOwnerUserId: string;
+  }> = [];
+  readonly acceptedOfferIds = new Set<string>();
+  private nextChatId = 1;
+  private nextMessageId = 1;
+
+  async createOffer(input: Omit<OfferRecord, "id" | "status" | "createdAt">) {
+    const offer: OfferRecord = {
+      ...input,
+      id: "00000000-0000-4000-8000-000000000001",
+      status: "PENDING",
+      createdAt: new Date(),
+    };
+    this.offers.set(offer.id, offer);
+    return offer;
+  }
+
+  async findOffer(offerId: string) {
+    return this.offers.get(offerId) ?? null;
+  }
+
+  async acceptPendingOffer(offerId: string) {
+    const offer = this.offers.get(offerId);
+    if (!offer || offer.status !== "PENDING") return null;
+    offer.status = "ACCEPTED";
+    this.acceptedOfferIds.add(offerId);
+    const deal: DealRecord = {
+      id: "00000000-0001-4000-8000-000000000001",
+      offerId,
+      buyerUserId: offer.buyerUserId,
+      sellerUserId: offer.sellerUserId,
+      acceptedAt: new Date(),
+    };
+    this.deals.set(offerId, deal);
+    return deal;
+  }
+
+  async rejectPendingOffer(offerId: string) {
+    const offer = this.offers.get(offerId);
+    if (!offer || offer.status !== "PENDING") return null;
+    offer.status = "REJECTED";
+    return offer;
+  }
+
+  async findDealByOfferId(offerId: string) {
+    return this.deals.get(offerId) ?? null;
+  }
+
+  async createPhoneShareLog(entry: {
+    dealId: string;
+    viewerUserId: string;
+    phoneOwnerUserId: string;
+  }) {
+    this.phoneShareLogs.push(entry);
+  }
+
+  async findOfferContext(offerId: string) {
+    const offer = this.offers.get(offerId);
+    return offer
+      ? {
+          buyerUserId: offer.buyerUserId,
+          sellerUserId: offer.sellerUserId,
+          status: offer.status,
+        }
+      : null;
+  }
+
+  async createChat(input: Omit<ChatRecord, "id" | "createdAt">) {
+    const chat: ChatRecord = {
+      ...input,
+      id: `00000000-0002-4000-8000-${String(this.nextChatId++).padStart(12, "0")}`,
+      createdAt: new Date(),
+    };
+    this.chats.set(chat.id, chat);
+    return chat;
+  }
+
+  async findChat(chatId: string) {
+    return this.chats.get(chatId) ?? null;
+  }
+
+  async isOfferAccepted(offerId: string) {
+    return this.acceptedOfferIds.has(offerId);
+  }
+
+  async findMessageById(chatId: string, messageId: string) {
+    const message = this.messages.get(messageId);
+    return message?.chatId === chatId ? message : null;
+  }
+
+  async findMessageByIdempotencyKey(
+    chatId: string,
+    senderUserId: string,
+    key: string,
+  ) {
+    return (
+      [...this.messages.values()].find(
+        (message) =>
+          message.chatId === chatId &&
+          message.senderUserId === senderUserId &&
+          message.idempotencyKey === key,
+      ) ?? null
+    );
+  }
+
+  async createMessage(input: Omit<MessageRecord, "id" | "createdAt">) {
+    const message: MessageRecord = {
+      ...input,
+      id: `00000000-0003-4000-8000-${String(this.nextMessageId++).padStart(12, "0")}`,
+      createdAt: new Date(Date.now() + this.nextMessageId),
+    };
+    this.messages.set(message.id, message);
+    return message;
+  }
+
+  async listMessages(
+    chatId: string,
+    limit: number,
+    cursor?: string,
+  ) {
+    const messages = [...this.messages.values()]
+      .filter((message) => message.chatId === chatId)
+      .sort((left, right) => left.createdAt.getTime() - right.createdAt.getTime());
+    const cursorIndex = cursor
+      ? messages.findIndex((message) => message.id === cursor)
+      : -1;
+    if (cursor && cursorIndex === -1) {
+      throw new Error("Cursor message not found");
+    }
+    const start = cursorIndex + 1;
+    const page = messages.slice(start, start + limit + 1);
+    return {
+      messages: page.slice(0, limit),
+      hasMore: page.length > limit,
+    };
+  }
+}
+
+describe("chat privacy and access", () => {
+  let repository: InMemoryRepository;
+  let app: ReturnType<typeof createApp>;
+  let chatId: string;
+
+  beforeEach(async () => {
+    repository = new InMemoryRepository();
+    const offer = await repository.createOffer({
+      buyerUserId: "buyer-1",
+      sellerUserId: "seller-1",
+      productName: "Handmade baskets",
+      price: "250.00",
+      currency: "INR",
+    });
+    app = createApp(
+      createDealService(repository, () => "+919876543210"),
+      createChatService(repository),
+    );
+    const created = await request(app)
+      .post("/api/trade/deal/chats")
+      .set("Authorization", "Bearer buyer-1:buyer")
+      .send({ participantUserId: "seller-1", offerId: offer.id });
+    expect(created.status).toBe(201);
+    chatId = created.body.id as string;
+  });
+
+  it.each([
+    ["9876543210", "[phone hidden]"],
+    ["+919876543210", "[phone hidden]"],
+    ["+91 98765 43210", "[phone hidden]"],
+    ["98765-43210", "[phone hidden]"],
+    ["9-8-7-6-5-4-3-2-1-0", "[phone hidden]"],
+  ])("masks Indian phone format %s", (phone, replacement) => {
+    expect(maskPersonalData(`Call me at ${phone}`)).toBe(
+      `Call me at ${replacement}`,
+    );
+  });
+
+  it("masks email and a labeled address before persisting a pending-offer message", async () => {
+    const text =
+      "write to seller@example.in or address: 12 MG Road, Bengaluru 560001";
+    const response = await request(app)
+      .post(`/api/trade/deal/chats/${chatId}/messages`)
+      .set("Authorization", "Bearer buyer-1:buyer")
+      .set("Idempotency-Key", "message-1")
+      .send({ text });
+
+    expect(response.status).toBe(201);
+    expect(response.body.text).not.toContain("seller@example.in");
+    expect(response.body.text).not.toContain("12 MG Road");
+    expect(repository.messages.values().next().value?.text).toBe(response.body.text);
+  });
+
+  it("limits chat access to participants and paginates messages", async () => {
+    const first = await request(app)
+      .post(`/api/trade/deal/chats/${chatId}/messages`)
+      .set("Authorization", "Bearer buyer-1:buyer")
+      .send({ text: "First" });
+    await request(app)
+      .post(`/api/trade/deal/chats/${chatId}/messages`)
+      .set("Authorization", "Bearer seller-1:seller")
+      .send({ text: "Second" });
+
+    const page = await request(app)
+      .get(`/api/trade/deal/chats/${chatId}?limit=1`)
+      .set("Authorization", "Bearer buyer-1:buyer");
+    expect(page.status).toBe(200);
+    expect(page.body.messages).toHaveLength(1);
+    expect(page.body.messages[0].id).toBe(first.body.id);
+    expect(page.body.nextCursor).toBe(first.body.id);
+
+    const outsider = await request(app)
+      .get(`/api/trade/deal/chats/${chatId}`)
+      .set("Authorization", "Bearer outsider:buyer");
+    expect(outsider.status).toBe(403);
+  });
+
+  it("does not create a duplicate message when an idempotency key is retried", async () => {
+    const send = () =>
+      request(app)
+        .post(`/api/trade/deal/chats/${chatId}/messages`)
+        .set("Authorization", "Bearer buyer-1:buyer")
+        .set("Idempotency-Key", "retry-1")
+        .send({ text: "Hello" });
+
+    const first = await send();
+    const retry = await send();
+    expect(retry.status).toBe(201);
+    expect(retry.body.id).toBe(first.body.id);
+    expect(repository.messages.size).toBe(1);
+  });
+});

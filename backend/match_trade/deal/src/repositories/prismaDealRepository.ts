@@ -1,0 +1,115 @@
+import { PrismaClient, type DealOffer } from "@prisma/client";
+import { getContactPhone } from "../services/contactPhone";
+import {
+  createDealService,
+  type DealRecord,
+  type DealRepository,
+  type OfferRecord,
+} from "../services/dealService";
+
+function toOfferRecord(offer: DealOffer): OfferRecord {
+  return {
+    id: offer.id,
+    buyerUserId: offer.buyerUserId,
+    sellerUserId: offer.sellerUserId,
+    productName: offer.productName,
+    price: offer.price.toString(),
+    currency: offer.currency,
+    status: offer.status,
+    createdAt: offer.createdAt,
+  };
+}
+
+export class PrismaDealRepository implements DealRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async createOffer(
+    input: Omit<OfferRecord, "id" | "status" | "createdAt">,
+  ): Promise<OfferRecord> {
+    const offer = await this.prisma.dealOffer.create({ data: input });
+    return toOfferRecord(offer);
+  }
+
+  async findOffer(offerId: string): Promise<OfferRecord | null> {
+    const offer = await this.prisma.dealOffer.findUnique({
+      where: { id: offerId },
+    });
+    return offer ? toOfferRecord(offer) : null;
+  }
+
+  async acceptPendingOffer(offerId: string): Promise<DealRecord | null> {
+    return this.prisma.$transaction(async (transaction) => {
+      const offer = await transaction.dealOffer.findUnique({
+        where: { id: offerId },
+      });
+      if (!offer || offer.status !== "PENDING") {
+        return null;
+      }
+
+      const updated = await transaction.dealOffer.updateMany({
+        where: { id: offerId, status: "PENDING" },
+        data: { status: "ACCEPTED" },
+      });
+      if (updated.count !== 1) {
+        return null;
+      }
+
+      const deal = await transaction.deal.create({
+        data: {
+          offerId,
+          buyerUserId: offer.buyerUserId,
+          sellerUserId: offer.sellerUserId,
+        },
+      });
+      return {
+        id: deal.id,
+        offerId: deal.offerId,
+        buyerUserId: deal.buyerUserId,
+        sellerUserId: deal.sellerUserId,
+        acceptedAt: deal.acceptedAt,
+      };
+    });
+  }
+
+  async rejectPendingOffer(offerId: string): Promise<OfferRecord | null> {
+    const updated = await this.prisma.dealOffer.updateMany({
+      where: { id: offerId, status: "PENDING" },
+      data: { status: "REJECTED" },
+    });
+    if (updated.count !== 1) {
+      return null;
+    }
+
+    return this.findOffer(offerId);
+  }
+
+  async findDealByOfferId(offerId: string): Promise<DealRecord | null> {
+    const deal = await this.prisma.deal.findUnique({
+      where: { offerId },
+    });
+    return deal
+      ? {
+          id: deal.id,
+          offerId: deal.offerId,
+          buyerUserId: deal.buyerUserId,
+          sellerUserId: deal.sellerUserId,
+          acceptedAt: deal.acceptedAt,
+        }
+      : null;
+  }
+
+  async createPhoneShareLog(entry: {
+    dealId: string;
+    viewerUserId: string;
+    phoneOwnerUserId: string;
+  }): Promise<void> {
+    await this.prisma.dealPhoneShareLog.create({ data: entry });
+  }
+}
+
+export function createPrismaDealService() {
+  return createDealService(
+    new PrismaDealRepository(new PrismaClient()),
+    getContactPhone,
+  );
+}

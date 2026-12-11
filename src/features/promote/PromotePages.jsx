@@ -13,22 +13,29 @@ import {
   PrimaryButton,
   SecondaryButton,
 } from '../../components/ui/Buttons';
+import { useCelebrate } from '../../components/ui/CelebrationLayer';
 
 const POSTER_TEMPLATES = [
-  { id: 'saffron', name: 'Warm Saffron', bg: '#FFF8EC', band: '#F59E0B', text: '#1E1B4B', accent: '#3730A3' },
-  { id: 'indigo', name: 'Royal Indigo', bg: '#EEF2FF', band: '#3730A3', text: '#FFFFFF', accent: '#F59E0B' },
-  { id: 'festive', name: 'Festive Gold', bg: '#FEF3C7', band: '#D97706', text: '#FFFFFF', accent: '#1E1B4B' },
-  { id: 'fresh', name: 'Clean Cream', bg: '#FFFFFF', band: '#16A34A', text: '#FFFFFF', accent: '#3730A3' },
+  { id: 'festival', name: 'Festival', badge: '🪔 Festive Special', bg: '#FEF3C7', band: '#D97706', text: '#FFFFFF', accent: '#1E1B4B' },
+  { id: 'discount', name: 'Discount', badge: '🏷️ Special Offer', bg: '#FFF8EC', band: '#F59E0B', text: '#1E1B4B', accent: '#DC2626' },
+  { id: 'new', name: 'New Arrival', badge: '✨ Fresh Launch', bg: '#EEF2FF', band: '#3730A3', text: '#FFFFFF', accent: '#F59E0B' },
+  { id: 'handmade', name: 'Handmade', badge: '🧶 Crafted Locally', bg: '#FFF8EC', band: '#92400E', text: '#FFFFFF', accent: '#3730A3' },
+  { id: 'food', name: 'Food', badge: '🍲 Homemade Fresh', bg: '#FFFFFF', band: '#16A34A', text: '#FFFFFF', accent: '#1E1B4B' },
+  { id: 'service', name: 'Service', badge: '🛠️ Trusted Service', bg: '#F5F3FF', band: '#4F46E5', text: '#FFFFFF', accent: '#F59E0B' },
 ];
 
 export function AdMakerPage() {
   const { state, myShop, showToast, setAdDraftSeed, t } = useApp();
+  const celebrate = useCelebrate();
   const canvasRef = useRef(null);
 
   const [selectedListingId, setSelectedListingId] = useState(state.listings[0]?.id || 'list-1');
   const [adLang, setAdLang] = useState(state.lang || 'ta');
   const [activeTab, setActiveTab] = useState('poster'); // poster | whatsapp | caption | reel
-  const [templateId, setTemplateId] = useState('saffron');
+  const [templateId, setTemplateId] = useState('festival');
+  const [aspectRatio, setAspectRatio] = useState('1:1'); // '1:1' | '9:16'
+  const [showPrice, setShowPrice] = useState(true);
+  const [customAccent, setCustomAccent] = useState(myShop?.brandColors?.primary || '');
   const [overlayText, setOverlayText] = useState(state.adDraftSeed || '');
   const [assets, setAssets] = useState({ whatsapp: '', caption: '', reel: '', headline: '' });
 
@@ -68,7 +75,7 @@ export function AdMakerPage() {
 
       const ctx = canvas.getContext('2d');
       const W = 720;
-      const H = 900;
+      const H = aspectRatio === '9:16' ? 1280 : 720;
       canvas.width = W;
       canvas.height = H;
 
@@ -77,59 +84,62 @@ export function AdMakerPage() {
       ctx.fillRect(0, 0, W, H);
 
       // Top brand header band
-      ctx.fillStyle = tpl.band;
-      ctx.fillRect(0, 0, W, 140);
+      ctx.fillStyle = customAccent || tpl.band;
+      ctx.fillRect(0, 0, W, 132);
 
       ctx.fillStyle = tpl.text;
-      ctx.font = '700 40px "Baloo 2", "Noto Sans", sans-serif';
-      ctx.fillText(myShop?.shopName || 'Sapne Sach Shop', 42, 74);
+      ctx.font = '700 36px "Baloo 2", "Noto Sans", sans-serif';
+      ctx.fillText(myShop?.shopName || 'Sapne Sach Shop', 36, 66);
 
-      ctx.font = '600 24px "Noto Sans", sans-serif';
-      ctx.fillText(`📍 ${listing.city}  ·  Sapne Sach`, 42, 114);
+      ctx.font = '600 21px "Noto Sans", sans-serif';
+      ctx.fillText(`${tpl.badge}  ·  ${listing.city}`, 36, 106);
 
       // Product photo frame
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
+        const photoH = aspectRatio === '9:16' ? 540 : 320;
         ctx.save();
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(42, 175, W - 84, 410);
-        ctx.drawImage(img, 54, 187, W - 108, 386);
+        ctx.fillRect(36, 160, W - 72, photoH);
+        ctx.drawImage(img, 46, 170, W - 92, photoH - 20);
         ctx.restore();
 
-        // Title & overlay
+        const titleY = 160 + photoH + 54;
         ctx.fillStyle = '#1E1B4B';
-        ctx.font = '700 34px "Baloo 2", "Noto Sans", sans-serif';
+        ctx.font = '700 32px "Baloo 2", "Noto Sans", sans-serif';
         const titleLine = (overlayText || listing.title).slice(0, 40);
-        ctx.fillText(titleLine, 42, 650);
+        ctx.fillText(titleLine, 36, titleY);
 
         ctx.fillStyle = '#374151';
-        ctx.font = '500 24px "Noto Sans", sans-serif';
-        ctx.fillText(listing.description.slice(0, 56), 42, 700);
+        ctx.font = '500 22px "Noto Sans", sans-serif';
+        ctx.fillText(listing.description.slice(0, 52), 36, titleY + 42);
 
-        // Price pill
-        ctx.fillStyle = tpl.accent;
-        ctx.beginPath();
-        ctx.roundRect(42, 745, 250, 88, 22);
-        ctx.fill();
+        const footerY = H - 118;
+        if (showPrice) {
+          ctx.fillStyle = tpl.accent;
+          ctx.beginPath();
+          ctx.roundRect(36, footerY, 220, 78, 20);
+          ctx.fill();
 
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = '800 44px "Baloo 2", sans-serif';
-        ctx.fillText(`₹${listing.price}`, 74, 804);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '800 40px "Baloo 2", sans-serif';
+          ctx.fillText(`₹${listing.price}`, 64, footerY + 52);
+        }
 
-        // CTA right side
+        const ctaX = showPrice ? 286 : 36;
         ctx.fillStyle = '#1E1B4B';
-        ctx.font = '700 26px "Noto Sans", sans-serif';
-        ctx.fillText('Order via WhatsApp', 325, 785);
+        ctx.font = '700 24px "Noto Sans", sans-serif';
+        ctx.fillText('Order via WhatsApp', ctaX, footerY + 34);
         ctx.fillStyle = '#6B7280';
-        ctx.font = '600 22px "Noto Sans", sans-serif';
-        ctx.fillText('sapnesach.app', 325, 822);
+        ctx.font = '600 20px "Noto Sans", sans-serif';
+        ctx.fillText('Made with Sapne Sach', ctaX, footerY + 68);
       };
       img.src = listing.photoUrl;
     };
 
     drawPoster();
-  }, [listing, tpl, myShop, overlayText, adLang]);
+  }, [listing, tpl, myShop, overlayText, adLang, aspectRatio, showPrice, customAccent]);
 
   const handleDownloadPoster = () => {
     const canvas = canvasRef.current;
@@ -143,6 +153,7 @@ export function AdMakerPage() {
   };
 
   const handleShare = async () => {
+    celebrate('adShared', t('celebrate.adShared'));
     const shareText = assets.whatsapp || `${listing?.title} - ₹${listing?.price}`;
     try {
       if (navigator.share && canvasRef.current) {
@@ -237,11 +248,60 @@ export function AdMakerPage() {
                 <button
                   key={p.id}
                   type="button"
-                  onClick={() => setTemplateId(p.id)}
+                  onClick={() => {
+                    setTemplateId(p.id);
+                    setCustomAccent('');
+                  }}
                   className={`ss-chip ${templateId === p.id ? 'ss-chip-saffron' : ''}`}
                 >
                   {p.name}
                 </button>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button
+                  type="button"
+                  onClick={() => setAspectRatio('1:1')}
+                  className={`ss-chip ${aspectRatio === '1:1' ? 'ss-chip-indigo' : ''}`}
+                >
+                  1:1 Post
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAspectRatio('9:16')}
+                  className={`ss-chip ${aspectRatio === '9:16' ? 'ss-chip-indigo' : ''}`}
+                >
+                  9:16 Status
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPrice((v) => !v)}
+                className={`ss-chip ${showPrice ? 'ss-chip-saffron' : ''}`}
+              >
+                {showPrice ? '₹ Price ON' : 'Price OFF'}
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-500)' }}>Accent:</span>
+              {['#F59E0B', '#3730A3', '#16A34A', '#D97706'].map((col) => (
+                <button
+                  key={col}
+                  type="button"
+                  aria-label={`Use accent ${col}`}
+                  onClick={() => setCustomAccent(col)}
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 99,
+                    background: col,
+                    border: customAccent === col ? '3px solid #1E1B4B' : '2px solid #FFFFFF',
+                    cursor: 'pointer',
+                  }}
+                />
               ))}
             </div>
 

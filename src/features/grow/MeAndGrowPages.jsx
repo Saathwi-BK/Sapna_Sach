@@ -4,11 +4,15 @@ import {
   Calendar,
   Check,
   ChevronRight,
+  FileText,
+  Heart,
   HeartPulse,
   Megaphone,
   MessageSquare,
+  Package,
   Palette,
   PhoneCall,
+  QrCode,
   RefreshCw,
   Send,
   Settings as SettingsIcon,
@@ -36,6 +40,7 @@ import {
 } from '../../components/ui/Buttons';
 import { ListingCard, TrustedLinkCard } from '../../components/cards/Cards';
 import { MicButton } from '../../components/voice/VoiceControls';
+import { WalkthroughSheet } from '../../components/voice/WalkthroughSheet';
 
 const BRAND_PALETTES = [
   { name: 'Saffron Glow', primary: '#F59E0B', accent: '#3730A3', bg: '#FFF8EC' },
@@ -54,17 +59,22 @@ export function MeHubPage() {
 
   const links = [
     { icon: Store, label: t('me.myShop'), sub: myShop?.shopName, to: `/shop/${myShop?.id || 'seller-lakshmi'}` },
+    { icon: QrCode, label: t('shareCard.title'), sub: t('shareCard.subtitle'), to: '/me/share' },
+    { icon: FileText, label: t('catalogue.title'), sub: 'A4 PDF price list + QR', to: '/me/catalogue' },
+    { icon: Package, label: t('orders.title'), sub: `${(state.orders || []).length} order(s) tracked`, to: '/orders' },
+    { icon: Heart, label: t('saved.title'), sub: `${(state.savedSellers || []).length} saved seller(s)`, to: '/me/saved' },
     { icon: Palette, label: t('me.brandKit'), sub: 'Name, colours, story & share link', to: '/me/shop' },
-    { icon: Megaphone, label: t('me.adMaker'), sub: 'Poster, WhatsApp, Reel script', to: '/me/ads' },
+    { icon: Megaphone, label: t('me.adMaker'), sub: '6-template posters, WhatsApp, Reel', to: '/me/ads' },
     { icon: Calendar, label: t('me.festivalPlanner'), sub: 'Upcoming festival offer ideas', to: '/me/ads/festival' },
     { icon: Users, label: t('me.socialSetup'), sub: 'WhatsApp, Google Maps, Instagram', to: '/me/social-setup' },
     { icon: MessageSquare, label: t('chat.title'), sub: `${state.threads.length} active conversation(s)`, to: '/chat' },
     { icon: HeartPulse, label: t('me.healthScore'), sub: 'Score, tips & Smart Price Helper', to: '/me/health' },
-    { icon: SettingsIcon, label: t('me.settings'), sub: 'Language & accessibility mode', to: '/settings' },
+    { icon: SettingsIcon, label: t('me.settings'), sub: 'Language, voice help & celebrations', to: '/settings' },
   ];
 
   return (
     <div>
+      <WalkthroughSheet screenKey="me" />
       <PageHeader title={t('me.title')} />
       <div className="page-pad">
         {/* Role Mode Switcher (PRD Section 2) */}
@@ -637,7 +647,7 @@ export function HelperPage() {
 }
 
 export function SettingsPage() {
-  const { state, setLang, toggleA11y, resetDemo, signOut, t } = useApp();
+  const { state, setLang, toggleA11y, toggleVoiceHelp, toggleCelebrations, resetDemo, signOut, t } = useApp();
   const navigate = useNavigate();
 
   return (
@@ -670,6 +680,30 @@ export function SettingsPage() {
           <span style={{ fontWeight: 700, textAlign: 'left' }}>{t('settings.accessibility')}</span>
           <span className={`ss-chip ${state.a11yMode ? 'ss-chip-indigo' : ''}`}>
             {state.a11yMode ? 'ON' : 'OFF'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={toggleVoiceHelp}
+          className="ss-card ss-card-interactive"
+          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+        >
+          <span style={{ fontWeight: 700, textAlign: 'left' }}>{t('settings.voiceHelp')}</span>
+          <span className={`ss-chip ${state.voiceHelp ? 'ss-chip-indigo' : ''}`}>
+            {state.voiceHelp ? 'ON' : 'OFF'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={toggleCelebrations}
+          className="ss-card ss-card-interactive"
+          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+        >
+          <span style={{ fontWeight: 700, textAlign: 'left' }}>{t('settings.celebrations')}</span>
+          <span className={`ss-chip ${state.celebrationsEnabled ? 'ss-chip-indigo' : ''}`}>
+            {state.celebrationsEnabled ? 'ON' : 'OFF'}
           </span>
         </button>
 

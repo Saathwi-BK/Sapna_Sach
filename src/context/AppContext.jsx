@@ -14,6 +14,33 @@ const STORAGE_KEY = 'sapne_sach_state_v1';
 const DEFAULT_STATE = {
   lang: 'en',
   a11yMode: false,
+  voiceHelp: false,
+  celebrationsEnabled: true,
+  walkthroughSeen: {},
+  visitCount: 1,
+  installPromptDismissed: false,
+  savedSellers: ['seller-lakshmi'],
+  orders: [
+    {
+      id: 'order-demo-1',
+      listingId: 'list-1',
+      buyerId: 'buyer-ramesh',
+      buyerName: 'Ramesh Verma',
+      sellerId: 'seller-lakshmi',
+      sellerName: 'Lakshmi Home Bakes',
+      item: 'Eggless Vanilla Berry Celebration Cake (2 kg)',
+      qty: '1',
+      price: 900,
+      status: 'Preparing',
+      statusHistory: [
+        { status: 'Placed', at: '10:15 AM' },
+        { status: 'Accepted', at: '10:20 AM' },
+        { status: 'Preparing', at: '11:00 AM' },
+      ],
+      createdAt: 'Today, 10:15 AM',
+      isDemo: true,
+    },
+  ],
   user: null, // { id, name, roleMode, skill, charge, challenge, city, hasShop, shopId }
   listings: DEMO_LISTINGS,
   sellers: DEMO_SELLERS,
@@ -60,6 +87,11 @@ export function AppProvider({ children }) {
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
   const [toast, setToast] = useState(null);
+  const [celebrationEvent, setCelebrationEvent] = useState(null);
+
+  useEffect(() => {
+    setState((prev) => ({ ...prev, visitCount: (prev.visitCount || 0) + 1 }));
+  }, []);
 
   useEffect(() => {
     try {
@@ -103,7 +135,30 @@ export function AppProvider({ children }) {
   const t = (key, vars) => translate(state.lang, key, vars);
 
   const setLang = (lang) => setState((prev) => ({ ...prev, lang }));
-  const toggleA11y = () => setState((prev) => ({ ...prev, a11yMode: !prev.a11yMode }));
+  const toggleA11y = () =>
+    setState((prev) => ({
+      ...prev,
+      a11yMode: !prev.a11yMode,
+      voiceHelp: !prev.a11yMode ? true : prev.voiceHelp,
+    }));
+  const toggleVoiceHelp = () => setState((prev) => ({ ...prev, voiceHelp: !prev.voiceHelp }));
+  const toggleCelebrations = () =>
+    setState((prev) => ({ ...prev, celebrationsEnabled: !prev.celebrationsEnabled }));
+  const markWalkthroughSeen = (screenKey) =>
+    setState((prev) => ({
+      ...prev,
+      walkthroughSeen: { ...(prev.walkthroughSeen || {}), [screenKey]: true },
+    }));
+  const dismissInstallPrompt = () =>
+    setState((prev) => ({ ...prev, installPromptDismissed: true }));
+
+  const triggerCelebrate = (type, message) => {
+    if (!state.celebrationsEnabled) return;
+    setCelebrationEvent({ id: Date.now(), type, message });
+    setTimeout(() => {
+      setCelebrationEvent((prev) => (prev && Date.now() - prev.id >= 1900 ? null : prev));
+    }, 2100);
+  };
 
   const signInDemo = (preset = 'seller') => {
     if (preset === 'buyer') {
@@ -253,14 +308,96 @@ export function AppProvider({ children }) {
   };
 
   const updateOfferStatus = (offerId, status, counterPrice) => {
-    setState((prev) => ({
-      ...prev,
-      offers: prev.offers.map((o) =>
-        o.id === offerId
-          ? { ...o, status, ...(counterPrice ? { price: Number(counterPrice) } : {}) }
+    setState((prev) => {
+      const targetOffer = prev.offers.find((o) => o.id === offerId);
+      let nextOrders = prev.orders || [];
+      if (status === 'accepted' && targetOffer) {
+        const newOrder = {
+          id: `order-${Date.now()}`,
+          listingId: targetOffer.listingId,
+          buyerId: targetOffer.fromId,
+          buyerName: targetOffer.fromName,
+          sellerId: targetOffer.toId,
+          sellerName: targetOffer.toName,
+          item: targetOffer.listingTitle,
+          qty: '1',
+          price: targetOffer.price,
+          status: 'Accepted',
+          statusHistory: [
+            { status: 'Placed', at: targetOffer.createdAt || 'Earlier' },
+            { status: 'Accepted', at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) },
+          ],
+          createdAt: 'Just now',
+          isDemo: false,
+        };
+        nextOrders = [newOrder, ...nextOrders];
+      }
+      return {
+        ...prev,
+        offers: prev.offers.map((o) =>
+          o.id === offerId
+            ? { ...o, status, ...(counterPrice ? { price: Number(counterPrice) } : {}) }
+            : o
+        ),
+        orders: nextOrders,
+      };
+    });
+  };
+
+  const toggleSavedSeller = (sellerId) => {
+    setState((prev) => {
+      const current = prev.savedSellers || [];
+      const exists = current.includes(sellerId);
+      return {
+        ...prev,
+        savedSellers: exists ? current.filter((id) => id !== sellerId) : [sellerId, ...current],
+      };
+    });
+  };
+
+  const advanceOrderStatus = (orderId, nextStatus) => {
+    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    setState((prev) => {
+      const ord = (prev.orders || []).find((o) => o.id === orderId);
+      const nextOrders = (prev.orders || []).map((o) =>
+        o.id === orderId
+          ? {
+              ...o,
+              status: nextStatus,
+              statusHistory: [...(o.statusHistory || []), { status: nextStatus, at: nowTime }],
+            }
           : o
-      ),
-    }));
+      );
+
+      const sysMsg = ord
+        ? {
+            id: `m-ord-${Date.now()}`,
+            type: 'order-status',
+            fromId: ord.sellerId,
+            senderRole: 'seller',
+            originalText: `Order update: ${ord.item} is now ${nextStatus}`,
+            originalLang: 'en',
+            translations: {
+              en: `Order update: ${ord.item} is now ${nextStatus}`,
+              hi: `ऑर्डर अपडेट: ${ord.item} अब "${nextStatus}" स्थिति में है`,
+              ta: `ஆர்டர் தகவல்: ${ord.item} இப்போது "${nextStatus}" நிலையில் உள்ளது`,
+              bn: `অর্ডার আপডেট: ${ord.item} এখন "${nextStatus}" পর্যায়ে আছে`,
+            },
+            createdAt: nowTime,
+          }
+        : null;
+
+      const nextThreads =
+        ord && sysMsg
+          ? prev.threads.map((th) =>
+              th.sellerId === ord.sellerId
+                ? { ...th, messages: [...th.messages, sysMsg] }
+                : th
+            )
+          : prev.threads;
+
+      return { ...prev, orders: nextOrders, threads: nextThreads };
+    });
   };
 
   const appendMessage = (threadId, msg, needsSellerFlag = false) => {
@@ -354,8 +491,14 @@ export function AppProvider({ children }) {
     isOffline,
     toast,
     showToast,
+    celebrationEvent,
+    triggerCelebrate,
     setLang,
     toggleA11y,
+    toggleVoiceHelp,
+    toggleCelebrations,
+    markWalkthroughSeen,
+    dismissInstallPrompt,
     signInDemo,
     signOut,
     updateUser,
@@ -365,6 +508,8 @@ export function AppProvider({ children }) {
     addNeed,
     createOffer,
     updateOfferStatus,
+    toggleSavedSeller,
+    advanceOrderStatus,
     appendMessage,
     takeOverThread,
     ensureThreadForSeller,

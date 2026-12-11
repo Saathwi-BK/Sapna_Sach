@@ -27,6 +27,7 @@ import {
   SecondaryButton,
 } from '../../components/ui/Buttons';
 import { TrustedLinkCard } from '../../components/cards/Cards';
+import { WalkthroughSheet } from '../../components/voice/WalkthroughSheet';
 
 export function StartHubPage() {
   const { state, totalPlanSteps, t } = useApp();
@@ -67,6 +68,7 @@ export function StartHubPage() {
 
   return (
     <div>
+      <WalkthroughSheet screenKey="start" />
       <PageHeader title={t('start.title')} subtitle={t('start.subtitle')} />
       <div className="page-pad">
         {cards.map((c) => {

@@ -1,18 +1,20 @@
 import React, { useRef, useState } from 'react';
-import { Camera, Check, Megaphone, Mic, Sparkles, Store } from 'lucide-react';
+import { Camera, Check, Megaphone, Mic, QrCode, Sparkles, Store } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { analyzeListingInput } from '../../lib/aiEngine';
 import { compressImageFile } from '../../lib/image';
 import {
   AIChip,
-  ConfettiBurst,
   EstimateChip,
   InlineSpeak,
   PageHeader,
   PrimaryButton,
   SecondaryButton,
 } from '../../components/ui/Buttons';
+import { AIProgress } from '../../components/ui/AIProgress';
+import { PhotoImprover } from '../../components/ui/PhotoImprover';
+import { useCelebrate } from '../../components/ui/CelebrationLayer';
 import { MicButton } from '../../components/voice/VoiceControls';
 
 const SAMPLE_CAKE_PHOTO = `data:image/svg+xml;utf8,${encodeURIComponent(
@@ -21,13 +23,16 @@ const SAMPLE_CAKE_PHOTO = `data:image/svg+xml;utf8,${encodeURIComponent(
 
 export function PhotoToShopPage() {
   const { state, createShopAndListing, showToast, t } = useApp();
+  const celebrate = useCelebrate();
   const navigate = useNavigate();
   const fileRef = useRef(null);
 
   const [mode, setMode] = useState('choose'); // choose | voice | processing | draft | success
+  const [aiStatus, setAiStatus] = useState('loading');
+  const [lastArgs, setLastArgs] = useState(null);
   const [voiceNote, setVoiceNote] = useState('');
+  const [originalPhotoUrl, setOriginalPhotoUrl] = useState(SAMPLE_CAKE_PHOTO);
   const [photoUrl, setPhotoUrl] = useState(SAMPLE_CAKE_PHOTO);
-  const [stepMessage, setStepMessage] = useState('');
   const [draft, setDraft] = useState({
     shopName: `${state.user?.name || 'Lakshmi'} Home Bakes`,
     title: '',
@@ -40,11 +45,11 @@ export function PhotoToShopPage() {
   const [createdIds, setCreatedIds] = useState(null);
 
   const runAnalysis = async ({ text = '', hasPhoto = false, imgUrl = SAMPLE_CAKE_PHOTO }) => {
+    setLastArgs({ text, hasPhoto, imgUrl });
+    setOriginalPhotoUrl(imgUrl);
     setPhotoUrl(imgUrl);
+    setAiStatus('loading');
     setMode('processing');
-    setStepMessage(t('shopCreate.processing1'));
-    const timer1 = setTimeout(() => setStepMessage(t('shopCreate.processing2')), 320);
-    const timer2 = setTimeout(() => setStepMessage(t('shopCreate.processing3')), 640);
 
     try {
       const result = await analyzeListingInput({
@@ -58,13 +63,11 @@ export function PhotoToShopPage() {
         ...result,
         shopName: `${state.user?.name || 'Lakshmi'} Home Bakes`,
       }));
-      setMode('draft');
+      setAiStatus('success');
+      setTimeout(() => setMode('draft'), 250);
     } catch {
+      setAiStatus('error');
       showToast('Could not read automatically — please fill manually', 'error');
-      setMode('draft');
-    } finally {
-      clearTimeout(timer1);
-      clearTimeout(timer2);
     }
   };
 
@@ -86,11 +89,11 @@ export function PhotoToShopPage() {
     });
     setCreatedIds(res);
     setMode('success');
+    celebrate('shopCreated', t('celebrate.shopCreated'));
   };
 
   return (
     <div style={{ position: 'relative', minHeight: '100%' }}>
-      <ConfettiBurst show={mode === 'success'} />
 
       <PageHeader
         title={t('shopCreate.title')}
@@ -193,14 +196,17 @@ export function PhotoToShopPage() {
         )}
 
         {mode === 'processing' && (
-          <div className="ss-card" style={{ textAlign: 'center', padding: 32, display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }} role="status" aria-live="polite">
-            <div className="ss-mic-btn listening" style={{ pointerEvents: 'none' }}>
-              <Sparkles size={30} />
-            </div>
-            <h2 style={{ fontSize: '1.25rem' }}>{stepMessage}</h2>
-            <div className="ss-skeleton" style={{ width: '80%', height: 14 }} />
-            <div className="ss-skeleton" style={{ width: '60%', height: 14 }} />
-          </div>
+          <AIProgress
+            steps={[
+              t('shopCreate.processing1'),
+              t('shopCreate.processing2'),
+              t('shopCreate.processing3'),
+              t('aiProgress.step4'),
+            ]}
+            status={aiStatus}
+            onRetry={() => lastArgs && runAnalysis(lastArgs)}
+            onTypeInstead={() => setMode('draft')}
+          />
         )}
 
         {mode === 'draft' && (
@@ -214,10 +220,10 @@ export function PhotoToShopPage() {
                 <InlineSpeak text={`${draft.title}. ₹${draft.price}. ${draft.description}`} />
               </div>
 
-              <img
-                src={photoUrl}
-                alt={draft.title}
-                style={{ width: '100%', height: 180, objectFit: 'cover', borderRadius: 14 }}
+              <PhotoImprover
+                originalUrl={originalPhotoUrl}
+                valueUrl={photoUrl}
+                onChange={setPhotoUrl}
               />
 
               <div>
@@ -281,11 +287,17 @@ export function PhotoToShopPage() {
             <p style={{ color: 'var(--ink-700)' }}>{t('shopCreate.successBody')}</p>
             <span className="ss-chip ss-chip-founding">{t('match.foundingSeller')}</span>
             <PrimaryButton
+              icon={QrCode}
+              onClick={() => navigate('/me/share')}
+            >
+              {t('shareCard.title')}
+            </PrimaryButton>
+            <SecondaryButton
               icon={Megaphone}
               onClick={() => navigate('/me/ads')}
             >
               {t('shopCreate.makeAd')}
-            </PrimaryButton>
+            </SecondaryButton>
             <SecondaryButton
               icon={Store}
               onClick={() => navigate(`/shop/${createdIds?.sellerId || 'seller-me'}`)}

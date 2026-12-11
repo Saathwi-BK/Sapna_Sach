@@ -23,6 +23,8 @@ import {
 } from '../../components/ui/Buttons';
 import { MicButton } from '../../components/voice/VoiceControls';
 import { OfferSheet, SellerMatchCard } from '../../components/cards/Cards';
+import { AIProgress } from '../../components/ui/AIProgress';
+import { WalkthroughSheet } from '../../components/voice/WalkthroughSheet';
 
 export function TalkToFindPage() {
   const { state, t } = useApp();
@@ -30,17 +32,22 @@ export function TalkToFindPage() {
 
   const [query, setQuery] = useState('Eggless cake for 20 people, Saturday, Chennai');
   const [extracting, setExtracting] = useState(false);
+  const [aiStatus, setAiStatus] = useState('loading');
   const [extracted, setExtracted] = useState(null);
 
   const handleAnalyze = async (textToUse) => {
     setExtracting(true);
+    setAiStatus('loading');
     try {
       const chips = await extractBuyerNeed(
         textToUse || query,
         state.user?.city || 'Chennai',
         state.lang
       );
+      setAiStatus('success');
       setExtracted(chips);
+    } catch {
+      setAiStatus('error');
     } finally {
       setExtracting(false);
     }
@@ -48,6 +55,7 @@ export function TalkToFindPage() {
 
   return (
     <div>
+      <WalkthroughSheet screenKey="match" />
       <PageHeader title={t('match.title')} />
       <div className="page-pad">
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center' }}>
@@ -76,7 +84,19 @@ export function TalkToFindPage() {
           )}
         </div>
 
-        {extracted && (
+        {extracting && (
+          <AIProgress
+            steps={[
+              'Understanding what you need…',
+              'Looking nearby…',
+              'Choosing the best 3…',
+            ]}
+            status={aiStatus}
+            onRetry={() => handleAnalyze(query)}
+          />
+        )}
+
+        {extracted && !extracting && (
           <AIBox
             title={t('match.understanding')}
             speakText={`${extracted.item}, ${extracted.qty}, ${extracted.date}, ${extracted.budget}, ${extracted.city}`}

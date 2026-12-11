@@ -86,7 +86,8 @@ a {
 .app-phone-frame {
   width: 100%;
   max-width: 480px;
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
   background: var(--cream-50);
   position: relative;
   display: flex;
@@ -539,4 +540,26 @@ button.ss-chip {
 }
 .h-scroll::-webkit-scrollbar {
   display: none;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@media print {
+  .app-desktop-aside,
+  .ss-tabbar,
+  .ss-helper-fab,
+  header {
+    display: none !important;
+  }
+  .app-phone-frame {
+    box-shadow: none;
+    border: none;
+    height: auto;
+  }
 }

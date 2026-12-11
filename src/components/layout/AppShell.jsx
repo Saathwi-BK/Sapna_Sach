@@ -3,6 +3,7 @@ import { Home, MessageCircleHeart, Rocket, Sparkles, Store, User, WifiOff } from
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { ArtisansHeroIllustration, SunSeedLogo } from '../ui/BrandMark';
+import { CelebrationLayer } from '../ui/CelebrationLayer';
 
 export function AppShell({ children, showTabs = true }) {
   const { t, isOffline, toast } = useApp();
@@ -82,6 +83,8 @@ export function AppShell({ children, showTabs = true }) {
             {toast.message}
           </div>
         )}
+
+        <CelebrationLayer />
 
         <div className={`app-scroll-area ${showTabs ? '' : 'no-tabs'}`}>{children}</div>
 

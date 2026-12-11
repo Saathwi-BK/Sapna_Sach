@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -6,20 +6,29 @@ import {
   Megaphone,
   MessageCircleHeart,
   PlusCircle,
+  QrCode,
   Search,
   Sparkles,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { fetchTodayTasks } from '../../lib/mockApi';
 import { DemoDataChip, InlineSpeak, PrimaryButton } from '../../components/ui/Buttons';
+import { InstallPrompt } from '../../components/ui/InstallPrompt';
+import { WalkthroughSheet } from '../../components/voice/WalkthroughSheet';
 
 export function HomePage() {
   const { state, t } = useApp();
   const navigate = useNavigate();
+  const [todayData, setTodayData] = useState({ tasks: [], isMock: true });
 
   const name = state.user?.name || 'Lakshmi';
   const hasShop = Boolean(state.user?.hasShop);
   const newNearbySellers = state.sellers.filter((s) => s.isNew).slice(0, 2);
+
+  useEffect(() => {
+    fetchTodayTasks({ hasShop, unreadCount: state.threads.length }).then(setTodayData);
+  }, [hasShop, state.threads.length]);
 
   // Determine single most important next step (PRD Section 7.26)
   const nextStep = !hasShop
@@ -37,6 +46,8 @@ export function HomePage() {
 
   return (
     <div className="page-pad" style={{ paddingTop: 16 }}>
+      <WalkthroughSheet screenKey="home" />
+
       {/* 1. Greeting with speaker button */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
         <div>
@@ -101,14 +112,53 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 4. Quick actions (4 round buttons, icons + words) */}
+      {/* F12 Seller "Today" Card */}
+      {todayData.tasks.length > 0 && (
+        <section className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h2 style={{ fontSize: '1.05rem' }}>{t('today.title')}</h2>
+            {todayData.isMock && <DemoDataChip />}
+          </div>
+          {todayData.tasks.map((task) => (
+            <div
+              key={task.key}
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 10,
+                padding: '8px 10px',
+                borderRadius: 12,
+                background: 'var(--cream-50)',
+                border: '1px solid var(--line)',
+              }}
+            >
+              <span style={{ fontSize: '0.92rem', fontWeight: 600, color: 'var(--indigo-900)' }}>
+                {task.title}
+              </span>
+              <button
+                type="button"
+                className="ss-chip ss-chip-saffron"
+                onClick={() => navigate(task.route)}
+              >
+                {t('today.doIt')}
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {/* F8 Installable PWA Prompt (shown from 2nd visit) */}
+      <InstallPrompt />
+
+      {/* 4. Quick actions (icons + words, includes Share QR F4) */}
       <section>
         <h2 style={{ fontSize: '1.05rem', marginBottom: 10 }}>{t('home.quickActions')}</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
           <QuickAction icon={Megaphone} label={t('home.qaAd')} onClick={() => navigate('/me/ads')} />
+          <QuickAction icon={QrCode} label="Share QR" onClick={() => navigate('/me/share')} />
           <QuickAction icon={Search} label={t('home.qaFind')} onClick={() => navigate('/match')} />
           <QuickAction icon={PlusCircle} label={t('home.qaNeed')} onClick={() => navigate('/market/wanted/new')} />
-          <QuickAction icon={MessageCircleHeart} label={t('home.qaHelper')} onClick={() => navigate('/helper')} />
         </div>
       </section>
 

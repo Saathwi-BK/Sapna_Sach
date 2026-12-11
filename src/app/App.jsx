@@ -85,6 +85,24 @@ const HelperPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('../features/grow/MeAndGrowPages').then((m) => ({ default: m.SettingsPage }))
 );
+const ShareShopPage = lazy(() =>
+  import('../features/grow/ShareAndCataloguePages').then((m) => ({ default: m.ShareShopPage }))
+);
+const CataloguePdfPage = lazy(() =>
+  import('../features/grow/ShareAndCataloguePages').then((m) => ({ default: m.CataloguePdfPage }))
+);
+const SavedSellersPage = lazy(() =>
+  import('../features/grow/ShareAndCataloguePages').then((m) => ({ default: m.SavedSellersPage }))
+);
+const OrdersListPage = lazy(() =>
+  import('../features/market/OrdersAndReviewPages').then((m) => ({ default: m.OrdersListPage }))
+);
+const OrderDetailPage = lazy(() =>
+  import('../features/market/OrdersAndReviewPages').then((m) => ({ default: m.OrderDetailPage }))
+);
+const VoiceReviewPage = lazy(() =>
+  import('../features/market/OrdersAndReviewPages').then((m) => ({ default: m.VoiceReviewPage }))
+);
 
 const NO_TAB_PREFIXES = ['/welcome', '/onboarding', '/chat', '/helper'];
 
@@ -140,6 +158,12 @@ function AppRoutes() {
           <Route path="/me/ads/festival" element={<FestivalPlannerPage />} />
           <Route path="/me/social-setup" element={<SocialSetupPage />} />
           <Route path="/me/health" element={<HealthScorePage />} />
+          <Route path="/me/share" element={<ShareShopPage />} />
+          <Route path="/me/catalogue" element={<CataloguePdfPage />} />
+          <Route path="/me/saved" element={<SavedSellersPage />} />
+          <Route path="/orders" element={<OrdersListPage />} />
+          <Route path="/orders/:orderId" element={<OrderDetailPage />} />
+          <Route path="/review/:orderId" element={<VoiceReviewPage />} />
           <Route path="/helper" element={<HelperPage />} />
           <Route path="/settings" element={<SettingsPage />} />
 

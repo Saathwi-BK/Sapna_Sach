@@ -14,7 +14,9 @@ import { useApp } from '../../context/AppContext';
 import { useVoice } from '../../hooks/useVoice';
 import { getLanguageMeta } from '../../lib/i18n';
 import { detectCustomNeed, translateMessageText } from '../../lib/aiEngine';
+import { fetchSuggestedReplies } from '../../lib/mockApi';
 import {
+  AIChip,
   DemoDataChip,
   InlineSpeak,
   PageHeader,
@@ -84,12 +86,49 @@ export function ChatThreadPage() {
   const [translating, setTranslating] = useState(false);
   const [expandedOrig, setExpandedOrig] = useState({});
   const [offerOpen, setOfferOpen] = useState(false);
+  const [replyChips, setReplyChips] = useState([]);
+  const [chipsLoading, setChipsLoading] = useState(false);
+  const [chipsMock, setChipsMock] = useState(true);
 
   const { listening, startListening, stopListening, transcript } = useVoice(state.lang);
 
   React.useEffect(() => {
     if (transcript) setInput(transcript);
   }, [transcript]);
+
+  const lastMsg = thread?.messages?.[thread.messages.length - 1];
+  const myRole = state.user?.roleMode === 'seller' ? 'seller' : 'buyer';
+  const showReplySuggestions = Boolean(lastMsg && lastMsg.senderRole !== myRole && !input.trim());
+
+  React.useEffect(() => {
+    if (!thread || !showReplySuggestions) return undefined;
+    let active = true;
+    setChipsLoading(true);
+    const listing = state.listings.find((l) => l.id === thread.listingId) || state.listings[0];
+    fetchSuggestedReplies({
+      threadId: thread.id,
+      lastMessages: thread.messages.slice(-3),
+      sellerLanguage: state.lang,
+      listingContext: listing ? { price: listing.price, title: listing.title } : {},
+    })
+      .then((res) => {
+        if (active) {
+          setReplyChips(res.suggestions || []);
+          setChipsMock(Boolean(res.isMock));
+        }
+      })
+      .catch(() => {
+        if (active) setReplyChips([]);
+      })
+      .finally(() => {
+        if (active) setChipsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [thread?.id, thread?.messages?.length, state.lang, showReplySuggestions]);
+
+  const activeOrder = (state.orders || []).find((o) => o.sellerId === thread?.sellerId);
 
   if (!thread) return null;
 
@@ -290,11 +329,63 @@ export function ChatThreadPage() {
           )}
         </div>
 
+        {/* Active Order Timeline Pill (F11) */}
+        {activeOrder && (
+          <button
+            type="button"
+            onClick={() => navigate(`/orders/${activeOrder.id}`)}
+            className="ss-card ss-card-interactive"
+            style={{
+              padding: '10px 14px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              background: 'var(--saffron-100)',
+              borderColor: '#F59E0B',
+            }}
+          >
+            <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--indigo-900)' }}>
+              Order: {activeOrder.status} · ₹{activeOrder.price}
+            </span>
+            <span className="ss-chip" style={{ minHeight: 28, fontSize: '0.74rem' }}>Track</span>
+          </button>
+        )}
+
         {/* Composer */}
+        {/* F5 Smart Reply Chips (never auto-send; tap fills composer) */}
+        {showReplySuggestions && (chipsLoading || replyChips.length > 0) && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 'auto' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <AIChip label={t('replyChips.label')} />
+              {chipsMock && <DemoDataChip />}
+            </div>
+            {chipsLoading ? (
+              <div style={{ display: 'flex', gap: 8 }}>
+                <div className="ss-skeleton" style={{ height: 36, width: 120 }} />
+                <div className="ss-skeleton" style={{ height: 36, width: 140 }} />
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {replyChips.map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => setInput(chip)}
+                    className="ss-chip ss-chip-indigo"
+                    style={{ whiteSpace: 'normal', textAlign: 'left', lineHeight: 1.25, padding: '6px 12px' }}
+                  >
+                    {chip}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         <div
           className="ss-card"
           style={{
-            marginTop: 'auto',
+            marginTop: showReplySuggestions ? 4 : 'auto',
             padding: 10,
             display: 'flex',
             gap: 8,

@@ -3,6 +3,7 @@ import {
   Award,
   CheckCircle2,
   ExternalLink,
+  Heart,
   MapPin,
   MessageCircle,
   Minus,
@@ -16,7 +17,9 @@ import { useApp } from '../../context/AppContext';
 import { BottomSheet, DemoDataChip, InlineSpeak, PrimaryButton, SecondaryButton } from '../ui/Buttons';
 
 export function ListingCard({ listing, seller, onClick }) {
-  const { t } = useApp();
+  const { state, toggleSavedSeller, t } = useApp();
+  const isSaved = seller && (state.savedSellers || []).includes(seller.id);
+
   return (
     <article
       className="ss-card ss-card-interactive"
@@ -34,6 +37,32 @@ export function ListingCard({ listing, seller, onClick }) {
           <div style={{ position: 'absolute', top: 8, left: 8 }}>
             <DemoDataChip />
           </div>
+        )}
+        {seller && (
+          <button
+            type="button"
+            aria-label={isSaved ? 'Remove from saved' : 'Save seller'}
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleSavedSeller(seller.id);
+            }}
+            style={{
+              position: 'absolute',
+              top: 6,
+              right: 6,
+              width: 36,
+              height: 36,
+              borderRadius: 99,
+              border: '1px solid var(--line)',
+              background: 'rgba(255,255,255,0.92)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+            }}
+          >
+            <Heart size={18} fill={isSaved ? '#DC2626' : 'none'} color={isSaved ? '#DC2626' : '#3730A3'} />
+          </button>
         )}
       </div>
       <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
@@ -68,7 +97,8 @@ export function SellerMatchCard({
   onOffer,
   onViewShop,
 }) {
-  const { t } = useApp();
+  const { state, toggleSavedSeller, t } = useApp();
+  const isSaved = (state.savedSellers || []).includes(seller.id);
 
   return (
     <article
@@ -142,6 +172,15 @@ export function SellerMatchCard({
           </div>
         </div>
         <InlineSpeak text={`${seller.shopName}. ${seller.whyReasons?.join('. ')}`} />
+        <button
+          type="button"
+          aria-label={isSaved ? 'Remove from saved' : 'Save seller'}
+          onClick={() => toggleSavedSeller(seller.id)}
+          className="ss-chip"
+          style={{ minWidth: 44, minHeight: 44, padding: 0, justifyContent: 'center' }}
+        >
+          <Heart size={18} fill={isSaved ? '#DC2626' : 'none'} color={isSaved ? '#DC2626' : '#3730A3'} />
+        </button>
       </div>
 
       <div

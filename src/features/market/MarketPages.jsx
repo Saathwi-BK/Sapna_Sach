@@ -25,18 +25,20 @@ import {
 } from '../../components/ui/Buttons';
 import { ListingCard, OfferSheet } from '../../components/cards/Cards';
 import { MicButton } from '../../components/voice/VoiceControls';
+import { WalkthroughSheet } from '../../components/voice/WalkthroughSheet';
+import { useCelebrate } from '../../components/ui/CelebrationLayer';
 
 const CATEGORIES = ['All', 'Bakery & Cakes', 'Pickles & Snacks', 'Sarees & Tailoring', 'Decoration'];
 
 export function MarketPage() {
   const { state, updateOfferStatus, showToast, t } = useApp();
+  const celebrate = useCelebrate();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
   const initialTab = searchParams.get('tab') || 'sale';
   const [tab, setTab] = useState(initialTab);
   const [cat, setCat] = useState('All');
-  const [celebrate, setCelebrate] = useState(false);
 
   const changeTab = (next) => {
     setTab(next);
@@ -47,7 +49,7 @@ export function MarketPage() {
 
   return (
     <div style={{ position: 'relative' }}>
-      <ConfettiBurst show={celebrate} />
+      <WalkthroughSheet screenKey="market" />
       <PageHeader title={t('market.title')} rightSlot={<DemoDataChip />} />
 
       <div className="page-pad">
@@ -243,8 +245,7 @@ export function MarketPage() {
                         className="ss-btn ss-btn-success ss-btn-compact"
                         onClick={() => {
                           updateOfferStatus(offer.id, 'accepted');
-                          setCelebrate(true);
-                          setTimeout(() => setCelebrate(false), 1400);
+                          celebrate('firstOffer', t('celebrate.firstOffer'));
                           showToast('Offer accepted! Phone & WhatsApp unlocked.');
                         }}
                       >

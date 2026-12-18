@@ -23,6 +23,8 @@ import {
   SecondaryButton,
 } from '../../components/ui/Buttons';
 import { useCelebrate } from '../../components/ui/CelebrationLayer';
+import { Code } from '../../components/ui/Code';
+import { MiddleTruncate } from '../../components/ui/MiddleTruncate';
 import { Seo } from '../../components/seo/Seo';
 
 /**
@@ -145,11 +147,13 @@ export function ShareShopPage() {
     return () => clearTimeout(timer);
   }, [myShop, topListing, cardLang, shopUrl, printMode]);
 
+  const shareFilename = `${(myShop?.shopName || 'sapne-sach').toLowerCase().replace(/\s+/g, '-')}-card.png`;
+
   const handleDownload = () => {
     if (!canvasRef.current) return;
     const a = document.createElement('a');
     a.href = canvasRef.current.toDataURL('image/png');
-    a.download = `${(myShop?.shopName || 'sapne-sach').toLowerCase().replace(/\s+/g, '-')}-card.png`;
+    a.download = shareFilename;
     a.click();
     showToast('Shop card downloaded!');
   };
@@ -229,12 +233,19 @@ export function ShareShopPage() {
             <p>{myShop?.city}</p>
             <QRCodeSVG value={shopUrl} size={200} fgColor="#1E1B4B" />
             <strong style={{ color: 'var(--indigo-700)' }}>{translate(cardLang, 'shareCard.orderOn')}</strong>
-            <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)', wordBreak: 'break-all' }}>{shopUrl}</span>
+            <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)', maxWidth: '100%' }}>
+              <MiddleTruncate text={shopUrl} tailLength={16} />
+            </span>
             <PrimaryButton compact icon={Printer} onClick={() => window.print()}>
               {t('shareCard.printQr')}
             </PrimaryButton>
           </div>
         )}
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, fontSize: 'var(--fs-caption)', color: 'var(--ink-500)' }}>
+          <MiddleTruncate text={shareFilename} tailLength={10} />
+          <Code>{myShop?.slug || myShop?.id || 'shop'}</Code>
+        </div>
 
         <PrimaryButton icon={Share2} onClick={handleShareWa}>
           {t('shareCard.shareWa')}
@@ -271,6 +282,7 @@ export function CataloguePdfPage() {
   const [selectedIds, setSelectedIds] = useState(() => state.listings.map((l) => l.id));
   const [layout, setLayout] = useState('grid');
   const [generating, setGenerating] = useState(false);
+  const pdfFilename = `${(myShop?.shopName || 'Sapne_Sach').replace(/\s+/g, '_')}_Catalogue_2026_v1.pdf`;
 
   const toggleId = (id) => {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -302,16 +314,16 @@ export function CataloguePdfPage() {
         doc.text(`${idx + 1}. ${item.title}`, 40, y);
         doc.setTextColor(55, 48, 163);
         doc.text(`Rs. ${item.price}`, 480, y);
-        doc.setTextColor(75, 85, 99);
+        doc.setTextColor(74, 67, 56);
         doc.setFontSize(10);
         doc.text((item.description || '').slice(0, 88), 40, y + 16);
         y += layout === 'grid' ? 54 : 46;
       });
 
       doc.setFontSize(10);
-      doc.setTextColor(107, 114, 128);
+      doc.setTextColor(111, 102, 87);
       doc.text('Made with Sapne Sach', 40, 815);
-      doc.save(`${(myShop?.shopName || 'catalogue').toLowerCase().replace(/\s+/g, '-')}.pdf`);
+      doc.save(pdfFilename);
       showToast('A4 Catalogue PDF downloaded!');
     } catch {
       window.print();
@@ -371,6 +383,11 @@ export function CataloguePdfPage() {
               </label>
             );
           })}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 'var(--fs-caption)', color: 'var(--ink-500)' }}>
+          <MiddleTruncate text={pdfFilename} tailLength={10} />
+          <Code>{selectedIds.length}P</Code>
         </div>
 
         <PrimaryButton

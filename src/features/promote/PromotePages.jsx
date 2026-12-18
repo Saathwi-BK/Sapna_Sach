@@ -15,6 +15,7 @@ import {
   SecondaryButton,
 } from '../../components/ui/Buttons';
 import { useCelebrate } from '../../components/ui/CelebrationLayer';
+import { MiddleTruncate } from '../../components/ui/MiddleTruncate';
 import { Seo } from '../../components/seo/Seo';
 
 const POSTER_TEMPLATES = [
@@ -328,7 +329,11 @@ export function AdMakerPage() {
               }}
             />
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-500)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <MiddleTruncate text={`${(myShop?.slug || 'sapne-sach')}-poster-${tpl.id}_v1.png`} tailLength={10} />
+            </div>
+
+            <div className="ss-2col-stack">
               <SecondaryButton compact icon={Download} onClick={handleDownloadPoster}>
                 {t('common.download')}
               </SecondaryButton>

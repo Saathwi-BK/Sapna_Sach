@@ -14,6 +14,7 @@ import {
 } from '../../components/ui/Buttons';
 import { AIProgress } from '../../components/ui/AIProgress';
 import { PhotoImprover } from '../../components/ui/PhotoImprover';
+import { MiddleTruncate } from '../../components/ui/MiddleTruncate';
 import { useCelebrate } from '../../components/ui/CelebrationLayer';
 import { MicButton } from '../../components/voice/VoiceControls';
 import { Seo } from '../../components/seo/Seo';
@@ -34,6 +35,7 @@ export function PhotoToShopPage() {
   const [voiceNote, setVoiceNote] = useState('');
   const [originalPhotoUrl, setOriginalPhotoUrl] = useState(SAMPLE_CAKE_PHOTO);
   const [photoUrl, setPhotoUrl] = useState(SAMPLE_CAKE_PHOTO);
+  const [photoName, setPhotoName] = useState('homemade_cake_sample_photo_v1.jpg');
   const [draft, setDraft] = useState({
     shopName: `${state.user?.name || 'Lakshmi'} Home Bakes`,
     title: '',
@@ -75,6 +77,7 @@ export function PhotoToShopPage() {
   const handlePhotoSelect = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setPhotoName(file.name || 'uploaded_product_photo_v1.jpg');
     try {
       const compressed = await compressImageFile(file);
       runAnalysis({ text: voiceNote, hasPhoto: true, imgUrl: compressed.dataUrl });
@@ -227,6 +230,9 @@ export function PhotoToShopPage() {
                 valueUrl={photoUrl}
                 onChange={setPhotoUrl}
               />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 'var(--fs-caption)', color: 'var(--ink-500)' }}>
+                <MiddleTruncate text={photoName} tailLength={10} />
+              </div>
 
               <div>
                 <label className="ss-label">Shop name</label>

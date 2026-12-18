@@ -10,6 +10,8 @@ import {
   PrimaryButton,
   SecondaryButton,
 } from '../../components/ui/Buttons';
+import { Code } from '../../components/ui/Code';
+import { MiddleTruncate } from '../../components/ui/MiddleTruncate';
 import { useCelebrate } from '../../components/ui/CelebrationLayer';
 import { MicButton } from '../../components/voice/VoiceControls';
 import { Seo } from '../../components/seo/Seo';
@@ -92,6 +94,7 @@ export function OrdersListPage() {
                     <span>{order.status}</span>
                   </span>
                   {order.isDemo && <DemoDataChip />}
+                  <Code style={{ color: 'var(--ink-500)' }}>#{order.id}</Code>
                 </div>
                 <strong style={{ color: 'var(--indigo-900)' }}>{order.item}</strong>
                 <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>
@@ -134,9 +137,14 @@ export function OrderDetailPage() {
       <PageHeader title={order.item} backTo="/orders" />
       <div className="page-pad">
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <strong style={{ fontSize: 'var(--fs-h2)', color: 'var(--indigo-700)' }}>₹{order.price}</strong>
-            <span className="ss-chip ss-chip-saffron">{order.status}</span>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <Code style={{ color: 'var(--ink-500)' }}>
+                <MiddleTruncate text={`#${order.id}`} tailLength={8} />
+              </Code>
+              <span className="ss-chip ss-chip-saffron">{order.status}</span>
+            </div>
           </div>
           <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>
             {order.buyerName} → {order.sellerName}

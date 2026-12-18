@@ -261,6 +261,23 @@ describe("chat privacy and access", () => {
     );
   });
 
+  it("stores SQL and script-like message text as plain JSON text", async () => {
+    const maliciousText = `x'); DROP TABLE deal_messages; -- <script>alert("x")</script>`;
+    const response = await request(app)
+      .post(`/api/trade/deal/chats/${chatId}/messages`)
+      .set("Authorization", "Bearer buyer-1:buyer")
+      .set("Idempotency-Key", "message-untrusted-text")
+      .send({ text: maliciousText });
+
+    expect(response.status).toBe(201);
+    expect(response.body.text).toBe(maliciousText);
+    const read = await request(app)
+      .get(`/api/trade/deal/chats/${chatId}`)
+      .set("Authorization", "Bearer buyer-1:buyer");
+    expect(read.status).toBe(200);
+    expect(read.body.messages[0].text).toBe(maliciousText);
+  });
+
   it("masks email and a labeled address before persisting a pending-offer message", async () => {
     const text =
       "write to seller@example.in or address: 12 MG Road, Bengaluru 560001";

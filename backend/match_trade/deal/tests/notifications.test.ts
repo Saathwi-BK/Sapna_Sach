@@ -123,6 +123,7 @@ describe("deal notifications", () => {
     expect(page.status).toBe(200);
     expect(page.body.notifications).toHaveLength(2);
     expect(page.body.nextCursor).toBeTruthy();
+    expect(JSON.stringify(page.headers)).not.toMatch(/\+?\d[\d\s-]{8,}\d/);
     for (const notification of page.body.notifications as NotificationRecord[]) {
       expect(notification.message).not.toMatch(/\+?\d[\d\s-]{8,}\d/);
     }

@@ -201,6 +201,8 @@ describe("phone sharing privacy", () => {
     expect(created.status).toBe(201);
     expect(JSON.stringify(created.body)).not.toContain("+15550000001");
     expect(JSON.stringify(created.body)).not.toContain("+15550000002");
+    expect(JSON.stringify(created.headers)).not.toContain("+15550000001");
+    expect(JSON.stringify(created.headers)).not.toContain("+15550000002");
 
     const contact = await request(app)
       .get(`/api/trade/deal/offers/${created.body.id}/contact`)

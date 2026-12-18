@@ -1,5 +1,11 @@
 import type { ShopStatsUpdater } from "./shopStatsService";
 import type { NotificationSender } from "./notificationService";
+import {
+  detectRisk,
+  type RiskFlagInput,
+  type RiskAssessment,
+  type StoredRiskFlag,
+} from "./safetyService";
 
 export type DealOfferStatus = "PENDING" | "ACCEPTED" | "REJECTED";
 export type UserRole = "buyer" | "seller";
@@ -58,13 +64,26 @@ export interface DealRepository {
     viewerUserId: string;
     phoneOwnerUserId: string;
   }): Promise<void>;
+  createRiskFlag?(input: RiskFlagInput): Promise<void>;
+  findRiskFlag?(
+    targetType: "offer" | "message",
+    targetId: string,
+  ): Promise<StoredRiskFlag | null>;
 }
+
+export type OfferWithSafetyWarning = OfferRecord & {
+  warning: string | null;
+};
 
 export interface DealService {
   createOffer(
     actor: AuthenticatedUser,
     input: CreateOfferInput,
-  ): Promise<OfferRecord>;
+  ): Promise<OfferWithSafetyWarning>;
+  getOffer(
+    offerId: string,
+    actor: AuthenticatedUser,
+  ): Promise<OfferWithSafetyWarning>;
   acceptOffer(
     offerId: string,
     actor: AuthenticatedUser,
@@ -96,6 +115,18 @@ export function createDealService(
   statsUpdater?: ShopStatsUpdater,
   notifications?: NotificationSender,
 ): DealService {
+  function warningForFlag(flag: StoredRiskFlag | null): string | null {
+    if (!flag) return null;
+    return flag.risk === "high"
+      ? "Pause and keep communication in the app. Do not send money or payment details before an accepted deal."
+      : "Take care: keep communication in the app and do not share payment or contact details before an accepted deal.";
+  }
+
+  async function withRiskWarning(offer: OfferRecord): Promise<OfferWithSafetyWarning> {
+    const storedFlag = await repository.findRiskFlag?.("offer", offer.id) ?? null;
+    return { ...offer, warning: warningForFlag(storedFlag) };
+  }
+
   async function shareContact(
     deal: DealRecord,
     viewerUserId: string,
@@ -170,7 +201,7 @@ export function createDealService(
               existing.id,
             );
           }
-          return existing;
+          return withRiskWarning(existing);
         }
       }
 
@@ -182,13 +213,37 @@ export function createDealService(
         currency: input.currency ?? "INR",
         idempotencyKey: idempotencyKey ?? null,
       });
+      const assessment = detectRisk(input.productName);
+      if (assessment.risk !== "low" && repository.createRiskFlag) {
+        await repository.createRiskFlag({
+          targetType: "offer",
+          targetId: offer.id,
+          actorUserId: actor.userId,
+          risk: assessment.risk,
+          reasons: assessment.reasons,
+        });
+      }
       if (statsUpdater) {
         await statsUpdater.recalculateShopStats(offer.sellerUserId);
       }
       if (notifications) {
         await notifications.notify(offer.sellerUserId, "NEW_OFFER", offer.id);
       }
-      return offer;
+      return {
+        ...offer,
+        warning: assessment.warning,
+      };
+    },
+
+    async getOffer(offerId, actor) {
+      const offer = await repository.findOffer(offerId);
+      if (!offer) {
+        throw new DealServiceError(404, "OFFER_NOT_FOUND", "Offer not found");
+      }
+      if (actor.userId !== offer.buyerUserId && actor.userId !== offer.sellerUserId) {
+        throw new DealServiceError(403, "FORBIDDEN", "Only offer participants can view this offer");
+      }
+      return withRiskWarning(offer);
     },
 
     async acceptOffer(offerId, actor, idempotencyKey) {

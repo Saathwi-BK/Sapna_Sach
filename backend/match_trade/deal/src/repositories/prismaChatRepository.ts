@@ -9,6 +9,11 @@ import { createShopStatsService } from "../services/shopStatsService";
 import { PrismaShopStatsRepository } from "./prismaShopStatsRepository";
 import { createNotificationService } from "../services/notificationService";
 import { PrismaNotificationRepository } from "./prismaNotificationRepository";
+import type {
+  RiskFlagInput,
+  StoredRiskFlag,
+} from "../services/safetyService";
+import { parseRiskReasons } from "../services/safetyService";
 
 export class PrismaChatRepository implements ChatRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -148,6 +153,31 @@ export class PrismaChatRepository implements ChatRepository {
       (consent.withdrawnAt === null ||
         consent.grantedAt.getTime() > consent.withdrawnAt.getTime())
     );
+  }
+
+  async createRiskFlag(input: RiskFlagInput): Promise<void> {
+    await this.prisma.dealRiskFlag.create({
+      data: {
+        ...input,
+        risk: input.risk === "high" ? "HIGH" : "MEDIUM",
+      },
+    });
+  }
+
+  async findRiskFlag(
+    targetType: "offer" | "message",
+    targetId: string,
+  ): Promise<StoredRiskFlag | null> {
+    const flag = await this.prisma.dealRiskFlag.findFirst({
+      where: { targetType, targetId },
+      orderBy: { createdAt: "desc" },
+      select: { risk: true, reasons: true },
+    });
+    if (!flag) return null;
+    return {
+      risk: flag.risk === "HIGH" ? "high" : "medium",
+      reasons: parseRiskReasons(flag.reasons),
+    };
   }
 }
 

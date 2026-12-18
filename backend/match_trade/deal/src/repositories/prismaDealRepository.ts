@@ -10,6 +10,11 @@ import {
   type DealRepository,
   type OfferRecord,
 } from "../services/dealService";
+import type {
+  RiskFlagInput,
+  StoredRiskFlag,
+} from "../services/safetyService";
+import { parseRiskReasons } from "../services/safetyService";
 
 function toOfferRecord(offer: DealOffer): OfferRecord {
   return {
@@ -125,6 +130,31 @@ export class PrismaDealRepository implements DealRepository {
     phoneOwnerUserId: string;
   }): Promise<void> {
     await this.prisma.dealPhoneShareLog.create({ data: entry });
+  }
+
+  async createRiskFlag(input: RiskFlagInput): Promise<void> {
+    await this.prisma.dealRiskFlag.create({
+      data: {
+        ...input,
+        risk: input.risk === "high" ? "HIGH" : "MEDIUM",
+      },
+    });
+  }
+
+  async findRiskFlag(
+    targetType: "offer" | "message",
+    targetId: string,
+  ): Promise<StoredRiskFlag | null> {
+    const flag = await this.prisma.dealRiskFlag.findFirst({
+      where: { targetType, targetId },
+      orderBy: { createdAt: "desc" },
+      select: { risk: true, reasons: true },
+    });
+    if (!flag) return null;
+    return {
+      risk: flag.risk === "HIGH" ? "high" : "medium",
+      reasons: parseRiskReasons(flag.reasons),
+    };
   }
 }
 

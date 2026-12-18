@@ -85,6 +85,36 @@ export function createDealRouter(dealService: DealService) {
         price: offer.price,
         currency: offer.currency,
         status: offer.status,
+        warning: offer.warning,
+        createdAt: offer.createdAt,
+      });
+    }),
+  );
+
+  router.get(
+    "/offers/:id",
+    asyncRoute(async (request, response) => {
+      const offerId = request.params.id;
+      if (typeof offerId !== "string" || !uuidPattern.test(offerId)) {
+        response.status(400).json({
+          error: "INVALID_OFFER_ID",
+          message: "Offer ID must be a UUID",
+        });
+        return;
+      }
+      const offer = await dealService.getOffer(
+        offerId,
+        getAuthenticatedUser(request),
+      );
+      response.status(200).json({
+        id: offer.id,
+        buyerUserId: offer.buyerUserId,
+        sellerUserId: offer.sellerUserId,
+        productName: offer.productName,
+        price: offer.price,
+        currency: offer.currency,
+        status: offer.status,
+        warning: offer.warning,
         createdAt: offer.createdAt,
       });
     }),

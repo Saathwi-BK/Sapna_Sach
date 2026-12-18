@@ -142,6 +142,8 @@ export function createChatRouter(chatService: ChatService) {
         chatId: message.chatId,
         senderUserId: message.senderUserId,
         text: message.text,
+        risk: message.risk.risk,
+        warning: message.risk.warning,
         createdAt: message.createdAt,
       });
     }),
@@ -198,6 +200,8 @@ export function createChatRouter(chatService: ChatService) {
           ...(message.translationError
             ? { translationError: message.translationError }
             : {}),
+          risk: message.risk?.risk ?? "low",
+          warning: message.risk?.warning ?? null,
           createdAt: message.createdAt,
         })),
         nextCursor: result.nextCursor,

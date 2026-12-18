@@ -68,6 +68,12 @@ notifications. New offers, accepted/rejected offers, chat messages, and reviews
 create generic notifications; they do not include message or contact details.
 `POST /notifications/subscribe` stores an HTTPS push endpoint and its keys for
 later delivery. It returns only the subscription ID and does not send pushes.
+`GET /safety-tips` returns translation-ready safety-tip keys and English text.
+Chat messages and offer text are checked for advance-payment requests, early
+UPI/QR sharing, off-app contact, pressure, and early phone sharing. Non-low-risk
+events are stored in `deal_risk_flags`; the sender and the offer/chat recipient
+receive a short warning. `GET /offers/:id` is participant-only and includes any
+stored safety warning.
 All POST requests that create offers, chats, messages, deals, reviews, ratings,
 or subscriptions require `Idempotency-Key`; retries with the same key return the
 original resource.

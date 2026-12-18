@@ -10,6 +10,12 @@ import {
 } from "./translationService";
 import type { ShopStatsUpdater } from "./shopStatsService";
 import type { NotificationSender } from "./notificationService";
+import {
+  detectRisk,
+  type RiskAssessment,
+  type RiskFlagInput,
+  type StoredRiskFlag,
+} from "./safetyService";
 
 export interface ChatRecord {
   id: string;
@@ -63,6 +69,11 @@ export interface ChatRepository {
     granted: boolean,
   ): Promise<void>;
   hasTranslationConsent(chatId: string, userId: string): Promise<boolean>;
+  createRiskFlag?(input: RiskFlagInput): Promise<void>;
+  findRiskFlag?(
+    targetType: "offer" | "message",
+    targetId: string,
+  ): Promise<StoredRiskFlag | null>;
 }
 
 export interface CreateChatInput {
@@ -79,6 +90,7 @@ export interface ChatPage {
       originalText: string;
       translatedText?: string;
       translationError?: string;
+      risk?: RiskAssessment;
     }
   >;
   nextCursor: string | null;
@@ -91,7 +103,7 @@ export interface ChatService {
     actor: AuthenticatedUser,
     text: string,
     idempotencyKey?: string,
-  ): Promise<MessageRecord>;
+  ): Promise<MessageRecord & { risk: RiskAssessment }>;
   getChat(
     chatId: string,
     actor: AuthenticatedUser,
@@ -277,6 +289,17 @@ export function createChatService(
         key,
       );
       if (existing) {
+        const storedFlag =
+          (await repository.findRiskFlag?.("message", existing.id)) ?? null;
+        const risk: RiskAssessment = storedFlag
+          ? {
+              ...storedFlag,
+              warning:
+                storedFlag.risk === "high"
+                  ? "Pause and keep communication in the app. Do not send money or payment details before an accepted deal."
+                  : "Take care: keep communication in the app and do not share payment or contact details before an accepted deal.",
+            }
+          : { risk: "low", reasons: [], warning: null };
         await recalculateParticipants(chat);
         if (notifications) {
           const recipientUserId =
@@ -285,12 +308,15 @@ export function createChatService(
               : chat.participantOneUserId;
           await notifications.notify(recipientUserId, "NEW_MESSAGE", existing.id);
         }
-        return existing;
+        return { ...existing, risk };
       }
 
       const offerAccepted =
         chat.offerId !== null &&
         (await repository.isOfferAccepted(chat.offerId));
+      const assessment = offerAccepted
+        ? { risk: "low" as const, reasons: [], warning: null }
+        : detectRisk(cleanText);
       const safeText = offerAccepted ? cleanText : maskPersonalData(cleanText);
       const message = await repository.createMessage({
         chatId,
@@ -298,6 +324,15 @@ export function createChatService(
         text: safeText,
         idempotencyKey: key,
       });
+      if (assessment.risk !== "low") {
+        await repository.createRiskFlag?.({
+          targetType: "message",
+          targetId: message.id,
+          actorUserId: actor.userId,
+          risk: assessment.risk,
+          reasons: assessment.reasons,
+        });
+      }
       await recalculateParticipants(chat);
       if (notifications) {
         const recipientUserId =
@@ -306,7 +341,7 @@ export function createChatService(
             : chat.participantOneUserId;
         await notifications.notify(recipientUserId, "NEW_MESSAGE", message.id);
       }
-      return message;
+      return { ...message, risk: assessment };
     },
 
     async getChat(chatId, actor, limit, cursor, toLang) {
@@ -329,7 +364,18 @@ export function createChatService(
         (await repository.hasTranslationConsent(chatId, actor.userId));
       const messages = await Promise.all(
         page.messages.map(async (message) => {
-          const output = { ...message, originalText: message.text };
+          const storedFlag =
+            (await repository.findRiskFlag?.("message", message.id)) ?? null;
+          const risk: RiskAssessment = storedFlag
+            ? {
+                ...storedFlag,
+                warning:
+                  storedFlag.risk === "high"
+                    ? "Pause and keep communication in the app. Do not send money or payment details before an accepted deal."
+                    : "Take care: keep communication in the app and do not share payment or contact details before an accepted deal.",
+              }
+            : { risk: "low", reasons: [], warning: null };
+          const output = { ...message, originalText: message.text, risk };
           if (!canTranslate || toLang === undefined) return output;
           const translation = await translateText(
             message.text,

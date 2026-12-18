@@ -12,6 +12,7 @@ import type { ChatService } from "./services/chatService";
 import { DealServiceError, type DealService } from "./services/dealService";
 import type { TrustService } from "./services/trustService";
 import type { NotificationService } from "./services/notificationService";
+import { safetyTips } from "./services/safetyService";
 
 export function createApp(
   dealService: DealService = createPrismaDealService(),
@@ -52,6 +53,10 @@ export function createApp(
 
   app.get("/api/trade/deal/health", (_request, response) => {
     response.status(200).json({ ok: true });
+  });
+
+  app.get("/api/trade/deal/safety-tips", (_request, response) => {
+    response.status(200).json({ tips: safetyTips });
   });
 
   app.use("/api/trade/deal", createDealRouter(dealService));

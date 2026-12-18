@@ -25,6 +25,28 @@ enum DealNotificationType {
   @@map("deal_notification_type")
 }
 
+enum DealRiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+
+  @@map("deal_risk_level")
+}
+
+model DealRiskFlag {
+  id          String        @id @default(uuid()) @db.Uuid
+  targetType  String        @map("target_type") @db.VarChar(16)
+  targetId    String        @map("target_id") @db.Uuid
+  actorUserId String        @map("actor_user_id")
+  risk        DealRiskLevel
+  reasons     String[]
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([targetType, targetId])
+  @@index([actorUserId, createdAt])
+  @@map("deal_risk_flags")
+}
+
 model DealOffer {
   id             String          @id @default(uuid()) @db.Uuid
   buyerUserId    String          @map("buyer_user_id")

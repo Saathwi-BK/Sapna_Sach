@@ -7,6 +7,10 @@ import {
   type DealRecord,
   type OfferRecord,
 } from "../src/services/dealService";
+import type {
+  RiskFlagInput,
+  StoredRiskFlag,
+} from "../src/services/safetyService";
 
 class InMemoryDealRepository implements DealRepository {
   readonly offers = new Map<string, OfferRecord>();
@@ -16,6 +20,7 @@ class InMemoryDealRepository implements DealRepository {
     viewerUserId: string;
     phoneOwnerUserId: string;
   }> = [];
+  readonly riskFlags = new Map<string, StoredRiskFlag>();
   private nextOfferId = 1;
   private nextDealId = 1;
 
@@ -81,6 +86,17 @@ class InMemoryDealRepository implements DealRepository {
     phoneOwnerUserId: string;
   }) {
     this.phoneShareLogs.push(entry);
+  }
+
+  async createRiskFlag(input: RiskFlagInput) {
+    this.riskFlags.set(`${input.targetType}:${input.targetId}`, {
+      risk: input.risk,
+      reasons: input.reasons,
+    });
+  }
+
+  async findRiskFlag(targetType: "offer" | "message", targetId: string) {
+    return this.riskFlags.get(`${targetType}:${targetId}`) ?? null;
   }
 }
 
@@ -286,5 +302,29 @@ describe("phone sharing privacy", () => {
     expect(notificationUpdates).toEqual([
       { userId: "seller-1", type: "NEW_OFFER" },
     ]);
+  });
+
+  it("stores offer risk and makes its warning visible to both offer participants", async () => {
+    const created = await request(app)
+      .post("/api/trade/deal/offers")
+      .set("Authorization", "Bearer buyer-1:buyer")
+      .set("Idempotency-Key", "offer-risk")
+      .send({
+        sellerUserId: "seller-1",
+        productName: "Send money first for this order",
+        price: 250,
+      });
+
+    expect(created.status).toBe(201);
+    expect(created.body.warning).toContain("do not share payment");
+    expect(repository.riskFlags.get(`offer:${created.body.id}`)?.reasons).toContain(
+      "advance_payment",
+    );
+
+    const received = await request(app)
+      .get(`/api/trade/deal/offers/${created.body.id}`)
+      .set("Authorization", "Bearer seller-1:seller");
+    expect(received.status).toBe(200);
+    expect(received.body.warning).toContain("do not share payment");
   });
 });

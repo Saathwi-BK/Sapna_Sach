@@ -14,6 +14,10 @@ import {
   type DealRecord,
   type OfferRecord,
 } from "../src/services/dealService";
+import type {
+  RiskFlagInput,
+  StoredRiskFlag,
+} from "../src/services/safetyService";
 
 class InMemoryRepository implements DealRepository, ChatRepository {
   readonly offers = new Map<string, OfferRecord>();
@@ -26,6 +30,7 @@ class InMemoryRepository implements DealRepository, ChatRepository {
     phoneOwnerUserId: string;
   }> = [];
   readonly acceptedOfferIds = new Set<string>();
+  readonly riskFlags = new Map<string, StoredRiskFlag>();
   private nextChatId = 1;
   private nextMessageId = 1;
 
@@ -174,6 +179,17 @@ class InMemoryRepository implements DealRepository, ChatRepository {
       messages: page.slice(0, limit),
       hasMore: page.length > limit,
     };
+  }
+
+  async createRiskFlag(input: RiskFlagInput) {
+    this.riskFlags.set(`${input.targetType}:${input.targetId}`, {
+      risk: input.risk,
+      reasons: input.reasons,
+    });
+  }
+
+  async findRiskFlag(targetType: "offer" | "message", targetId: string) {
+    return this.riskFlags.get(`${targetType}:${targetId}`) ?? null;
   }
 }
 
@@ -337,5 +353,27 @@ describe("chat privacy and access", () => {
     expect(notificationUpdates).toEqual([
       { userId: "seller-1", type: "NEW_MESSAGE" },
     ]);
+  });
+
+  it("persists risk flags and returns safety warnings to both chat participants", async () => {
+    const sent = await request(app)
+      .post(`/api/trade/deal/chats/${chatId}/messages`)
+      .set("Authorization", "Bearer buyer-1:buyer")
+      .set("Idempotency-Key", "risk-message")
+      .send({ text: "Pehle paise bhejo, phir order confirm" });
+
+    expect(sent.status).toBe(201);
+    expect(sent.body.risk).toBe("medium");
+    expect(sent.body.warning).toContain("keep communication in the app");
+    expect(repository.riskFlags.get(`message:${sent.body.id}`)?.reasons).toContain(
+      "advance_payment",
+    );
+
+    const received = await request(app)
+      .get(`/api/trade/deal/chats/${chatId}`)
+      .set("Authorization", "Bearer seller-1:seller");
+    expect(received.body.messages[0].warning).toContain(
+      "keep communication in the app",
+    );
   });
 });

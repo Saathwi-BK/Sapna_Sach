@@ -125,7 +125,7 @@ describe("B2B request and quote helpers", () => {
         deliveryDate: "2027-02-02",
         ratingAvg: 4.9,
         responseTimeAvg: 180,
-        verificationLevel: "UNVERIFIED",
+        verificationLevel: 0,
       },
       {
         id: "quote-trusted",
@@ -134,7 +134,7 @@ describe("B2B request and quote helpers", () => {
         deliveryDate: "2027-01-28",
         ratingAvg: 4.5,
         responseTimeAvg: 30,
-        verificationLevel: "VERIFIED",
+        verificationLevel: 4,
       },
     ];
     const result = shortlistQuotes(request, quotes);
@@ -148,7 +148,7 @@ describe("B2B request and quote helpers", () => {
     const b2b = createB2BService(
       repository,
       () => "+919876543210",
-      async () => "VERIFIED",
+      async () => 4,
     );
     const app = createApp(
       undefined,

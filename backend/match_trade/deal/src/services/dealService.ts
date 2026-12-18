@@ -98,12 +98,12 @@ export interface DealService {
     offerId: string,
     actor: AuthenticatedUser,
     idempotencyKey: string,
-  ): Promise<{ deal: DealRecord; contactPhone: string }>;
+  ): Promise<{ deal: DealRecord; contactPhone: string | null }>;
   rejectOffer(offerId: string, actor: AuthenticatedUser): Promise<OfferRecord>;
   getContact(
     offerId: string,
     actor: AuthenticatedUser,
-  ): Promise<{ contactPhone: string }>;
+  ): Promise<{ contactPhone: string | null }>;
 }
 
 export class DealServiceError extends Error {
@@ -117,7 +117,10 @@ export class DealServiceError extends Error {
   }
 }
 
-type ContactPhoneProvider = (userId: string) => string | Promise<string>;
+// Returns null when the owner has not opted in to sharing a phone number.
+export type ContactPhoneProvider = (
+  userId: string,
+) => string | null | Promise<string | null>;
 
 export function createDealService(
   repository: DealRepository,
@@ -143,6 +146,8 @@ export function createDealService(
     phoneOwnerUserId: string,
   ) {
     const contactPhone = await getContactPhone(phoneOwnerUserId);
+    // No opted-in number: share nothing and write no share log.
+    if (!contactPhone) return { contactPhone: null };
     await repository.createPhoneShareLog({
       dealId: deal.id,
       viewerUserId,

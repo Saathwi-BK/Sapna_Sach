@@ -3,6 +3,11 @@ import {
   hasUserRole,
   type AuthenticatedUser,
 } from "./dealService";
+import {
+  verificationLabel,
+  verificationScore,
+  type VerificationLevel,
+} from "./verification";
 
 export type B2BRequestStatus = "OPEN" | "CLOSED";
 export type QuoteStatus = "PENDING" | "ACCEPTED" | "REJECTED";
@@ -42,7 +47,7 @@ export interface QuoteForShortlist {
   deliveryDate: string;
   ratingAvg: number;
   responseTimeAvg: number | null;
-  verificationLevel: string;
+  verificationLevel: VerificationLevel;
 }
 
 export interface B2BRequestSummary {
@@ -109,7 +114,7 @@ export interface B2BService {
     limit: number,
     cursor?: string,
   ): Promise<{ items: QuoteShortlistEntry[]; nextCursor: string | null }>;
-  acceptQuote(actor: AuthenticatedUser, quoteId: string, idempotencyKey: string): Promise<{ dealId: string; contactPhone: string }>;
+  acceptQuote(actor: AuthenticatedUser, quoteId: string, idempotencyKey: string): Promise<{ dealId: string; contactPhone: string | null }>;
 }
 
 export function extractB2BRequest(text: string): ExtractedB2BRequest {
@@ -156,10 +161,6 @@ export function shortlistQuotes(
   const prices = quotes.map(({ price }) => price);
   const minPrice = Math.min(...prices);
   const maxPrice = Math.max(...prices);
-  const verifiedScore = (level: string) => {
-    const normalized = level.toUpperCase();
-    return normalized === "VERIFIED" ? 1 : normalized.includes("PARTIAL") ? 0.5 : 0;
-  };
   return quotes
     .map((quote) => {
       const priceScore = request.budget !== null
@@ -172,7 +173,7 @@ export function shortlistQuotes(
       const response = quote.responseTimeAvg === null
         ? 0.5
         : clamp(1 / (1 + quote.responseTimeAvg / 60));
-      const verification = verifiedScore(quote.verificationLevel);
+      const verification = verificationScore(quote.verificationLevel);
       const score =
         priceScore * 0.35 +
         delivery * 0.25 +
@@ -182,7 +183,7 @@ export function shortlistQuotes(
       return {
         quote,
         score,
-        explanation: `Ranked by price (${quote.price}), delivery fit, supplier rating (${quote.ratingAvg.toFixed(1)}), response time (${quote.responseTimeAvg === null ? "unknown" : `${quote.responseTimeAvg} min`}), and ${quote.verificationLevel.toLowerCase()} verification.`,
+        explanation: `Ranked by price (${quote.price}), delivery fit, supplier rating (${quote.ratingAvg.toFixed(1)}), response time (${quote.responseTimeAvg === null ? "unknown" : `${quote.responseTimeAvg} min`}), and shop verification (${verificationLabel(quote.verificationLevel)}, level ${quote.verificationLevel} of 4).`,
       };
     })
     .sort((left, right) => right.score - left.score || left.quote.id.localeCompare(right.quote.id));
@@ -190,8 +191,8 @@ export function shortlistQuotes(
 
 export function createB2BService(
   repository: B2BRepository,
-  getContactPhone: (userId: string) => string | Promise<string>,
-  getVerificationLevel: (shopId: string) => Promise<string | null>,
+  getContactPhone: (userId: string) => string | null | Promise<string | null>,
+  getVerificationLevel: (shopId: string) => Promise<VerificationLevel | null>,
 ): B2BService {
   async function page<T extends { id: string }>(
     loader: (limit: number, cursor?: string) => Promise<{ items: T[]; hasMore: boolean }>,
@@ -309,7 +310,7 @@ export function createB2BService(
           deliveryDate: quote.deliveryDate,
           ratingAvg: stats.ratingAvg,
           responseTimeAvg: stats.responseTimeAvg,
-          verificationLevel: verificationLevel ?? "UNVERIFIED",
+          verificationLevel: verificationLevel ?? 0,
         };
       }));
       const items = shortlistQuotes(
@@ -340,11 +341,13 @@ export function createB2BService(
       const accepted = await repository.acceptQuote(quoteId, actor.userId, key);
       if (!accepted) throw new DealServiceError(409, "QUOTE_NOT_PENDING", "Only a pending quote can be accepted");
       const contactPhone = await getContactPhone(accepted.sellerUserId);
-      await repository.createPhoneShareLog({
-        dealId: accepted.dealId,
-        viewerUserId: accepted.buyerUserId,
-        phoneOwnerUserId: accepted.sellerUserId,
-      });
+      if (contactPhone) {
+        await repository.createPhoneShareLog({
+          dealId: accepted.dealId,
+          viewerUserId: accepted.buyerUserId,
+          phoneOwnerUserId: accepted.sellerUserId,
+        });
+      }
       return { dealId: accepted.dealId, contactPhone };
     },
   };

@@ -13,6 +13,7 @@ import {
   type ShopsVerificationStub,
 } from "./shopsStub";
 import type { NotificationSender } from "./notificationService";
+import { verificationLabel, type VerificationLevel } from "./verification";
 
 export interface TrustDeal {
   id: string;
@@ -90,7 +91,7 @@ export interface TrustService {
   ): Promise<RatingRecord>;
   getTrust(shopId: string): Promise<{
     shopId: string;
-    verificationLevel: string | null;
+    verificationLevel: VerificationLevel | null;
     reviewSummary: string;
     spamFlags: Array<{ reviewId: string; reason: string }>;
     ratingAvg: number;
@@ -102,7 +103,7 @@ export interface TrustService {
 }
 
 export interface TrustNoteInput {
-  verificationLevel: string | null;
+  verificationLevel: VerificationLevel | null;
   reviewSummary: string;
   ratingAvg: number;
   reviewCount: number;
@@ -113,9 +114,11 @@ export function writeTrustNote(input: TrustNoteInput): string {
   const verification =
     input.verificationLevel === null
       ? "Verification status is unavailable."
-      : input.verificationLevel.toUpperCase() === "VERIFIED"
-        ? "This shop is verified."
-        : "This shop is not verified.";
+      : input.verificationLevel === 4
+        ? "This shop is fully verified."
+        : input.verificationLevel === 0
+          ? "This shop is not verified."
+          : `This shop is ${verificationLabel(input.verificationLevel)} (level ${input.verificationLevel} of 4).`;
   const review =
     input.reviewCount > 0
       ? `Rated ${input.ratingAvg.toFixed(1)} from ${input.reviewCount} reviews. ${input.reviewSummary}`

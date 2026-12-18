@@ -349,3 +349,30 @@ describe("phone sharing privacy", () => {
     expect(received.body.warning).toContain("do not share payment");
   });
 });
+
+
+describe("phone sharing when the owner has not opted in", () => {
+  it("shares nothing and does not crash when the phone is null", async () => {
+    const repository = new InMemoryDealRepository();
+    const app = createApp(createDealService(repository, () => null));
+    const created = await request(app)
+      .post("/api/trade/deal/offers")
+      .set("Authorization", "Bearer buyer-1:buyer")
+      .set("Idempotency-Key", "offer-null-1")
+      .send({
+        sellerUserId: "seller-1",
+        productName: "Handmade baskets",
+        price: 250,
+      });
+    expect(created.status).toBe(201);
+    const offerId = created.body.id as string;
+    const accepted = await request(app)
+      .post(`/api/trade/deal/offers/${offerId}/accept`)
+      .set("Authorization", "Bearer seller-1:seller")
+      .set("Idempotency-Key", "accept-null-1");
+    expect(accepted.status).toBe(200);
+    expect(accepted.body.contactPhone).toBeNull();
+    expect(accepted.body.contactNote).toContain("has not shared a phone number");
+    expect(repository.phoneShareLogs).toHaveLength(0);
+  });
+});

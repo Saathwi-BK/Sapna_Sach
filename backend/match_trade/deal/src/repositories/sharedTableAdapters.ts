@@ -1,4 +1,8 @@
 import { Prisma, PrismaClient } from "@prisma/client";
+import {
+  parseVerificationLevel,
+  type VerificationLevel,
+} from "../services/verification";
 
 export interface SharedTableSqlClient {
   query<T>(statement: Prisma.Sql): Promise<T[]>;
@@ -7,7 +11,7 @@ export interface SharedTableSqlClient {
 export interface SharedShop {
   id: string;
   userId: string;
-  verificationLevel: string | null;
+  verificationLevel: VerificationLevel | null;
   contactPhone: string | null;
 }
 
@@ -30,8 +34,7 @@ function mapShop(value: unknown): SharedShop {
     !isRecord(value) ||
     typeof value.id !== "string" ||
     typeof value.user_id !== "string" ||
-    (value.verification_level !== null &&
-      typeof value.verification_level !== "string") ||
+    !isValidVerificationValue(value.verification_level) ||
     (value.contact_phone !== null && typeof value.contact_phone !== "string")
   ) {
     throw new Error("Shared shops row has an invalid shape");
@@ -39,7 +42,7 @@ function mapShop(value: unknown): SharedShop {
   return {
     id: value.id,
     userId: value.user_id,
-    verificationLevel: value.verification_level,
+    verificationLevel: parseVerificationLevel(value.verification_level),
     contactPhone: value.contact_phone,
   };
 }
@@ -55,15 +58,17 @@ function mapOwnedRow(value: unknown): SharedNeed | SharedListing {
   return { id: value.id, userId: value.user_id };
 }
 
-function mapVerificationLevel(value: unknown): string | null {
-  if (
-    !isRecord(value) ||
-    (value.verification_level !== null &&
-      typeof value.verification_level !== "string")
-  ) {
+// verification_level is a whole number from 0 to 4 (null when not set).
+// Postgres may return it as a number, a bigint or text, so all three are read.
+function isValidVerificationValue(value: unknown): boolean {
+  return value === null || parseVerificationLevel(value) !== null;
+}
+
+function mapVerificationLevel(value: unknown): VerificationLevel | null {
+  if (!isRecord(value) || !isValidVerificationValue(value.verification_level)) {
     throw new Error("Shared shop verification row has an invalid shape");
   }
-  return value.verification_level;
+  return parseVerificationLevel(value.verification_level);
 }
 
 export class SharedTableAdapters {
@@ -90,15 +95,15 @@ export class SharedTableAdapters {
     return rows[0] === undefined ? null : mapOwnedRow(rows[0]);
   }
 
-  async getContactPhone(userId: string): Promise<string> {
+  // Returns null when the shop is missing, deleted, or has no opted-in phone.
+  // Callers must then share nothing and must not fail.
+  async getContactPhone(userId: string): Promise<string | null> {
     const shop = await this.findShopByUserId(userId);
-    if (!shop?.contactPhone) {
-      throw new Error("Shared contact phone is unavailable");
-    }
-    return shop.contactPhone;
+    const phone = shop?.contactPhone?.trim();
+    return phone ? phone : null;
   }
 
-  async getVerificationLevel(shopId: string): Promise<string | null> {
+  async getVerificationLevel(shopId: string): Promise<VerificationLevel | null> {
     const rows = await this.client.query<unknown>(
       Prisma.sql`SELECT verification_level FROM shops WHERE id = ${shopId} LIMIT 1`,
     );

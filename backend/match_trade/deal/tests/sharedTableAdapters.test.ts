@@ -23,7 +23,7 @@ describe("shared-table read adapters", () => {
     const shopRow = {
       id: "shop-1",
       user_id: injectedId,
-      verification_level: "VERIFIED",
+      verification_level: 4,
       contact_phone: "+15551234567",
     };
     client.responses.push(
@@ -36,7 +36,7 @@ describe("shared-table read adapters", () => {
     await expect(adapters.findShopByUserId(injectedId)).resolves.toMatchObject({
       id: "shop-1",
       userId: injectedId,
-      verificationLevel: "VERIFIED",
+      verificationLevel: 4,
     });
     await expect(adapters.getContactPhone(injectedId)).resolves.toBe(
       "+15551234567",
@@ -64,11 +64,9 @@ describe("shared-table read adapters", () => {
     );
   });
 
-  it("returns null for missing shared rows and errors for missing phone data", async () => {
+  it("returns null for missing shared rows and for missing phone data", async () => {
     const adapters = new SharedTableAdapters(new MockReadOnlySqlClient());
     await expect(adapters.findNeedById("missing")).resolves.toBeNull();
-    await expect(adapters.getContactPhone("missing")).rejects.toThrow(
-      "Shared contact phone is unavailable",
-    );
+    await expect(adapters.getContactPhone("missing")).resolves.toBeNull();
   });
 });

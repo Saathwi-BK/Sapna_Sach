@@ -8,6 +8,9 @@ import { DealServiceError } from "../services/dealService";
 import { authenticate, requireRoles } from "../middleware/auth";
 import { z } from "zod";
 
+const noPhoneNote =
+  "This person has not shared a phone number. Please keep talking in the app.";
+
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -139,6 +142,7 @@ export function createDealRouter(dealService: DealService) {
         status: "ACCEPTED",
         dealId: result.deal.id,
         contactPhone: result.contactPhone,
+        ...(result.contactPhone === null ? { contactNote: noPhoneNote } : {}),
       });
     }),
   );
@@ -183,7 +187,10 @@ export function createDealRouter(dealService: DealService) {
         offerId,
         getAuthenticatedUser(request),
       );
-      response.status(200).json(result);
+      response.status(200).json({
+        ...result,
+        ...(result.contactPhone === null ? { contactNote: noPhoneNote } : {}),
+      });
     }),
   );
 

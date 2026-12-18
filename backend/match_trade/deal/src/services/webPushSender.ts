@@ -51,7 +51,11 @@ export class WebPushSender implements PushSender {
   }
 }
 
+// Sending is OFF unless PUSH_ENABLED=true. Part 2 owns the app's push system,
+// so by default this service only stores subscriptions and creates
+// deal_notifications.
 export function createWebPushSenderFromEnv(): WebPushSender | undefined {
+  if (process.env.PUSH_ENABLED?.trim().toLowerCase() !== "true") return undefined;
   const publicKey = process.env.VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
   const subject = process.env.VAPID_SUBJECT;

@@ -1,5 +1,13 @@
 import "dotenv/config";
 
+// A copied .env.example has many blank entries (for example "PORT="). A blank
+// value means "not set", so it is removed and the normal default applies.
+for (const [name, value] of Object.entries(process.env)) {
+  if (value !== undefined && value.trim() === "") {
+    delete process.env[name];
+  }
+}
+
 const portValue = process.env.PORT ?? "3000";
 const port = Number(portValue);
 

@@ -166,7 +166,7 @@ describe("deal completion, reviews, and ratings", () => {
         },
       }, {
         async getVerificationLevel(shopId) {
-          return shopId === "seller-1" ? "VERIFIED" : null;
+          return shopId === "seller-1" ? 4 : null;
         },
       }, {
         async notify(userId, type, relatedId) {
@@ -369,12 +369,12 @@ describe("deal completion, reviews, and ratings", () => {
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({
       shopId: "seller-1",
-      verificationLevel: "VERIFIED",
+      verificationLevel: 4,
       ratingAvg: 4.5,
       responseTimeAvg: 30,
       reviewCount: 2,
     });
-    expect(response.body.trustNote).toContain("verified");
+    expect(response.body.trustNote).toContain("fully verified");
     expect(response.body.trustNote).toContain("4.5");
     expect(response.body.trustNote).toContain("usually replies within 1 hour");
     expect(response.body.trustNote).toContain("2 reviews received");
@@ -400,7 +400,7 @@ describe("review summarisation", () => {
   it("writes a concise plain-language trust note", () => {
     expect(
       writeTrustNote({
-        verificationLevel: "UNVERIFIED",
+        verificationLevel: 0,
         reviewSummary: "No reviews yet.",
         ratingAvg: 0,
         reviewCount: 0,

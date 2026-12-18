@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { loadScriptFont, translate } from '../lib/i18n';
+import { ensureLocaleLoaded, loadScriptFont, translate } from '../lib/i18n';
+import { generateUniqueSlug } from '../lib/slug';
 import {
   DEMO_INITIAL_THREADS,
   DEMO_LISTINGS,
@@ -75,7 +76,19 @@ export function AppProvider({ children }) {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        return { ...DEFAULT_STATE, ...JSON.parse(saved) };
+        const parsed = JSON.parse(saved);
+        const rawSellers = Array.isArray(parsed.sellers) ? parsed.sellers : DEFAULT_STATE.sellers;
+        const usedSlugs = [];
+        const hydratedSellers = rawSellers.map((s) => {
+          const demoMatch = DEMO_SELLERS.find((d) => d.id === s.id);
+          let slug = s.slug || demoMatch?.slug || generateUniqueSlug(s.shopName || s.id, usedSlugs);
+          if (usedSlugs.includes(slug)) {
+            slug = generateUniqueSlug(s.shopName || s.id, usedSlugs);
+          }
+          usedSlugs.push(slug);
+          return { ...s, slug };
+        });
+        return { ...DEFAULT_STATE, ...parsed, sellers: hydratedSellers };
       }
     } catch {
       // ignore storage errors
@@ -88,6 +101,7 @@ export function AppProvider({ children }) {
   );
   const [toast, setToast] = useState(null);
   const [celebrationEvent, setCelebrationEvent] = useState(null);
+  const [, setLocaleTick] = useState(0);
 
   useEffect(() => {
     setState((prev) => ({ ...prev, visitCount: (prev.visitCount || 0) + 1 }));
@@ -104,6 +118,7 @@ export function AppProvider({ children }) {
   useEffect(() => {
     loadScriptFont(state.lang);
     document.documentElement.lang = state.lang;
+    ensureLocaleLoaded(state.lang).then(() => setLocaleTick((n) => n + 1));
   }, [state.lang]);
 
   useEffect(() => {
@@ -204,20 +219,25 @@ export function AppProvider({ children }) {
 
   const createShopAndListing = (draft) => {
     const sellerId = state.user?.shopId || 'seller-me';
+    const shopName = draft.shopName || `${state.user?.name || 'Lakshmi'}'s Kitchen`;
+    const otherSlugs = state.sellers.filter((s) => s.id !== sellerId).map((s) => s.slug);
+    const slug = generateUniqueSlug(shopName, otherSlugs);
+
     const newSeller = {
       id: sellerId,
+      slug,
       name: state.user?.name || 'Lakshmi',
-      shopName: draft.shopName || `${state.user?.name || 'Lakshmi'}'s Kitchen`,
+      shopName,
       city: draft.city || state.user?.city || 'Chennai',
       lat: 13.045,
       lng: 80.238,
-      languages: [state.lang, 'en'],
+      languages: Array.from(new Set([state.lang, 'en'])),
       categories: [draft.category || 'Bakery & Cakes'],
       isNew: true,
       foundingUntilDays: 7,
       brandColors: draft.brandColors || { primary: '#F59E0B', accent: '#3730A3', bg: '#FFF8EC' },
       story: draft.story || draft.description,
-      phone: '+91 98401 55001',
+      phone: '',
       rating: 5.0,
       reviewCount: 0,
       priceRange: `₹${draft.price}`,
@@ -264,14 +284,24 @@ export function AppProvider({ children }) {
       };
     });
 
-    return { sellerId, listingId: newListing.id };
+    return { sellerId, slug, listingId: newListing.id };
   };
 
   const updateSellerProfile = (sellerId, patch) => {
-    setState((prev) => ({
-      ...prev,
-      sellers: prev.sellers.map((s) => (s.id === sellerId ? { ...s, ...patch } : s)),
-    }));
+    setState((prev) => {
+      const otherSlugs = prev.sellers.filter((s) => s.id !== sellerId).map((s) => s.slug);
+      const nextSlug = patch.shopName
+        ? generateUniqueSlug(patch.shopName, otherSlugs)
+        : undefined;
+      return {
+        ...prev,
+        sellers: prev.sellers.map((s) =>
+          s.id === sellerId
+            ? { ...s, ...patch, ...(nextSlug ? { slug: nextSlug } : {}) }
+            : s
+        ),
+      };
+    });
   };
 
   const togglePlanStep = (stepId) => {

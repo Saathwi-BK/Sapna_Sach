@@ -10,12 +10,13 @@ import {
   Search,
   Sparkles,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { fetchTodayTasks } from '../../lib/mockApi';
 import { DemoDataChip, InlineSpeak, PrimaryButton } from '../../components/ui/Buttons';
 import { InstallPrompt } from '../../components/ui/InstallPrompt';
 import { WalkthroughSheet } from '../../components/voice/WalkthroughSheet';
+import { Seo, buildWebAppSchema } from '../../components/seo/Seo';
 
 export function HomePage() {
   const { state, t } = useApp();
@@ -46,6 +47,12 @@ export function HomePage() {
 
   return (
     <div className="page-pad" style={{ paddingTop: 16 }}>
+      <Seo
+        title={t('seo.homeTitle')}
+        description={t('seo.homeDesc')}
+        canonicalPath="/home"
+        jsonLd={[buildWebAppSchema(t('seo.homeDesc'))]}
+      />
       <WalkthroughSheet screenKey="home" />
 
       {/* 1. Greeting with speaker button */}
@@ -173,7 +180,7 @@ export function HomePage() {
             <div
               key={seller.id}
               className="ss-card ss-card-interactive"
-              onClick={() => navigate(`/shop/${seller.id}`)}
+              onClick={() => navigate(`/shop/${seller.slug || seller.id}`)}
               style={{
                 minWidth: 250,
                 borderColor: 'var(--saffron-500)',
@@ -219,6 +226,12 @@ export function HomePage() {
           {t('home.festivalCta')}
         </button>
       </section>
+
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 14, flexWrap: 'wrap', fontSize: '0.86rem' }}>
+        <Link to="/shops" style={{ fontWeight: 700 }}>{t('footer.shops')}</Link>
+        <Link to="/how-it-works" style={{ fontWeight: 700 }}>{t('footer.howItWorks')}</Link>
+        <Link to="/start/sites" style={{ fontWeight: 700 }}>{t('footer.sites')}</Link>
+      </div>
     </div>
   );
 }

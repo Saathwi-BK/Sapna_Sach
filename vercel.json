@@ -1,0 +1,79 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/shop/seller-lakshmi",
+      "destination": "/shop/lakshmi-home-bakes",
+      "permanent": true
+    },
+    {
+      "source": "/shop/seller-priya",
+      "destination": "/shop/amma-kai-pakkuvam-pickles",
+      "permanent": true
+    },
+    {
+      "source": "/shop/seller-meena",
+      "destination": "/shop/kanchi-loom-crafts",
+      "permanent": true
+    },
+    {
+      "source": "/shop/seller-arjun",
+      "destination": "/shop/royal-eggless-kitchen",
+      "permanent": true
+    },
+    {
+      "source": "/shop/seller-ananya",
+      "destination": "/shop/shubho-events-and-decor",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/((?!assets/|api/|sitemap\\.xml$|robots\\.txt$|llms\\.txt$|site\\.webmanifest$|favicon\\.ico$|favicon\\.svg$|apple-touch-icon\\.png$|icon-192\\.png$|icon-512\\.png$|icon-maskable\\.png$|og-default\\.png$|sw\\.js$).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(index\\.html|sitemap\\.xml|robots\\.txt|llms\\.txt)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "microphone=(self), geolocation=(self), camera=(self)"
+        }
+      ]
+    }
+  ]
+}

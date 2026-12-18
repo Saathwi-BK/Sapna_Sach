@@ -160,3 +160,5 @@ vite.config.ts.timestamp-*
 .venv/
 .DS_Store
 *.local
+bundle-stats.json
+stats.html

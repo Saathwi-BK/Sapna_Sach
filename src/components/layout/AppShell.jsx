@@ -1,9 +1,10 @@
 import React from 'react';
 import { Home, MessageCircleHeart, Rocket, Sparkles, Store, User, WifiOff } from 'lucide-react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { ArtisansHeroIllustration, SunSeedLogo } from '../ui/BrandMark';
 import { CelebrationLayer } from '../ui/CelebrationLayer';
+import { SiteFooter } from './SiteFooter';
 
 export function AppShell({ children, showTabs = true }) {
   const { t, isOffline, toast } = useApp();
@@ -20,22 +21,26 @@ export function AppShell({ children, showTabs = true }) {
   return (
     <div className="app-desktop-shell">
       {/* Optional Desktop Side Panel (PRD Section 1.4) */}
-      <aside className="app-desktop-aside" aria-hidden="true">
+      <aside className="app-desktop-aside">
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <SunSeedLogo size={52} />
           <div>
-            <h2 style={{ fontSize: '1.8rem', lineHeight: 1.1 }}>{t('app.name')}</h2>
+            <p className="font-heading" style={{ fontSize: '1.8rem', lineHeight: 1.1, fontWeight: 800, color: 'var(--indigo-900)' }}>{t('app.name')}</p>
             <p style={{ color: 'var(--indigo-700)', fontWeight: 600 }}>{t('app.tagline')}</p>
           </div>
         </div>
         <ArtisansHeroIllustration />
-        <div className="ss-card" style={{ background: 'rgba(255,255,255,0.82)' }}>
-          <p style={{ fontWeight: 700, color: 'var(--indigo-900)', marginBottom: 4 }}>
+        <div className="ss-card" style={{ background: 'rgba(255,255,255,0.82)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <p style={{ fontWeight: 700, color: 'var(--indigo-900)' }}>
             {t('app.pitch')}
           </p>
-          <p style={{ fontSize: '0.92rem', color: 'var(--ink-700)' }}>
-            Mobile-first preview (360–480 px). Switch between English, हिन्दी, தமிழ், and বাংলা anytime from Welcome or Settings.
-          </p>
+          <nav aria-label="Header navigation" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: '0.88rem' }}>
+            <Link to="/home" style={{ fontWeight: 700 }}>{t('breadcrumbs.home')}</Link>
+            <Link to="/how-it-works" style={{ fontWeight: 700 }}>{t('footer.howItWorks')}</Link>
+            <Link to="/shops" style={{ fontWeight: 700 }}>{t('footer.shops')}</Link>
+            <Link to="/start/sites" style={{ fontWeight: 700 }}>{t('footer.sites')}</Link>
+            <Link to="/about" style={{ fontWeight: 700 }}>{t('footer.about')}</Link>
+          </nav>
         </div>
       </aside>
 
@@ -86,7 +91,10 @@ export function AppShell({ children, showTabs = true }) {
 
         <CelebrationLayer />
 
-        <div className={`app-scroll-area ${showTabs ? '' : 'no-tabs'}`}>{children}</div>
+        <div className={`app-scroll-area ${showTabs ? '' : 'no-tabs'}`}>
+          {children}
+          <SiteFooter />
+        </div>
 
         {showHelperFab && (
           <button

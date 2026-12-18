@@ -9,11 +9,13 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useApp } from '../../context/AppContext';
 import { DEMO_START_PLAN, TRUSTED_SITES } from '../../data/demoData';
+import { Breadcrumbs, buildBreadcrumbJsonLd } from '../../components/seo/Breadcrumbs';
+import { Seo } from '../../components/seo/Seo';
 import {
   AIBox,
   AIChip,
@@ -66,10 +68,22 @@ export function StartHubPage() {
     },
   ];
 
+  const startCrumbs = [
+    { label: t('breadcrumbs.home'), to: '/home' },
+    { label: t('breadcrumbs.start'), to: '/start' },
+  ];
+
   return (
     <div>
+      <Seo
+        title={t('seo.startTitle')}
+        description={t('seo.startDesc')}
+        canonicalPath="/start"
+        jsonLd={[buildBreadcrumbJsonLd(startCrumbs)]}
+      />
       <WalkthroughSheet screenKey="start" />
       <PageHeader title={t('start.title')} subtitle={t('start.subtitle')} />
+      <Breadcrumbs items={startCrumbs} />
       <div className="page-pad">
         {cards.map((c) => {
           const Icon = c.icon;
@@ -112,6 +126,11 @@ export function StartHubPage() {
             </button>
           );
         })}
+
+        <div className="ss-card" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: '0.88rem' }}>
+          <Link to="/how-it-works" style={{ fontWeight: 700 }}>{t('footer.howItWorks')}</Link>
+          <Link to="/shops" style={{ fontWeight: 700 }}>{t('footer.shops')}</Link>
+        </div>
       </div>
     </div>
   );
@@ -211,6 +230,7 @@ export function QuizPage() {
 
   return (
     <div>
+      <Seo title={`${t('quiz.title')} | Sapne Sach`} canonicalPath="/start/quiz" noindex />
       <PageHeader
         title={t('quiz.title')}
         subtitle={!done ? `${idx + 1} / ${QUIZ_QUESTIONS.length}` : undefined}
@@ -392,6 +412,7 @@ export function AreaScanPage() {
 
   return (
     <div>
+      <Seo title={`${t('area.title')} | Sapne Sach`} canonicalPath="/start/area-scan" noindex />
       <PageHeader title={t('area.title')} backTo="/start" />
       <div className="page-pad">
         {step === 'ask' ? (
@@ -523,12 +544,13 @@ export function StartPlanPage() {
 
   return (
     <div style={{ position: 'relative' }}>
+      <Seo title={`${t('plan.title')} | Sapne Sach`} canonicalPath="/start/plan" noindex />
       <ConfettiBurst show={celebrate} />
       <PageHeader title={t('plan.title')} backTo="/start" />
 
       <div className="page-pad">
         {/* Top Progress Ring & Cost */}
-        <div className="ss-card" style={{ display: 'flex', alignItems: 'center', gap: 14, background: 'var(--indigo-50)', borderColor: '#C7D2FE' }}>
+        <div className="ss-card" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', background: 'var(--indigo-50)', borderColor: '#C7D2FE' }}>
           <div
             style={{
               width: 64,
@@ -557,7 +579,7 @@ export function StartPlanPage() {
               {pct}%
             </div>
           </div>
-          <div style={{ flex: 1 }}>
+          <div style={{ flex: '1 1 150px', minWidth: 0 }}>
             <h2 style={{ fontSize: '1.1rem' }}>{t('plan.progress', { done: doneCount, total: totalPlanSteps })}</h2>
             <p style={{ fontSize: '0.86rem', color: 'var(--ink-700)', marginTop: 2 }}>{t('plan.estCost')}</p>
           </div>
@@ -722,10 +744,22 @@ export function StartPlanPage() {
 export function TrustedSitesPage() {
   const { t } = useApp();
   const groups = Array.from(new Set(TRUSTED_SITES.map((s) => s.group)));
+  const crumbs = [
+    { label: t('breadcrumbs.home'), to: '/home' },
+    { label: t('breadcrumbs.start'), to: '/start' },
+    { label: t('breadcrumbs.sites'), to: '/start/sites' },
+  ];
 
   return (
     <div>
+      <Seo
+        title={t('seo.sitesTitle')}
+        description={t('seo.sitesDesc')}
+        canonicalPath="/start/sites"
+        jsonLd={[buildBreadcrumbJsonLd(crumbs)]}
+      />
       <PageHeader title={t('sites.title')} subtitle={t('sites.subtitle')} backTo="/start" />
+      <Breadcrumbs items={crumbs} />
       <div className="page-pad">
         {groups.map((grp) => (
           <section key={grp} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -735,6 +769,12 @@ export function TrustedSitesPage() {
             ))}
           </section>
         ))}
+
+        <div className="ss-card" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: '0.88rem' }}>
+          <Link to="/start" style={{ fontWeight: 700 }}>{t('start.title')}</Link>
+          <Link to="/about" style={{ fontWeight: 700 }}>{t('footer.about')}</Link>
+          <Link to="/shops" style={{ fontWeight: 700 }}>{t('footer.shops')}</Link>
+        </div>
       </div>
     </div>
   );

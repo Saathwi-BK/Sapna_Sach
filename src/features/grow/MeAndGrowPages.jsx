@@ -23,10 +23,13 @@ import {
   Store,
   Users,
 } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { TRUSTED_SITES } from '../../data/demoData';
 import { LANGUAGES } from '../../lib/i18n';
+import { generateUniqueSlug } from '../../lib/slug';
+import { Breadcrumbs, buildBreadcrumbJsonLd } from '../../components/seo/Breadcrumbs';
+import { Seo, buildShopSchema } from '../../components/seo/Seo';
 import { generateHelperReply } from '../../lib/aiEngine';
 import {
   AIBox,
@@ -58,7 +61,7 @@ export function MeHubPage() {
   const role = state.user?.roleMode || 'dreamer';
 
   const links = [
-    { icon: Store, label: t('me.myShop'), sub: myShop?.shopName, to: `/shop/${myShop?.id || 'seller-lakshmi'}` },
+    { icon: Store, label: t('me.myShop'), sub: myShop?.shopName, to: `/shop/${myShop?.slug || myShop?.id || 'lakshmi-home-bakes'}` },
     { icon: QrCode, label: t('shareCard.title'), sub: t('shareCard.subtitle'), to: '/me/share' },
     { icon: FileText, label: t('catalogue.title'), sub: 'A4 PDF price list + QR', to: '/me/catalogue' },
     { icon: Package, label: t('orders.title'), sub: `${(state.orders || []).length} order(s) tracked`, to: '/orders' },
@@ -74,6 +77,7 @@ export function MeHubPage() {
 
   return (
     <div>
+      <Seo title={`${t('me.title')} | Sapne Sach`} canonicalPath="/me" noindex />
       <WalkthroughSheet screenKey="me" />
       <PageHeader title={t('me.title')} />
       <div className="page-pad">
@@ -140,7 +144,7 @@ export function MeHubPage() {
 }
 
 export function MyShopEditorPage() {
-  const { myShop, updateSellerProfile, showToast, t } = useApp();
+  const { state, myShop, updateSellerProfile, showToast, t } = useApp();
   const navigate = useNavigate();
 
   const [shopName, setShopName] = useState(myShop?.shopName || 'Lakshmi Home Bakes');
@@ -149,13 +153,16 @@ export function MyShopEditorPage() {
   const [palette, setPalette] = useState(myShop?.brandColors || BRAND_PALETTES[0]);
 
   const handleSave = () => {
-    updateSellerProfile(myShop.id, { shopName, story, city, brandColors: palette });
+    const otherSlugs = state.sellers.filter((s) => s.id !== myShop.id).map((s) => s.slug);
+    const nextSlug = generateUniqueSlug(shopName, otherSlugs);
+    updateSellerProfile(myShop.id, { shopName, story, city, brandColors: palette, slug: nextSlug });
     showToast('Brand kit saved!');
-    navigate(`/shop/${myShop.id}`);
+    navigate(`/shop/${nextSlug}`);
   };
 
   return (
     <div>
+      <Seo title={`${t('me.brandKit')} | Sapne Sach`} canonicalPath="/me/shop" noindex />
       <PageHeader title={t('me.brandKit')} backTo="/me" />
       <div className="page-pad">
         {/* Live Logo Preview */}
@@ -240,19 +247,33 @@ export function MyShopEditorPage() {
 }
 
 export function PublicShopPage() {
-  const { sellerId } = useParams();
+  const { slug } = useParams();
   const { state, addReview, showToast, t } = useApp();
   const navigate = useNavigate();
 
-  const seller = state.sellers.find((s) => s.id === sellerId) || state.sellers[0];
-  const shopListings = state.listings.filter((l) => l.sellerId === seller?.id);
-  const shopReviews = state.reviews.filter((r) => r.sellerId === seller?.id);
-
+  const seller = state.sellers.find((s) => s.slug === slug || s.id === slug);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [stars, setStars] = useState(5);
   const [reviewText, setReviewText] = useState('');
 
-  if (!seller) return null;
+  if (seller && seller.slug && slug !== seller.slug) {
+    return <Navigate to={`/shop/${seller.slug}`} replace />;
+  }
+
+  if (!seller) {
+    return <Navigate to="/404" state={{ missingShop: true }} replace />;
+  }
+
+  const shopListings = state.listings.filter((l) => l.sellerId === seller.id);
+  const shopReviews = state.reviews.filter((r) => r.sellerId === seller.id);
+  const realReviews = shopReviews.filter((r) => r.verified && !r.isDemo && !seller.isDemo);
+  const shopSlug = seller.slug || seller.id;
+  const shopCrumbs = [
+    { label: t('breadcrumbs.home'), to: '/home' },
+    { label: t('breadcrumbs.shops'), to: '/shops' },
+    { label: seller.shopName, to: `/shop/${shopSlug}` },
+  ];
+  const shopSchema = buildShopSchema(seller, shopListings, realReviews);
 
   const shareShop = async () => {
     const url = window.location.href;
@@ -272,6 +293,14 @@ export function PublicShopPage() {
 
   return (
     <div style={{ paddingBottom: 80 }}>
+      <Seo
+        title={`${seller.shopName} — ${seller.city} | Sapne Sach`}
+        description={seller.story || t('seo.shopsDesc')}
+        canonicalPath={`/shop/${shopSlug}`}
+        type="business.business"
+        noindex={Boolean(seller.isDemo)}
+        jsonLd={[buildBreadcrumbJsonLd(shopCrumbs), ...(shopSchema ? [shopSchema] : [])]}
+      />
       <PageHeader
         title={seller.shopName}
         backTo={-1}
@@ -281,6 +310,7 @@ export function PublicShopPage() {
           </button>
         }
       />
+      <Breadcrumbs items={shopCrumbs} />
 
       <div className="page-pad">
         {/* Hero Cover */}
@@ -294,7 +324,7 @@ export function PublicShopPage() {
             gap: 10,
           }}
         >
-          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
             <div
               style={{
                 width: 60,
@@ -313,7 +343,7 @@ export function PublicShopPage() {
             >
               {seller.shopName.charAt(0)}
             </div>
-            <div style={{ flex: 1 }}>
+            <div style={{ flex: '1 1 160px', minWidth: 0 }}>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                 {seller.isNew && (
                   <span className="ss-chip ss-chip-founding" style={{ minHeight: 26, fontSize: '0.72rem' }}>
@@ -380,6 +410,11 @@ export function PublicShopPage() {
             </div>
           </div>
         ))}
+
+        <div className="ss-card" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: '0.88rem' }}>
+          <Link to="/shops" style={{ fontWeight: 700 }}>{t('footer.shops')}</Link>
+          <Link to="/how-it-works" style={{ fontWeight: 700 }}>{t('footer.howItWorks')}</Link>
+        </div>
 
         {/* Sticky Call & WhatsApp Bar (PRD Section 7.4) */}
         <div
@@ -462,6 +497,7 @@ export function HealthScorePage() {
 
   return (
     <div>
+      <Seo title={`${t('health.title')} | Sapne Sach`} canonicalPath="/me/health" noindex />
       <PageHeader title={t('health.title')} backTo="/me" />
       <div className="page-pad">
         {/* Circular Health Score (PRD Section 7.24) */}
@@ -592,6 +628,7 @@ export function HelperPage() {
 
   return (
     <div>
+      <Seo title={`${t('helper.title')} | Sapne Sach`} canonicalPath="/helper" noindex />
       <PageHeader title={t('helper.title')} backTo={-1} />
       <div className="page-pad">
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -652,6 +689,7 @@ export function SettingsPage() {
 
   return (
     <div>
+      <Seo title={`${t('settings.title')} | Sapne Sach`} canonicalPath="/settings" noindex />
       <PageHeader title={t('settings.title')} backTo="/me" />
       <div className="page-pad">
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

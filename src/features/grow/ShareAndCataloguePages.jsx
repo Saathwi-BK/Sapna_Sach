@@ -14,6 +14,7 @@ import { useNavigate } from 'react-router-dom';
 import { QRCodeCanvas, QRCodeSVG } from 'qrcode.react';
 import { useApp } from '../../context/AppContext';
 import { LANGUAGES, loadScriptFont, translate } from '../../lib/i18n';
+import { SITE_URL } from '../../config/site';
 import {
   DemoDataChip,
   EmptyState,
@@ -22,6 +23,7 @@ import {
   SecondaryButton,
 } from '../../components/ui/Buttons';
 import { useCelebrate } from '../../components/ui/CelebrationLayer';
+import { Seo } from '../../components/seo/Seo';
 
 /**
  * F4: Share-ready shop card (1080x1350 portrait PNG) + QR code
@@ -35,7 +37,8 @@ export function ShareShopPage() {
   const canvasRef = useRef(null);
   const qrCanvasWrapRef = useRef(null);
 
-  const shopUrl = `${window.location.origin}/shop/${myShop?.id || 'seller-lakshmi'}`;
+  const shopSlug = myShop?.slug || myShop?.id || 'lakshmi-home-bakes';
+  const shopUrl = `${SITE_URL}/shop/${shopSlug}`;
   const shopListings = state.listings.filter((l) => l.sellerId === myShop?.id);
   const topListing = shopListings[0] || state.listings[0];
 
@@ -173,6 +176,7 @@ export function ShareShopPage() {
 
   return (
     <div>
+      <Seo title={`${t('shareCard.title')} | Sapne Sach`} canonicalPath="/me/share" noindex />
       <PageHeader title={t('shareCard.title')} subtitle={t('shareCard.subtitle')} backTo={-1} />
       <div className="page-pad">
         {/* Hidden QR canvas for embedding into 1080x1350 Shop Card PNG */}
@@ -201,6 +205,8 @@ export function ShareShopPage() {
           <div className="ss-card" style={{ padding: 10 }}>
             <canvas
               ref={canvasRef}
+              role="img"
+              aria-label={t('imgAlt.shopCardPreview', { shopName: myShop?.shopName || '' })}
               style={{ width: '100%', borderRadius: 16, border: '1px solid var(--line)' }}
             />
           </div>
@@ -283,7 +289,7 @@ export function CataloguePdfPage() {
       doc.setFontSize(22);
       doc.text(myShop?.shopName || 'Sapne Sach Catalogue', 40, 48);
       doc.setFontSize(12);
-      doc.text(`${myShop?.city || 'India'} · Order online: ${window.location.origin}/shop/${myShop?.id}`, 40, 72);
+      doc.text(`${myShop?.city || 'India'} · Order online: ${SITE_URL}/shop/${myShop?.slug || myShop?.id}`, 40, 72);
 
       let y = 130;
       chosen.forEach((item, idx) => {
@@ -316,6 +322,7 @@ export function CataloguePdfPage() {
 
   return (
     <div>
+      <Seo title={`${t('catalogue.title')} | Sapne Sach`} canonicalPath="/me/catalogue" noindex />
       <PageHeader title={t('catalogue.title')} backTo="/me" />
       <div className="page-pad">
         <div className="ss-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -390,6 +397,7 @@ export function SavedSellersPage() {
 
   return (
     <div>
+      <Seo title={`${t('saved.title')} | Sapne Sach`} canonicalPath="/me/saved" noindex />
       <PageHeader title={t('saved.title')} backTo="/me" rightSlot={<DemoDataChip />} />
       <div className="page-pad">
         {savedList.length === 0 ? (
@@ -418,7 +426,7 @@ export function SavedSellersPage() {
                 </button>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                <SecondaryButton compact icon={Store} onClick={() => navigate(`/shop/${seller.id}`)}>
+                <SecondaryButton compact icon={Store} onClick={() => navigate(`/shop/${seller.slug || seller.id}`)}>
                   {t('shopCreate.viewShop')}
                 </SecondaryButton>
                 <PrimaryButton

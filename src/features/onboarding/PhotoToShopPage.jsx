@@ -16,6 +16,7 @@ import { AIProgress } from '../../components/ui/AIProgress';
 import { PhotoImprover } from '../../components/ui/PhotoImprover';
 import { useCelebrate } from '../../components/ui/CelebrationLayer';
 import { MicButton } from '../../components/voice/VoiceControls';
+import { Seo } from '../../components/seo/Seo';
 
 const SAMPLE_CAKE_PHOTO = `data:image/svg+xml;utf8,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#FEF3C7"/><circle cx="200" cy="145" r="88" fill="#FFFFFF"/><text x="200" y="172" font-size="86" text-anchor="middle">🎂</text><rect x="75" y="242" width="250" height="34" rx="17" fill="#3730A3"/><text x="200" y="264" font-size="16" font-family="sans-serif" fill="#FFF8EC" font-weight="bold" text-anchor="middle">Homemade Eggless Cake</text></svg>'
@@ -94,6 +95,7 @@ export function PhotoToShopPage() {
 
   return (
     <div style={{ position: 'relative', minHeight: '100%' }}>
+      <Seo title={`${t('shopCreate.title')} | Sapne Sach`} canonicalPath="/onboarding/shop" noindex />
 
       <PageHeader
         title={t('shopCreate.title')}
@@ -300,7 +302,7 @@ export function PhotoToShopPage() {
             </SecondaryButton>
             <SecondaryButton
               icon={Store}
-              onClick={() => navigate(`/shop/${createdIds?.sellerId || 'seller-me'}`)}
+              onClick={() => navigate(`/shop/${createdIds?.slug || createdIds?.sellerId || 'seller-me'}`)}
             >
               {t('shopCreate.viewShop')}
             </SecondaryButton>

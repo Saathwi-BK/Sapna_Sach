@@ -3,14 +3,21 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { AppProvider, useApp } from '../context/AppContext';
 import { AppShell } from '../components/layout/AppShell';
 import { SkeletonCard } from '../components/ui/Buttons';
+import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 
-// Eager shell routes
+// Eager landing route
 import { WelcomePage } from '../features/onboarding/WelcomePage';
-import { ProfilePage } from '../features/onboarding/ProfilePage';
-import { PhotoToShopPage } from '../features/onboarding/PhotoToShopPage';
-import { HomePage } from '../features/home/HomePage';
 
-// Lazy-loaded feature bundles (PRD Section 9.3 code splitting)
+// Lazy-loaded feature bundles (PRD Section 9.3 & Audit Section 8.2 code splitting)
+const ProfilePage = lazy(() =>
+  import('../features/onboarding/ProfilePage').then((m) => ({ default: m.ProfilePage }))
+);
+const PhotoToShopPage = lazy(() =>
+  import('../features/onboarding/PhotoToShopPage').then((m) => ({ default: m.PhotoToShopPage }))
+);
+const HomePage = lazy(() =>
+  import('../features/home/HomePage').then((m) => ({ default: m.HomePage }))
+);
 const StartHubPage = lazy(() =>
   import('../features/start/StartPages').then((m) => ({ default: m.StartHubPage }))
 );
@@ -103,6 +110,24 @@ const OrderDetailPage = lazy(() =>
 const VoiceReviewPage = lazy(() =>
   import('../features/market/OrdersAndReviewPages').then((m) => ({ default: m.VoiceReviewPage }))
 );
+const AboutPage = lazy(() =>
+  import('../features/public/PublicPages').then((m) => ({ default: m.AboutPage }))
+);
+const HowItWorksPage = lazy(() =>
+  import('../features/public/PublicPages').then((m) => ({ default: m.HowItWorksPage }))
+);
+const ShopsDirectoryPage = lazy(() =>
+  import('../features/public/PublicPages').then((m) => ({ default: m.ShopsDirectoryPage }))
+);
+const PrivacyPage = lazy(() =>
+  import('../features/public/PublicPages').then((m) => ({ default: m.PrivacyPage }))
+);
+const TermsPage = lazy(() =>
+  import('../features/public/PublicPages').then((m) => ({ default: m.TermsPage }))
+);
+const NotFoundPage = lazy(() =>
+  import('../features/public/PublicPages').then((m) => ({ default: m.NotFoundPage }))
+);
 
 const NO_TAB_PREFIXES = ['/welcome', '/onboarding', '/chat', '/helper'];
 
@@ -124,9 +149,14 @@ function AppRoutes() {
         <Routes>
           <Route
             path="/"
-            element={<Navigate to={state.user ? '/home' : '/welcome'} replace />}
+            element={state.user ? <HomePage /> : <WelcomePage />}
           />
           <Route path="/welcome" element={<WelcomePage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/how-it-works" element={<HowItWorksPage />} />
+          <Route path="/shops" element={<ShopsDirectoryPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
           <Route path="/onboarding/profile" element={<ProfilePage />} />
           <Route path="/onboarding/shop" element={<PhotoToShopPage />} />
 
@@ -153,7 +183,7 @@ function AppRoutes() {
 
           <Route path="/me" element={<MeHubPage />} />
           <Route path="/me/shop" element={<MyShopEditorPage />} />
-          <Route path="/shop/:sellerId" element={<PublicShopPage />} />
+          <Route path="/shop/:slug" element={<PublicShopPage />} />
           <Route path="/me/ads" element={<AdMakerPage />} />
           <Route path="/me/ads/festival" element={<FestivalPlannerPage />} />
           <Route path="/me/social-setup" element={<SocialSetupPage />} />
@@ -167,7 +197,8 @@ function AppRoutes() {
           <Route path="/helper" element={<HelperPage />} />
           <Route path="/settings" element={<SettingsPage />} />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="/404" element={<NotFoundPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
     </AppShell>
@@ -176,10 +207,12 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <AppProvider>
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
-    </AppProvider>
+    <ErrorBoundary>
+      <AppProvider>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </AppProvider>
+    </ErrorBoundary>
   );
 }

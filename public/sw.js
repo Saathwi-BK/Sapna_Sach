@@ -1,5 +1,13 @@
-const CACHE_NAME = 'sapne-sach-shell-v1';
-const SHELL_URLS = ['/', '/index.html', '/manifest.json', '/icon.svg'];
+const CACHE_NAME = 'sapne-sach-shell-v2';
+const SHELL_URLS = [
+  '/',
+  '/index.html',
+  '/site.webmanifest',
+  '/favicon.svg',
+  '/favicon.ico',
+  '/icon-192.png',
+  '/icon-512.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

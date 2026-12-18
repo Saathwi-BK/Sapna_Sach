@@ -12,6 +12,7 @@ import {
 } from '../../components/ui/Buttons';
 import { useCelebrate } from '../../components/ui/CelebrationLayer';
 import { MicButton } from '../../components/voice/VoiceControls';
+import { Seo } from '../../components/seo/Seo';
 
 const ORDER_FLOW = ['Placed', 'Accepted', 'Preparing', 'Ready', 'Delivered'];
 
@@ -59,6 +60,7 @@ export function OrdersListPage() {
 
   return (
     <div>
+      <Seo title={`${t('orders.title')} | Sapne Sach`} canonicalPath="/orders" noindex />
       <PageHeader title={t('orders.title')} backTo="/me" rightSlot={<DemoDataChip />} />
       <div className="page-pad">
         {orders.length === 0 ? (
@@ -123,6 +125,7 @@ export function OrderDetailPage() {
 
   return (
     <div>
+      <Seo title={`${order.item} | Sapne Sach`} canonicalPath={`/orders/${order.id}`} noindex />
       <PageHeader title={order.item} backTo="/orders" />
       <div className="page-pad">
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -206,11 +209,13 @@ export function VoiceReviewPage() {
     } else {
       showToast('Thank you for your review!');
     }
-    navigate(`/shop/${order?.sellerId || 'seller-lakshmi'}`);
+    const targetSeller = state.sellers.find((s) => s.id === order?.sellerId);
+    navigate(`/shop/${targetSeller?.slug || order?.sellerId || 'lakshmi-home-bakes'}`);
   };
 
   return (
     <div>
+      <Seo title={`${t('voiceReview.title')} | Sapne Sach`} canonicalPath={`/review/${order?.id || 'order'}`} noindex />
       <PageHeader title={t('voiceReview.title')} backTo={-1} />
       <div className="page-pad">
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center' }}>

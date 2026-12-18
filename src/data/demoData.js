@@ -119,6 +119,7 @@ function makeFoodSvg(emoji, bg1, bg2, label) {
 export const DEMO_SELLERS = [
   {
     id: 'seller-lakshmi',
+    slug: 'lakshmi-home-bakes',
     name: 'Lakshmi Devi',
     shopName: 'Lakshmi Home Bakes',
     city: 'Chennai',
@@ -140,6 +141,7 @@ export const DEMO_SELLERS = [
   },
   {
     id: 'seller-priya',
+    slug: 'amma-kai-pakkuvam-pickles',
     name: 'Priya Sundaram',
     shopName: 'Amma Kai Pakkuvam Pickles',
     city: 'Chennai',
@@ -161,6 +163,7 @@ export const DEMO_SELLERS = [
   },
   {
     id: 'seller-meena',
+    slug: 'kanchi-loom-crafts',
     name: 'Meena Weaver',
     shopName: 'Kanchi Loom Crafts',
     city: 'Kanchipuram',
@@ -182,6 +185,7 @@ export const DEMO_SELLERS = [
   },
   {
     id: 'seller-arjun',
+    slug: 'royal-eggless-kitchen',
     name: 'Arjun Sharma',
     shopName: 'Royal Eggless Kitchen',
     city: 'Chennai',
@@ -203,6 +207,7 @@ export const DEMO_SELLERS = [
   },
   {
     id: 'seller-ananya',
+    slug: 'shubho-events-and-decor',
     name: 'Ananya Das',
     shopName: 'Shubho Events & Decor',
     city: 'Kolkata',

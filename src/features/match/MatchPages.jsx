@@ -8,10 +8,12 @@ import {
   Sparkles,
   Truck,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { DEMO_SUPPLIERS } from '../../data/demoData';
 import { extractBuyerNeed } from '../../lib/aiEngine';
+import { Breadcrumbs, buildBreadcrumbJsonLd } from '../../components/seo/Breadcrumbs';
+import { Seo } from '../../components/seo/Seo';
 import {
   AIBox,
   DemoDataChip,
@@ -53,10 +55,22 @@ export function TalkToFindPage() {
     }
   };
 
+  const crumbs = [
+    { label: t('breadcrumbs.home'), to: '/home' },
+    { label: t('breadcrumbs.match'), to: '/match' },
+  ];
+
   return (
     <div>
+      <Seo
+        title={t('seo.matchTitle')}
+        description={t('seo.matchDesc')}
+        canonicalPath="/match"
+        jsonLd={[buildBreadcrumbJsonLd(crumbs)]}
+      />
       <WalkthroughSheet screenKey="match" />
       <PageHeader title={t('match.title')} />
+      <Breadcrumbs items={crumbs} />
       <div className="page-pad">
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
@@ -142,6 +156,11 @@ export function TalkToFindPage() {
             {t('match.supplierBtn')}
           </SecondaryButton>
         </div>
+
+        <div className="ss-card" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: '0.88rem' }}>
+          <Link to="/shops" style={{ fontWeight: 700 }}>{t('footer.shops')}</Link>
+          <Link to="/market" style={{ fontWeight: 700 }}>{t('market.title')}</Link>
+        </div>
       </div>
     </div>
   );
@@ -164,6 +183,7 @@ export function MatchResultsPage() {
 
   return (
     <div>
+      <Seo title={`${t('match.resultsTitle')} | Sapne Sach`} canonicalPath="/match/results" noindex />
       <PageHeader title={t('match.resultsTitle')} backTo="/match" />
       <div className="page-pad">
         {results.map((seller, idx) => (
@@ -171,7 +191,7 @@ export function MatchResultsPage() {
             key={seller.id}
             seller={seller}
             isNewAndNearby={idx === 0 && seller.isNew}
-            onViewShop={() => navigate(`/shop/${seller.id}`)}
+            onViewShop={() => navigate(`/shop/${seller.slug || seller.id}`)}
             onChat={() => handleChat(seller)}
             onOffer={() => setOfferSeller(seller)}
           />
@@ -226,6 +246,7 @@ export function EventBundlePage() {
 
   return (
     <div>
+      <Seo title={`${t('bundle.title')} | Sapne Sach`} canonicalPath="/match/event-bundle" noindex />
       <PageHeader title={t('bundle.title')} subtitle={t('bundle.subtitle')} backTo="/match" />
       <div className="page-pad">
         <div className="ss-card">
@@ -282,6 +303,7 @@ export function SupplierMatchPage() {
 
   return (
     <div>
+      <Seo title={`${t('supplier.title')} | Sapne Sach`} canonicalPath="/match/supplier" noindex />
       <PageHeader
         title={t('supplier.title')}
         backTo="/match"

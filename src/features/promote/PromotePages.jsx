@@ -5,6 +5,7 @@ import { useApp } from '../../context/AppContext';
 import { FESTIVALS, SOCIAL_GUIDES } from '../../data/demoData';
 import { generateAdAssets } from '../../lib/aiEngine';
 import { LANGUAGES, loadScriptFont } from '../../lib/i18n';
+import { SITE_HOST } from '../../config/site';
 import {
   AIChip,
   BottomSheet,
@@ -14,6 +15,7 @@ import {
   SecondaryButton,
 } from '../../components/ui/Buttons';
 import { useCelebrate } from '../../components/ui/CelebrationLayer';
+import { Seo } from '../../components/seo/Seo';
 
 const POSTER_TEMPLATES = [
   { id: 'festival', name: 'Festival', badge: '🪔 Festive Special', bg: '#FEF3C7', band: '#D97706', text: '#FFFFFF', accent: '#1E1B4B' },
@@ -133,7 +135,7 @@ export function AdMakerPage() {
         ctx.fillText('Order via WhatsApp', ctaX, footerY + 34);
         ctx.fillStyle = '#6B7280';
         ctx.font = '600 20px "Noto Sans", sans-serif';
-        ctx.fillText('Made with Sapne Sach', ctaX, footerY + 68);
+        ctx.fillText(SITE_HOST, ctaX, footerY + 68);
       };
       img.src = listing.photoUrl;
     };
@@ -184,6 +186,7 @@ export function AdMakerPage() {
 
   return (
     <div>
+      <Seo title={`${t('promote.title')} | Sapne Sach`} canonicalPath="/me/ads" noindex />
       <PageHeader title={t('promote.title')} backTo="/me" rightSlot={<AIChip />} />
       <div className="page-pad">
         {/* Product & Language Pickers */}
@@ -315,6 +318,8 @@ export function AdMakerPage() {
 
             <canvas
               ref={canvasRef}
+              role="img"
+              aria-label={t('imgAlt.posterPreview', { title: listing?.title || '' })}
               style={{
                 width: '100%',
                 borderRadius: 16,
@@ -374,6 +379,7 @@ export function FestivalPlannerPage() {
 
   return (
     <div>
+      <Seo title={`${t('promote.festivalTitle')} | Sapne Sach`} canonicalPath="/me/ads/festival" noindex />
       <PageHeader title={t('promote.festivalTitle')} backTo="/home" />
       <div className="page-pad">
         {FESTIVALS.map((f) => (
@@ -426,6 +432,7 @@ export function SocialSetupPage() {
 
   return (
     <div>
+      <Seo title={`${t('promote.socialTitle')} | Sapne Sach`} canonicalPath="/me/social-setup" noindex />
       <PageHeader title={t('promote.socialTitle')} backTo="/me" />
       <div className="page-pad">
         <div className="ss-card" style={{ background: 'var(--indigo-50)', borderColor: '#C7D2FE' }}>

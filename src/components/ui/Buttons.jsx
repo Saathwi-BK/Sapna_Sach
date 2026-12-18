@@ -154,12 +154,16 @@ export function InlineSpeak({ text, langOverride }) {
         minHeight: 40,
         minWidth: 40,
         padding: '4px 10px',
+        flexShrink: 0,
+        width: 'fit-content',
+        maxWidth: '100%',
+        whiteSpace: 'nowrap',
         background: speaking ? 'var(--saffron-100)' : 'var(--white)',
         borderColor: speaking ? 'var(--saffron-500)' : 'var(--line)',
         color: 'var(--indigo-700)',
       }}
     >
-      {speaking ? <VolumeX size={17} /> : <Volume2 size={17} />}
+      {speaking ? <VolumeX size={17} style={{ flexShrink: 0 }} /> : <Volume2 size={17} style={{ flexShrink: 0 }} />}
       <span style={{ fontSize: '0.78rem' }}>{speaking ? t('common.stopSpeak') : t('common.speak')}</span>
     </button>
   );
@@ -175,6 +179,7 @@ export function PageHeader({ title, subtitle, backTo, rightSlot }) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
+        flexWrap: 'wrap',
         gap: 10,
         padding: '12px 16px 6px',
         background: 'var(--cream-50)',
@@ -183,20 +188,20 @@ export function PageHeader({ title, subtitle, backTo, rightSlot }) {
         zIndex: 20,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '1 1 180px', minWidth: 0 }}>
         {backTo && (
           <button
             type="button"
             onClick={() => (backTo === -1 ? navigate(-1) : navigate(backTo))}
             aria-label={t('common.back')}
             className="ss-chip"
-            style={{ minWidth: 48, minHeight: 48, justifyContent: 'center', padding: 0 }}
+            style={{ minWidth: 48, minHeight: 48, justifyContent: 'center', padding: 0, flexShrink: 0 }}
           >
             <ArrowLeft size={22} color="#1E1B4B" />
           </button>
         )}
-        <div style={{ minWidth: 0 }}>
-          <h1 style={{ fontSize: '1.35rem', lineHeight: 1.25 }}>{title}</h1>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <h1 style={{ fontSize: '1.35rem', lineHeight: 1.25, wordBreak: 'break-word' }}>{title}</h1>
           {subtitle && (
             <p style={{ fontSize: '0.88rem', color: 'var(--ink-500)', lineHeight: 1.35 }}>{subtitle}</p>
           )}

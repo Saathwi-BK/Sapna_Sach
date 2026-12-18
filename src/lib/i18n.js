@@ -1,7 +1,4 @@
 import en from '../locales/en.json';
-import hi from '../locales/hi.json';
-import ta from '../locales/ta.json';
-import bn from '../locales/bn.json';
 
 export const LANGUAGES = [
   {
@@ -38,8 +35,30 @@ export const LANGUAGES = [
   },
 ];
 
-const DICTIONARIES = { en, hi, ta, bn };
+const DICTIONARIES = { en };
 const LOADED_FONTS = new Set(['en']);
+
+const LOCALE_LOADERS = {
+  hi: () => import('../locales/hi.json'),
+  ta: () => import('../locales/ta.json'),
+  bn: () => import('../locales/bn.json'),
+};
+
+export const SPOKEN_GREETINGS = {
+  en: 'Welcome to Sapne Sach! Your skill, your dream, your business.',
+  hi: 'सपने सच में आपका स्वागत है! आपका हुनर, आपका सपना, आपका व्यापार।',
+  ta: 'சப்னே சச்-க்கு நல்வரவு! உங்கள் திறமை, உங்கள் கனவு, உங்கள் தொழில்.',
+  bn: 'স্বপ্নে সচ-এ স্বাগতম! আপনার দক্ষতা, আপনার স্বপ্ন, আপনার ব্যবসা।',
+};
+
+export async function ensureLocaleLoaded(langCode) {
+  if (!langCode || DICTIONARIES[langCode] || !LOCALE_LOADERS[langCode]) {
+    return DICTIONARIES[langCode] || DICTIONARIES.en;
+  }
+  const mod = await LOCALE_LOADERS[langCode]();
+  DICTIONARIES[langCode] = mod.default || mod;
+  return DICTIONARIES[langCode];
+}
 
 export function loadScriptFont(langCode) {
   if (typeof document === 'undefined' || LOADED_FONTS.has(langCode)) return;

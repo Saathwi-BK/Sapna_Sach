@@ -1,11 +1,12 @@
 import React from 'react';
 import { Accessibility, Check, Sparkles } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
-import { LANGUAGES, translate } from '../../lib/i18n';
+import { LANGUAGES, SPOKEN_GREETINGS, ensureLocaleLoaded } from '../../lib/i18n';
 import { useVoice } from '../../hooks/useVoice';
 import { ArtisansHeroIllustration, SunSeedLogo } from '../../components/ui/BrandMark';
 import { InlineSpeak } from '../../components/ui/Buttons';
+import { Seo, buildWebAppSchema } from '../../components/seo/Seo';
 
 export function WelcomePage() {
   const { state, setLang, toggleA11y, signInDemo, t } = useApp();
@@ -13,8 +14,9 @@ export function WelcomePage() {
   const navigate = useNavigate();
 
   const handleSelectLanguage = (code) => {
+    ensureLocaleLoaded(code).then(() => setLang(code));
     setLang(code);
-    const spoken = translate(code, 'welcome.spokenGreeting');
+    const spoken = SPOKEN_GREETINGS[code] || SPOKEN_GREETINGS.en;
     speak(spoken, code);
   };
 
@@ -30,6 +32,12 @@ export function WelcomePage() {
 
   return (
     <div className="page-pad" style={{ paddingTop: 20, gap: 18 }}>
+      <Seo
+        title={t('seo.welcomeTitle')}
+        description={t('seo.welcomeDesc')}
+        canonicalPath="/"
+        jsonLd={[buildWebAppSchema(t('seo.welcomeDesc'))]}
+      />
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <SunSeedLogo size={48} />
@@ -166,6 +174,12 @@ export function WelcomePage() {
           <Sparkles size={18} />
           <span>{t('welcome.demoBuyerSwitch')}</span>
         </button>
+
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 14, flexWrap: 'wrap', paddingTop: 6, fontSize: '0.88rem' }}>
+          <Link to="/how-it-works" style={{ fontWeight: 700 }}>{t('footer.howItWorks')}</Link>
+          <Link to="/shops" style={{ fontWeight: 700 }}>{t('footer.shops')}</Link>
+          <Link to="/start/sites" style={{ fontWeight: 700 }}>{t('footer.sites')}</Link>
+        </div>
       </div>
     </div>
   );

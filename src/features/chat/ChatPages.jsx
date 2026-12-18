@@ -22,6 +22,7 @@ import {
   PageHeader,
 } from '../../components/ui/Buttons';
 import { OfferSheet } from '../../components/cards/Cards';
+import { Seo } from '../../components/seo/Seo';
 
 export function ChatListPage() {
   const { state, t } = useApp();
@@ -29,6 +30,7 @@ export function ChatListPage() {
 
   return (
     <div>
+      <Seo title={`${t('chat.title')} | Sapne Sach`} canonicalPath="/chat" noindex />
       <PageHeader title={t('chat.title')} backTo="/market" rightSlot={<DemoDataChip />} />
       <div className="page-pad">
         {state.threads.map((th) => {
@@ -196,6 +198,7 @@ export function ChatThreadPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
+      <Seo title={`${thread.sellerName} | Sapne Sach`} canonicalPath={`/chat/${thread.id}`} noindex />
       <PageHeader
         title={thread.sellerName}
         subtitle={t('chat.sendingLang', { from: myLangName, to: partnerLangName })}
@@ -204,6 +207,7 @@ export function ChatThreadPage() {
           <button
             type="button"
             className="ss-chip ss-chip-saffron"
+            style={{ flexShrink: 0 }}
             onClick={() => setOfferOpen(true)}
           >
             <Tag size={15} /> {t('match.offerBtn')}
@@ -232,14 +236,14 @@ export function ChatThreadPage() {
         )}
 
         {thread.autoAgentActive && !thread.needsSeller && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, background: 'var(--indigo-50)', padding: '8px 12px', borderRadius: 12 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', background: 'var(--indigo-50)', padding: '8px 12px', borderRadius: 12 }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', fontWeight: 700, color: 'var(--indigo-700)' }}>
-              <Bot size={16} /> {t('chat.autoReplyTag')}
+              <Bot size={16} style={{ flexShrink: 0 }} /> {t('chat.autoReplyTag')}
             </span>
             <button
               type="button"
               className="ss-chip"
-              style={{ minHeight: 32, fontSize: '0.78rem' }}
+              style={{ minHeight: 32, fontSize: '0.78rem', flexShrink: 0 }}
               onClick={() => {
                 takeOverThread(thread.id);
                 showToast('Sales assistant paused — you are replying directly');
@@ -275,8 +279,8 @@ export function ChatThreadPage() {
                   gap: 6,
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <span className="ss-chip" style={{ minHeight: 24, padding: '1px 8px', fontSize: '0.72rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <span className="ss-chip" style={{ minHeight: 24, padding: '2px 8px', fontSize: '0.72rem', whiteSpace: 'normal', lineHeight: 1.25 }}>
                     {getLanguageMeta(msg.originalLang).nativeName}
                     {msg.isAutoReply ? ` · ${t('chat.autoReplyTag')}` : ''}
                   </span>

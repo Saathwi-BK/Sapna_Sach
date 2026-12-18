@@ -95,6 +95,8 @@ export function PhotoImprover({ originalUrl, valueUrl, onChange }) {
         <img
           src={originalUrl}
           alt={t('photoImprove.before')}
+          width={400}
+          height={300}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
         />
         <div
@@ -109,6 +111,8 @@ export function PhotoImprover({ originalUrl, valueUrl, onChange }) {
           <img
             src={improvedUrl}
             alt={t('photoImprove.after')}
+            width={400}
+            height={300}
             style={{ width: '100%', maxWidth: 'none', height: '100%', objectFit: 'cover' }}
           />
         </div>

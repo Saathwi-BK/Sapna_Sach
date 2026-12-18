@@ -10,9 +10,11 @@ import {
   Tag,
   X,
 } from 'lucide-react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { extractBuyerNeed } from '../../lib/aiEngine';
+import { Breadcrumbs, buildBreadcrumbJsonLd } from '../../components/seo/Breadcrumbs';
+import { Seo } from '../../components/seo/Seo';
 import {
   ConfettiBurst,
   DemoDataChip,
@@ -47,10 +49,22 @@ export function MarketPage() {
 
   const filteredListings = state.listings.filter((l) => cat === 'All' || l.category === cat);
 
+  const crumbs = [
+    { label: t('breadcrumbs.home'), to: '/home' },
+    { label: t('breadcrumbs.market'), to: '/market' },
+  ];
+
   return (
     <div style={{ position: 'relative' }}>
+      <Seo
+        title={t('seo.marketTitle')}
+        description={t('seo.marketDesc')}
+        canonicalPath="/market"
+        jsonLd={[buildBreadcrumbJsonLd(crumbs)]}
+      />
       <WalkthroughSheet screenKey="market" />
       <PageHeader title={t('market.title')} rightSlot={<DemoDataChip />} />
+      <Breadcrumbs items={crumbs} />
 
       <div className="page-pad">
         {/* Segmented Control */}
@@ -264,6 +278,11 @@ export function MarketPage() {
             </div>
           </div>
         )}
+
+        <div className="ss-card" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: '0.88rem' }}>
+          <Link to="/shops" style={{ fontWeight: 700 }}>{t('footer.shops')}</Link>
+          <Link to="/match" style={{ fontWeight: 700 }}>{t('match.title')}</Link>
+        </div>
       </div>
     </div>
   );
@@ -282,10 +301,11 @@ export function ListingDetailPage() {
 
   return (
     <div>
+      <Seo title={`${listing.title} | Sapne Sach`} description={listing.description} canonicalPath={`/market/listing/${listing.id}`} noindex={Boolean(listing.isDemo)} />
       <PageHeader title={listing.category} backTo="/market" />
       <div className="page-pad">
         <div className="ss-card" style={{ padding: 0, overflow: 'hidden' }}>
-          <img src={listing.photoUrl} alt={listing.title} style={{ width: '100%', maxHeight: 260, objectFit: 'cover' }} />
+          <img src={listing.photoUrl} alt={listing.title} width={480} height={360} fetchPriority="high" style={{ width: '100%', maxHeight: 260, objectFit: 'cover' }} />
           <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
               <h2 style={{ fontSize: '1.3rem' }}>{listing.title}</h2>
@@ -311,7 +331,7 @@ export function ListingDetailPage() {
         {seller && (
           <div
             className="ss-card ss-card-interactive"
-            onClick={() => navigate(`/shop/${seller.id}`)}
+            onClick={() => navigate(`/shop/${seller.slug || seller.id}`)}
             style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
           >
             <div>
@@ -387,6 +407,7 @@ export function PostNeedPage() {
 
   return (
     <div>
+      <Seo title={`${t('market.postNeed')} | Sapne Sach`} canonicalPath="/market/wanted/new" noindex />
       <PageHeader title={t('market.postNeed')} backTo="/market?tab=wanted" />
       <div className="page-pad">
         <div className="ss-card">

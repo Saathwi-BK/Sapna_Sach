@@ -5,6 +5,7 @@ import { useApp } from '../../context/AppContext';
 import { useVoice } from '../../hooks/useVoice';
 import { AIBox, InlineSpeak, PageHeader, PrimaryButton, SecondaryButton } from '../../components/ui/Buttons';
 import { MicButton } from '../../components/voice/VoiceControls';
+import { Seo } from '../../components/seo/Seo';
 
 const QUESTIONS = [
   { key: 'skill', promptKey: 'profile.q1', chips: ['Baking cakes', 'Tailoring', 'Pickles', 'Carpentry', 'Saree weaving'] },
@@ -50,6 +51,7 @@ export function ProfilePage() {
 
   return (
     <div>
+      <Seo title={`${t('profile.title')} | Sapne Sach`} canonicalPath="/onboarding/profile" noindex />
       <PageHeader
         title={t('profile.title')}
         subtitle={!showSummary ? t('profile.step', { current: stepIdx + 1, total: QUESTIONS.length }) : undefined}

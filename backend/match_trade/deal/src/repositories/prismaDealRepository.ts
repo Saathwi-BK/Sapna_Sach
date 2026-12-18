@@ -89,7 +89,7 @@ export class PrismaDealRepository implements DealRepository {
       });
       return {
         id: deal.id,
-        offerId: deal.offerId,
+        offerId,
         buyerUserId: deal.buyerUserId,
         sellerUserId: deal.sellerUserId,
         acceptedAt: deal.acceptedAt,
@@ -114,7 +114,7 @@ export class PrismaDealRepository implements DealRepository {
     const deal = await this.prisma.deal.findUnique({
       where: { offerId },
     });
-    return deal
+    return deal && deal.offerId
       ? {
           id: deal.id,
           offerId: deal.offerId,

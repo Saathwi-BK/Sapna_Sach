@@ -88,6 +88,10 @@ collection and its `PATCH`/`DELETE /seller-faq/:id` routes. Chat participants
 can use `POST /sales-agent/:chatId` to get an FAQ-grounded reply and maintain
 an order draft; unclear requests are handed to the seller. Contact details are
 masked from FAQ answers and collected order details.
+Buyers can create paginated B2B requests at `POST /b2b/requests`; sellers
+respond with quotes at `POST /b2b/requests/:id/quotes`. Request owners can view
+quotes and a ranked shortlist. `POST /b2b/quotes/:id/accept` creates a deal
+and only then returns the supplier's phone number with an audit-log entry.
 All POST requests that create offers, chats, messages, deals, reviews, ratings,
 or subscriptions require `Idempotency-Key`; retries with the same key return the
 original resource.

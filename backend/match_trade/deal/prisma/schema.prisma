@@ -33,6 +33,49 @@ enum DealRiskLevel {
   @@map("deal_risk_level")
 }
 
+enum DealReportStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  REJECTED
+
+  @@map("deal_report_status")
+}
+
+model DealReport {
+  id             String           @id @default(uuid()) @db.Uuid
+  reporterUserId String           @map("reporter_user_id")
+  idempotencyKey String           @map("idempotency_key") @db.VarChar(128)
+  targetType     String           @map("target_type") @db.VarChar(16)
+  targetId       String           @map("target_id") @db.VarChar(128)
+  reason         String           @db.VarChar(80)
+  details        String?          @db.VarChar(2000)
+  status         DealReportStatus @default(OPEN)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([reporterUserId, idempotencyKey])
+  @@index([targetType, targetId, createdAt])
+  @@index([status, createdAt, id])
+  @@map("deal_reports")
+}
+
+model DealFlag {
+  id         String   @id @default(uuid()) @db.Uuid
+  flagType   String   @map("flag_type") @db.VarChar(64)
+  userId     String?  @map("user_id")
+  targetType String?  @map("target_type") @db.VarChar(16)
+  targetId   String?  @map("target_id") @db.VarChar(128)
+  signalCount Int     @map("signal_count")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(6)
+
+  @@index([resolvedAt, createdAt])
+  @@index([userId, createdAt])
+  @@index([targetType, targetId, createdAt])
+  @@map("deal_flags")
+}
+
 model DealRiskFlag {
   id          String        @id @default(uuid()) @db.Uuid
   targetType  String        @map("target_type") @db.VarChar(16)

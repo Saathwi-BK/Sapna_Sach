@@ -15,7 +15,7 @@ export const authenticate: RequestHandler = (
   next: NextFunction,
 ) => {
   const token = request.header("authorization")?.match(
-    /^Bearer ([^:\s]+):(buyer|seller)$/i,
+    /^Bearer ([^:\s]+):(buyer|seller|admin)$/i,
   );
 
   if (!token) {
@@ -29,7 +29,7 @@ export const authenticate: RequestHandler = (
   const role = token[2].toLowerCase();
   request.authUser = {
     userId: token[1],
-    role: role === "buyer" ? "buyer" : "seller",
+    role: role === "buyer" ? "buyer" : role === "admin" ? "admin" : "seller",
   };
   next();
 };

@@ -14,6 +14,7 @@ import type {
   StoredRiskFlag,
 } from "../services/safetyService";
 import { parseRiskReasons } from "../services/safetyService";
+import { recordUserBehaviour } from "./prismaBehaviourTracker";
 
 export class PrismaChatRepository implements ChatRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -161,6 +162,10 @@ export class PrismaChatRepository implements ChatRepository {
         ...input,
         risk: input.risk === "high" ? "HIGH" : "MEDIUM",
       },
+    });
+    await recordUserBehaviour(this.prisma, input.actorUserId, {
+      targetType: input.targetType,
+      targetId: input.targetId,
     });
   }
 

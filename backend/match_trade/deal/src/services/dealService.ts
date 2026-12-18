@@ -8,7 +8,7 @@ import {
 } from "./safetyService";
 
 export type DealOfferStatus = "PENDING" | "ACCEPTED" | "REJECTED";
-export type UserRole = "buyer" | "seller";
+export type UserRole = "buyer" | "seller" | "admin";
 
 export interface AuthenticatedUser {
   userId: string;

@@ -74,6 +74,11 @@ UPI/QR sharing, off-app contact, pressure, and early phone sharing. Non-low-risk
 events are stored in `deal_risk_flags`; the sender and the offer/chat recipient
 receive a short warning. `GET /offers/:id` is participant-only and includes any
 stored safety warning.
+Users can submit reports with `POST /reports` using an `Idempotency-Key`.
+Admins use paginated `GET /admin/reports`, `PATCH /admin/reports/:id`, and
+`GET /admin/flags`. Behaviour checks flag repeated high-risk messages,
+advance-money requests, offer bursts, and multiple reports against one target
+for review in `deal_flags`.
 All POST requests that create offers, chats, messages, deals, reviews, ratings,
 or subscriptions require `Idempotency-Key`; retries with the same key return the
 original resource.

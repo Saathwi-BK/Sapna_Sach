@@ -15,6 +15,7 @@ import type {
   StoredRiskFlag,
 } from "../services/safetyService";
 import { parseRiskReasons } from "../services/safetyService";
+import { recordUserBehaviour } from "./prismaBehaviourTracker";
 
 function toOfferRecord(offer: DealOffer): OfferRecord {
   return {
@@ -37,6 +38,7 @@ export class PrismaDealRepository implements DealRepository {
     input: Omit<OfferRecord, "id" | "status" | "createdAt">,
   ): Promise<OfferRecord> {
     const offer = await this.prisma.dealOffer.create({ data: input });
+    await recordUserBehaviour(this.prisma, input.buyerUserId);
     return toOfferRecord(offer);
   }
 
@@ -138,6 +140,10 @@ export class PrismaDealRepository implements DealRepository {
         ...input,
         risk: input.risk === "high" ? "HIGH" : "MEDIUM",
       },
+    });
+    await recordUserBehaviour(this.prisma, input.actorUserId, {
+      targetType: input.targetType,
+      targetId: input.targetId,
     });
   }
 

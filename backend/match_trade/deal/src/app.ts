@@ -29,6 +29,7 @@ import type { B2BService } from "./services/b2bService";
 import type { AnalyticsService } from "./services/analyticsService";
 import { safetyTips } from "./services/safetyService";
 import { createRateLimiter } from "./middleware/rateLimit";
+import { checkDatabaseReady } from "./repositories/prismaClient";
 
 export function createApp(
   dealService: DealService = createPrismaDealService(),
@@ -40,6 +41,7 @@ export function createApp(
   salesService: SalesService = createPrismaSalesService(),
   b2bService: B2BService = createPrismaB2BService(),
   analyticsService: AnalyticsService = createPrismaAnalyticsService(),
+  readyCheck: () => Promise<void> = checkDatabaseReady,
 ) {
   const app = express();
 
@@ -75,6 +77,21 @@ export function createApp(
 
   app.get("/api/trade/deal/health", (_request, response) => {
     response.status(200).json({ ok: true });
+  });
+
+  app.get("/api/trade/deal/ready", (_request, response) => {
+    void readyCheck()
+      .then(() => response.status(200).json({ ok: true }))
+      .catch((error: unknown) => {
+        console.error(
+          "Deal database readiness check failed",
+          error instanceof Error ? error.name : "UnknownError",
+        );
+        response.status(503).json({
+          error: "NOT_READY",
+          message: "The database is unavailable",
+        });
+      });
   });
 
   app.get("/api/trade/deal/safety-tips", (_request, response) => {

@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { prismaClient } from "./prismaClient";
 import type {
   DealFlagRecord,
   DealReportRecord,
@@ -105,7 +106,7 @@ export class PrismaModerationRepository implements ModerationRepository {
 }
 
 export function createPrismaModerationService() {
-  const prisma = new PrismaClient();
+  const prisma = prismaClient;
   return createModerationService(new PrismaModerationRepository(prisma));
 }
 

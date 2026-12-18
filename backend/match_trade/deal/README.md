@@ -30,13 +30,19 @@ timeout and one retry, and successful results are cached with a 50-request
 per-user daily limit. `LLM_API_KEY` and `LLM_MODEL` enable the FAQ sales-agent
 LLM; without them, it uses the local rule-based sales agent.
 
-Initialize the PostgreSQL tables from the Prisma schema with:
+Apply the committed PostgreSQL migrations with:
 
 ```powershell
-npx prisma db push
+npm run db:migrate
 ```
 
-Check the health endpoint at `http://localhost:3000/api/trade/deal/health`.
+Check liveness at `http://localhost:3000/api/trade/deal/health` and database
+readiness at `http://localhost:3000/api/trade/deal/ready`.
+
+The local container setup is in `docker-compose.yml`; set `POSTGRES_PASSWORD`
+in the environment and run `docker compose up --build`. It applies migrations
+before starting the service. See [docs/deploy.md](./docs/deploy.md) for variable
+names and [docs/ci-example.yml](./docs/ci-example.yml) for a CI proposal.
 
 Offer routes are under `/api/trade/deal`. Authentication defaults to the local stub (`AUTH_MODE=stub`), which expects
 `Authorization: Bearer <userId>:buyer|seller|both|admin`. Set `AUTH_MODE=jwt`

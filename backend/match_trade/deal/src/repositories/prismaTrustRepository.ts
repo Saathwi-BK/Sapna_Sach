@@ -13,6 +13,7 @@ import { createNotificationService } from "../services/notificationService";
 import { PrismaNotificationRepository } from "./prismaNotificationRepository";
 import { createShopsVerificationStub } from "../services/shopsStub";
 import { createSharedTableAdaptersFromEnv } from "./sharedTableAdapters";
+import { prismaClient } from "./prismaClient";
 
 function toTrustDeal(deal: {
   id: string;
@@ -138,7 +139,7 @@ export class PrismaTrustRepository implements TrustRepository {
 }
 
 export function createPrismaTrustService() {
-  const prisma = new PrismaClient();
+  const prisma = prismaClient;
   const sharedTables = createSharedTableAdaptersFromEnv(prisma);
   return createTrustService(
     new PrismaTrustRepository(prisma),

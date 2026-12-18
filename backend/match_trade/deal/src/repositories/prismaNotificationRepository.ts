@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { prismaClient } from "./prismaClient";
 import {
   createNotificationService,
   type NotificationRecord,
@@ -86,6 +87,6 @@ export class PrismaNotificationRepository implements NotificationRepository {
 
 export function createPrismaNotificationService() {
   return createNotificationService(
-    new PrismaNotificationRepository(new PrismaClient()),
+    new PrismaNotificationRepository(prismaClient),
   );
 }

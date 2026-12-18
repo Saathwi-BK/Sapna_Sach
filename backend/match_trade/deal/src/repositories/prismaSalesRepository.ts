@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { prismaClient } from "./prismaClient";
 import {
   createSalesService,
   type OrderDraftRecord,
@@ -92,7 +93,7 @@ export class PrismaSalesRepository implements SalesRepository {
 }
 
 export function createPrismaSalesService() {
-  const prisma = new PrismaClient();
+  const prisma = prismaClient;
   return createSalesService(
     new PrismaSalesRepository(prisma),
     createNotificationService(new PrismaNotificationRepository(prisma)),

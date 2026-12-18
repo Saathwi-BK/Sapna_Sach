@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { prismaClient } from "./prismaClient";
 import {
   createAnalyticsService,
   runDealFollowUpJob,
@@ -101,11 +102,11 @@ export class PrismaAnalyticsRepository implements AnalyticsRepository, FollowUpR
 }
 
 export function createPrismaAnalyticsService() {
-  return createAnalyticsService(new PrismaAnalyticsRepository(new PrismaClient()));
+  return createAnalyticsService(new PrismaAnalyticsRepository(prismaClient));
 }
 
 export function createPrismaFollowUpJob() {
-  const prisma = new PrismaClient();
+  const prisma = prismaClient;
   const repository = new PrismaAnalyticsRepository(prisma);
   const notifications = createNotificationService(new PrismaNotificationRepository(prisma));
   return () => runDealFollowUpJob(repository, notifications);

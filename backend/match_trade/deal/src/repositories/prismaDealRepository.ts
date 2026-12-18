@@ -17,6 +17,7 @@ import type {
 import { parseRiskReasons } from "../services/safetyService";
 import { recordUserBehaviour } from "./prismaBehaviourTracker";
 import { createSharedTableAdaptersFromEnv } from "./sharedTableAdapters";
+import { prismaClient } from "./prismaClient";
 
 function toOfferRecord(offer: DealOffer): OfferRecord {
   return {
@@ -166,7 +167,7 @@ export class PrismaDealRepository implements DealRepository {
 }
 
 export function createPrismaDealService() {
-  const prisma = new PrismaClient();
+  const prisma = prismaClient;
   const sharedTables = createSharedTableAdaptersFromEnv(prisma);
   return createDealService(
     new PrismaDealRepository(prisma),

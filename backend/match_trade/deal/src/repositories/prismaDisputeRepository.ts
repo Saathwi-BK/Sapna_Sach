@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { prismaClient } from "./prismaClient";
 import {
   createDisputeService,
   type DisputeMessageRecord,
@@ -67,5 +68,5 @@ export class PrismaDisputeRepository implements DisputeRepository {
 }
 
 export function createPrismaDisputeService() {
-  return createDisputeService(new PrismaDisputeRepository(new PrismaClient()));
+  return createDisputeService(new PrismaDisputeRepository(prismaClient));
 }

@@ -19,6 +19,7 @@ import {
   createSharedTableAdaptersFromEnv,
   type SharedTableAdapters,
 } from "./sharedTableAdapters";
+import { prismaClient } from "./prismaClient";
 
 export class PrismaChatRepository implements ChatRepository {
   constructor(
@@ -202,7 +203,7 @@ export class PrismaChatRepository implements ChatRepository {
 }
 
 export function createPrismaChatService() {
-  const prisma = new PrismaClient();
+  const prisma = prismaClient;
   return createChatService(
     new PrismaChatRepository(prisma, createSharedTableAdaptersFromEnv(prisma)),
     undefined,

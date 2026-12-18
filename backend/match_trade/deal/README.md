@@ -79,6 +79,10 @@ Admins use paginated `GET /admin/reports`, `PATCH /admin/reports/:id`, and
 `GET /admin/flags`. Behaviour checks flag repeated high-risk messages,
 advance-money requests, offer bursts, and multiple reports against one target
 for review in `deal_flags`.
+Deal participants can open disputes with `POST /disputes`, read and message
+them through `GET /disputes/:id` and `POST /disputes/:id/messages`, and admins
+can resolve them with `PATCH /admin/disputes/:id`. Suggested dispute steps are
+rule-based and never recommend refunds or money transfers.
 All POST requests that create offers, chats, messages, deals, reviews, ratings,
 or subscriptions require `Idempotency-Key`; retries with the same key return the
 original resource.

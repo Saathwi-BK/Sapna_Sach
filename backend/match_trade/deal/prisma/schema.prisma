@@ -42,6 +42,14 @@ enum DealReportStatus {
   @@map("deal_report_status")
 }
 
+enum DealDisputeStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+
+  @@map("deal_dispute_status")
+}
+
 model DealReport {
   id             String           @id @default(uuid()) @db.Uuid
   reporterUserId String           @map("reporter_user_id")
@@ -125,8 +133,41 @@ model Deal {
   phoneShareLogs           DealPhoneShareLog[]
   reviews                  DealReview[]
   ratings                  DealRating[]
+  disputes                 DealDispute[]
 
   @@map("deal_deals")
+}
+
+model DealDispute {
+  id             String            @id @default(uuid()) @db.Uuid
+  dealId         String            @map("deal_id") @db.Uuid
+  openedByUserId String            @map("opened_by_user_id")
+  idempotencyKey String            @map("idempotency_key") @db.VarChar(128)
+  reason         String            @db.VarChar(2000)
+  status         DealDisputeStatus @default(OPEN)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deal           Deal              @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  messages       DealDisputeMessage[]
+
+  @@unique([openedByUserId, idempotencyKey])
+  @@index([dealId, createdAt])
+  @@index([status, createdAt])
+  @@map("deal_disputes")
+}
+
+model DealDisputeMessage {
+  id             String      @id @default(uuid()) @db.Uuid
+  disputeId      String      @map("dispute_id") @db.Uuid
+  senderUserId   String      @map("sender_user_id")
+  idempotencyKey String      @map("idempotency_key") @db.VarChar(128)
+  text           String      @db.VarChar(2000)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  dispute        DealDispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+
+  @@unique([disputeId, senderUserId, idempotencyKey])
+  @@index([disputeId, createdAt, id])
+  @@map("deal_dispute_messages")
 }
 
 model DealReview {

@@ -50,7 +50,7 @@ const BRAND_PALETTES = [
   { name: 'Deep Indigo', primary: '#3730A3', accent: '#F59E0B', bg: '#EEF2FF' },
   { name: 'Marigold Spice', primary: '#D97706', accent: '#1E1B4B', bg: '#FEF3C7' },
   { name: 'Festival Coral', primary: '#F97316', accent: '#3730A3', bg: '#FFF7ED' },
-  { name: 'Mint Trust', primary: '#16A34A', accent: '#1E1B4B', bg: '#ECFDF5' },
+  { name: 'Mint Trust', primary: '#2B7549', accent: '#1E1B4B', bg: '#E7F3EA' },
   { name: 'Royal Plum', primary: '#6D28D9', accent: '#F59E0B', bg: '#F5F3FF' },
 ];
 
@@ -134,7 +134,7 @@ export function MeHubPage() {
                 <strong style={{ color: 'var(--indigo-900)' }}>{item.label}</strong>
                 <div style={{ fontSize: '0.84rem', color: 'var(--ink-500)' }}>{item.sub}</div>
               </div>
-              <ChevronRight size={19} color="#6B7280" />
+              <ChevronRight size={19} color="var(--ink-500)" />
             </button>
           );
         })}
@@ -395,7 +395,7 @@ export function PublicShopPage() {
           <div key={rev.id} className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <strong>{rev.author}</strong>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: '#B45309', fontWeight: 700 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: 'var(--warning)', fontWeight: 700 }}>
                 <Star size={14} fill="#F59E0B" color="#F59E0B" /> {rev.rating}
               </span>
             </div>
@@ -507,7 +507,7 @@ export function HealthScorePage() {
               width: 84,
               height: 84,
               borderRadius: 99,
-              background: `conic-gradient(#16A34A ${score * 3.6}deg, #E8DFCC 0deg)`,
+              background: `conic-gradient(var(--success) ${score * 3.6}deg, #E8DFCC 0deg)`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -584,7 +584,7 @@ export function HealthScorePage() {
               <input type="number" className="ss-input" value={hours} onChange={(e) => setHours(e.target.value)} />
             </div>
           </div>
-          <div className="ss-card" style={{ background: 'var(--indigo-50)', borderColor: '#C7D2FE' }}>
+          <div className="ss-card" style={{ background: 'var(--info-bg)', borderColor: 'var(--info-border)' }}>
             <strong style={{ color: 'var(--indigo-900)' }}>Suggested fair price: ₹{suggestedPrice}</strong>
             <p style={{ fontSize: '0.82rem', color: 'var(--ink-500)', marginTop: 2 }}>
               Includes ₹{cost} base cost + time + 30% healthy profit margin. Nearby range: ₹{Math.round(suggestedPrice * 0.9)} – ₹{Math.round(suggestedPrice * 1.15)}.
@@ -648,7 +648,7 @@ export function HelperPage() {
                   alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
                   maxWidth: '90%',
                   background: m.role === 'user' ? 'var(--saffron-100)' : 'var(--indigo-50)',
-                  borderColor: m.role === 'user' ? '#F59E0B' : '#C7D2FE',
+                  borderColor: m.role === 'user' ? 'var(--saffron-500)' : 'var(--info-border)',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>

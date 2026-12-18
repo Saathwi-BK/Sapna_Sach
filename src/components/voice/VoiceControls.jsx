@@ -63,7 +63,7 @@ export function MicButton({
             <span />
           </div>
         )}
-        <span style={{ fontSize: '0.9rem', fontWeight: 600, color: listening ? '#C2410C' : 'var(--indigo-700)' }}>
+        <span style={{ fontSize: '0.9rem', fontWeight: 600, color: listening ? 'var(--error)' : 'var(--indigo-700)' }}>
           {listening ? t('voice.listening') : t('voice.tapToSpeak')}
         </span>
       </div>

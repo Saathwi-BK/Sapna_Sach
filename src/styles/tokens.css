@@ -8,15 +8,27 @@
   --indigo-50: #EEF2FF;
   --cream-50: #FFF8EC;
   --white: #FFFFFF;
-  --ink-700: #374151;
-  --ink-500: #6B7280;
+  --ink-900: #2B2620;
+  --ink-700: #4A4338;
+  --ink-500: #6F6657;
+  --ink-300: #B8AE9C;
   --line: #E8DFCC;
-  --success: #16A34A;
-  --success-bg: #DCFCE7;
-  --warning: #B45309;
-  --warning-bg: #FEF3C7;
-  --danger: #DC2626;
-  --danger-bg: #FEE2E2;
+  --surface-muted: #F6EEDD;
+  --success: #2B7549;
+  --success-bg: #E7F3EA;
+  --success-border: #B7D9C1;
+  --error: #B23A2E;
+  --error-bg: #FBEAE6;
+  --error-border: #EFC2BA;
+  --danger: var(--error);
+  --danger-bg: var(--error-bg);
+  --danger-border: var(--error-border);
+  --warning: #8A5A00;
+  --warning-bg: #FFF1CC;
+  --warning-border: #F0D48A;
+  --info: #3730A3;
+  --info-bg: #EEF2FF;
+  --info-border: #C7CCF5;
   --founding: linear-gradient(135deg, #F59E0B, #F97316);
 
   /* Typography */

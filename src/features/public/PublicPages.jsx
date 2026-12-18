@@ -161,7 +161,7 @@ export function PrivacyPage() {
       <div className="page-pad">
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <ShieldCheck size={22} color="#16A34A" aria-hidden="true" />
+            <ShieldCheck size={22} color="var(--success)" aria-hidden="true" />
             <h2 style={{ fontSize: '1.12rem' }}>{t('offer.phoneHidden')}</h2>
           </div>
           <p>{t('public.privacyBody')}</p>

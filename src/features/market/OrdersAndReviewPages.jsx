@@ -84,7 +84,12 @@ export function OrdersListPage() {
                     className={`ss-chip ${order.status === 'Delivered' ? 'ss-chip-success' : 'ss-chip-saffron'}`}
                     style={{ minHeight: 26, fontSize: '0.76rem' }}
                   >
-                    {order.status}
+                    {order.status === 'Delivered' ? (
+                      <CheckCircle2 size={14} aria-hidden="true" />
+                    ) : (
+                      <Clock size={14} aria-hidden="true" />
+                    )}
+                    <span>{order.status}</span>
                   </span>
                   {order.isDemo && <DemoDataChip />}
                 </div>
@@ -93,7 +98,7 @@ export function OrdersListPage() {
                   {order.sellerName} · ₹{order.price}
                 </p>
               </div>
-              <ChevronRight size={20} color="#6B7280" />
+              <ChevronRight size={20} color="var(--ink-500)" />
             </button>
           ))
         )}

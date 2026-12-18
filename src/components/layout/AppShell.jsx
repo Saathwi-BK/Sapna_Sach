@@ -58,7 +58,7 @@ export function AppShell({ children, showTabs = true }) {
               display: 'flex',
               alignItems: 'center',
               gap: 8,
-              borderBottom: '1px solid #FCD34D',
+              borderBottom: '1px solid var(--warning-border)',
             }}
           >
             <WifiOff size={16} />

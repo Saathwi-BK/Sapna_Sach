@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import {
   Check,
+  CheckCircle2,
+  Clock,
   MapPin,
   MessageCircle,
   PhoneCall,
@@ -9,6 +11,7 @@ import {
   Sparkles,
   Tag,
   X,
+  XCircle,
 } from 'lucide-react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
@@ -186,7 +189,14 @@ export function MarketPage() {
                 <div key={offer.id} className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                     <span className={`ss-chip ${statusColor}`} style={{ textTransform: 'capitalize' }}>
-                      {offer.status}
+                      {offer.status === 'accepted' ? (
+                        <CheckCircle2 size={14} aria-hidden="true" />
+                      ) : offer.status === 'rejected' ? (
+                        <XCircle size={14} aria-hidden="true" />
+                      ) : (
+                        <Clock size={14} aria-hidden="true" />
+                      )}
+                      <span>{offer.status}</span>
                     </span>
                     <span style={{ fontSize: '0.8rem', color: 'var(--ink-500)' }}>{offer.createdAt}</span>
                   </div>
@@ -217,13 +227,13 @@ export function MarketPage() {
                       className="ss-card"
                       style={{
                         background: 'var(--success-bg)',
-                        borderColor: '#86EFAC',
+                        borderColor: 'var(--success-border)',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: 8,
                       }}
                     >
-                      <strong style={{ color: '#166534' }}>
+                      <strong style={{ color: 'var(--success)' }}>
                         {t('offer.phoneUnlocked', { phone: seller?.phone || '+91 98401 23456' })}
                       </strong>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
@@ -272,7 +282,7 @@ export function MarketPage() {
             })}
 
             {/* Phase 2 Escrow Roadmap note (PRD Section 7.18) */}
-            <div className="ss-card" style={{ background: 'var(--indigo-50)', borderColor: '#C7D2FE', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <div className="ss-card" style={{ background: 'var(--info-bg)', borderColor: 'var(--info-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
               <span style={{ fontSize: '0.86rem' }}>UPI Escrow Protection (Phase 2 roadmap)</span>
               <DemoDataChip simulated />
             </div>

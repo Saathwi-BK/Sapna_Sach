@@ -39,8 +39,8 @@ export function InstallPrompt() {
     <div
       className="ss-card"
       style={{
-        background: 'var(--indigo-50)',
-        borderColor: '#C7D2FE',
+        background: 'var(--info-bg)',
+        borderColor: 'var(--info-border)',
         display: 'flex',
         flexDirection: 'column',
         gap: 10,

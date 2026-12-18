@@ -49,7 +49,7 @@ export function StartHubPage() {
       desc: t('start.cardAreaDesc'),
       icon: MapPin,
       to: '/start/area-scan',
-      accent: '#DCFCE7',
+      accent: 'var(--success-bg)',
     },
     {
       title: t('start.cardPlanTitle'),
@@ -122,7 +122,7 @@ export function StartHubPage() {
                 </div>
                 <p style={{ fontSize: '0.88rem', color: 'var(--ink-500)', marginTop: 2 }}>{c.desc}</p>
               </div>
-              <ChevronRight size={20} color="#6B7280" />
+              <ChevronRight size={20} color="var(--ink-500)" />
             </button>
           );
         })}
@@ -550,7 +550,7 @@ export function StartPlanPage() {
 
       <div className="page-pad">
         {/* Top Progress Ring & Cost */}
-        <div className="ss-card" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', background: 'var(--indigo-50)', borderColor: '#C7D2FE' }}>
+        <div className="ss-card" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', background: 'var(--info-bg)', borderColor: 'var(--info-border)' }}>
           <div
             style={{
               width: 64,
@@ -654,7 +654,7 @@ export function StartPlanPage() {
                       )}
                     </div>
                   </div>
-                  <ChevronRight size={20} color="#6B7280" />
+                  <ChevronRight size={20} color="var(--ink-500)" />
                 </div>
               );
             })}
@@ -683,7 +683,7 @@ export function StartPlanPage() {
                         cursor: 'pointer',
                       }}
                     >
-                      <CheckCircle2 size={20} color={isDone ? '#16A34A' : '#9CA3AF'} />
+                      <CheckCircle2 size={20} color={isDone ? 'var(--success)' : 'var(--ink-300)'} />
                       <span style={{ fontWeight: 600, color: 'var(--indigo-900)' }}>{s.title}</span>
                     </button>
                   );

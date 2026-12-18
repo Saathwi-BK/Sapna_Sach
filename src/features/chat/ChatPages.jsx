@@ -403,7 +403,7 @@ export function ChatThreadPage() {
             style={{ minWidth: 48, minHeight: 48, justifyContent: 'center', padding: 0 }}
             aria-label={t('voice.tapToSpeak')}
           >
-            <Mic size={20} color={listening ? '#DC2626' : '#1E1B4B'} />
+            <Mic size={20} color={listening ? 'var(--error)' : 'var(--indigo-900)'} />
           </button>
           <input
             className="ss-input"

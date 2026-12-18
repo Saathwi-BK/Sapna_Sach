@@ -88,7 +88,7 @@ export function ShareShopPage() {
       ctx.fillText(`📍 ${myShop.city || 'Chennai'}`, 218, 174);
 
       // Story
-      ctx.fillStyle = '#374151';
+      ctx.fillStyle = '#4A4338';
       ctx.font = '600 34px "Noto Sans", sans-serif';
       ctx.fillText((myShop.story || '').slice(0, 52), 60, 315);
 
@@ -118,7 +118,7 @@ export function ShareShopPage() {
         }
 
         // Footer
-        ctx.fillStyle = '#6B7280';
+        ctx.fillStyle = '#6F6657';
         ctx.font = '600 28px "Noto Sans", sans-serif';
         ctx.fillText(translate(cardLang, 'shareCard.footer'), 60, 1285);
       };
@@ -422,7 +422,7 @@ export function SavedSellersPage() {
                   className="ss-chip"
                   aria-label="Remove saved seller"
                 >
-                  <Heart size={18} fill="#DC2626" color="#DC2626" />
+                  <Heart size={18} fill="var(--error)" color="var(--error)" />
                 </button>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>

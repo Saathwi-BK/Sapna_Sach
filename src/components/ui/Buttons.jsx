@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Loader2, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Info, Loader2, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { EmptyIllustration } from './BrandMark';
@@ -48,7 +48,8 @@ export function DemoDataChip({ simulated = false }) {
   const { t } = useApp();
   return (
     <span className="ss-chip ss-chip-demo">
-      {simulated ? t('common.simulated') : t('common.demoData')}
+      <Info size={13} aria-hidden="true" />
+      <span>{simulated ? t('common.simulated') : t('common.demoData')}</span>
     </span>
   );
 }
@@ -67,6 +68,7 @@ export function EstimateChip({ label }) {
   const { t } = useApp();
   return (
     <span className="ss-chip ss-chip-warning" style={{ minHeight: 28, padding: '2px 10px', fontSize: '0.78rem' }}>
+      <AlertCircle size={14} aria-hidden="true" />
       <span>{label || t('common.estimateTag')}</span>
     </span>
   );
@@ -78,8 +80,8 @@ export function AIBox({ title, children, speakText, onEdit, isEstimate = false }
     <div
       className="ss-card"
       style={{
-        background: 'var(--indigo-50)',
-        borderColor: '#C7D2FE',
+        background: 'var(--info-bg)',
+        borderColor: 'var(--info-border)',
         display: 'flex',
         flexDirection: 'column',
         gap: 10,
@@ -263,7 +265,7 @@ export function SkeletonCard() {
 
 export function ConfettiBurst({ show }) {
   if (!show) return null;
-  const colors = ['#F59E0B', '#3730A3', '#16A34A', '#F97316', '#FEF3C7'];
+  const colors = ['#F59E0B', '#3730A3', '#2B7549', '#D97706', '#FEF3C7'];
   return (
     <div
       aria-hidden="true"

@@ -63,7 +63,7 @@ export function ListingCard({ listing, seller, onClick }) {
               cursor: 'pointer',
             }}
           >
-            <Heart size={18} fill={isSaved ? '#DC2626' : 'none'} color={isSaved ? '#DC2626' : '#3730A3'} />
+            <Heart size={18} fill={isSaved ? 'var(--error)' : 'none'} color={isSaved ? 'var(--error)' : 'var(--indigo-700)'} />
           </button>
         )}
       </div>
@@ -123,7 +123,7 @@ export function SellerMatchCard({
             {t('match.newNearYou')}
           </span>
           {seller.foundingUntilDays > 0 && (
-            <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#B45309' }}>
+            <span style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--warning)' }}>
               {t('match.launchWindow', { days: seller.foundingUntilDays })}
             </span>
           )}
@@ -167,8 +167,8 @@ export function SellerMatchCard({
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 2, fontSize: '0.84rem' }}>
             <strong style={{ color: 'var(--indigo-700)' }}>{seller.priceRange}</strong>
             {seller.rating > 0 && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: '#B45309', fontWeight: 700 }}>
-                <Star size={14} fill="#F59E0B" color="#F59E0B" /> {seller.rating}
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: 'var(--warning)', fontWeight: 700 }}>
+                <Star size={14} fill="var(--saffron-500)" color="var(--saffron-500)" /> {seller.rating}
               </span>
             )}
           </div>
@@ -181,7 +181,7 @@ export function SellerMatchCard({
           className="ss-chip"
           style={{ minWidth: 44, minHeight: 44, padding: 0, justifyContent: 'center' }}
         >
-          <Heart size={18} fill={isSaved ? '#DC2626' : 'none'} color={isSaved ? '#DC2626' : '#3730A3'} />
+          <Heart size={18} fill={isSaved ? 'var(--error)' : 'none'} color={isSaved ? 'var(--error)' : 'var(--indigo-700)'} />
         </button>
       </div>
 
@@ -200,7 +200,7 @@ export function SellerMatchCard({
         </span>
         {(seller.whyReasons || []).slice(0, 2).map((reason, i) => (
           <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.9rem' }}>
-            <CheckCircle2 size={16} color="#16A34A" style={{ flexShrink: 0 }} />
+            <CheckCircle2 size={16} color="var(--success)" style={{ flexShrink: 0 }} />
             <span>{reason}</span>
           </div>
         ))}
@@ -227,7 +227,7 @@ export function TrustedLinkCard({ site }) {
       className="ss-card"
       style={{
         background: '#FFFFFF',
-        borderColor: '#C7D2FE',
+        borderColor: 'var(--info-border)',
         display: 'flex',
         flexDirection: 'column',
         gap: 8,
@@ -235,7 +235,7 @@ export function TrustedLinkCard({ site }) {
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <ShieldCheck size={20} color="#16A34A" style={{ flexShrink: 0 }} />
+          <ShieldCheck size={20} color="var(--success)" style={{ flexShrink: 0 }} />
           <strong style={{ color: 'var(--indigo-900)', fontSize: '1rem' }}>{site.name}</strong>
         </div>
         <InlineSpeak text={`${site.name}. ${site.purpose}`} />

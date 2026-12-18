@@ -19,10 +19,10 @@ import { Seo } from '../../components/seo/Seo';
 
 const POSTER_TEMPLATES = [
   { id: 'festival', name: 'Festival', badge: '🪔 Festive Special', bg: '#FEF3C7', band: '#D97706', text: '#FFFFFF', accent: '#1E1B4B' },
-  { id: 'discount', name: 'Discount', badge: '🏷️ Special Offer', bg: '#FFF8EC', band: '#F59E0B', text: '#1E1B4B', accent: '#DC2626' },
+  { id: 'discount', name: 'Discount', badge: '🏷️ Special Offer', bg: '#FFF8EC', band: '#F59E0B', text: '#1E1B4B', accent: '#B23A2E' },
   { id: 'new', name: 'New Arrival', badge: '✨ Fresh Launch', bg: '#EEF2FF', band: '#3730A3', text: '#FFFFFF', accent: '#F59E0B' },
   { id: 'handmade', name: 'Handmade', badge: '🧶 Crafted Locally', bg: '#FFF8EC', band: '#92400E', text: '#FFFFFF', accent: '#3730A3' },
-  { id: 'food', name: 'Food', badge: '🍲 Homemade Fresh', bg: '#FFFFFF', band: '#16A34A', text: '#FFFFFF', accent: '#1E1B4B' },
+  { id: 'food', name: 'Food', badge: '🍲 Homemade Fresh', bg: '#FFFFFF', band: '#2B7549', text: '#FFFFFF', accent: '#1E1B4B' },
   { id: 'service', name: 'Service', badge: '🛠️ Trusted Service', bg: '#F5F3FF', band: '#4F46E5', text: '#FFFFFF', accent: '#F59E0B' },
 ];
 
@@ -113,7 +113,7 @@ export function AdMakerPage() {
         const titleLine = (overlayText || listing.title).slice(0, 40);
         ctx.fillText(titleLine, 36, titleY);
 
-        ctx.fillStyle = '#374151';
+        ctx.fillStyle = '#4A4338';
         ctx.font = '500 22px "Noto Sans", sans-serif';
         ctx.fillText(listing.description.slice(0, 52), 36, titleY + 42);
 
@@ -133,7 +133,7 @@ export function AdMakerPage() {
         ctx.fillStyle = '#1E1B4B';
         ctx.font = '700 24px "Noto Sans", sans-serif';
         ctx.fillText('Order via WhatsApp', ctaX, footerY + 34);
-        ctx.fillStyle = '#6B7280';
+        ctx.fillStyle = '#6F6657';
         ctx.font = '600 20px "Noto Sans", sans-serif';
         ctx.fillText(SITE_HOST, ctaX, footerY + 68);
       };
@@ -290,7 +290,7 @@ export function AdMakerPage() {
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-500)' }}>Accent:</span>
-              {['#F59E0B', '#3730A3', '#16A34A', '#D97706'].map((col) => (
+              {['#F59E0B', '#3730A3', '#2B7549', '#D97706'].map((col) => (
                 <button
                   key={col}
                   type="button"
@@ -435,7 +435,7 @@ export function SocialSetupPage() {
       <Seo title={`${t('promote.socialTitle')} | Sapne Sach`} canonicalPath="/me/social-setup" noindex />
       <PageHeader title={t('promote.socialTitle')} backTo="/me" />
       <div className="page-pad">
-        <div className="ss-card" style={{ background: 'var(--indigo-50)', borderColor: '#C7D2FE' }}>
+        <div className="ss-card" style={{ background: 'var(--info-bg)', borderColor: 'var(--info-border)' }}>
           <p style={{ fontSize: '0.92rem', fontWeight: 600, color: 'var(--indigo-900)' }}>
             {t('promote.socialDisclaimer')}
           </p>
@@ -496,7 +496,7 @@ export function SocialSetupPage() {
               </div>
             ))}
 
-            <div className="ss-card" style={{ borderColor: '#C7D2FE', background: 'var(--indigo-50)' }}>
+            <div className="ss-card" style={{ borderColor: 'var(--info-border)', background: 'var(--info-bg)' }}>
               <strong style={{ fontSize: '0.88rem' }}>Ready-to-paste Bio:</strong>
               <p style={{ marginTop: 6, whiteSpace: 'pre-line', fontSize: '0.92rem' }}>
                 {formatBio(activeGuide.bioTemplate)}

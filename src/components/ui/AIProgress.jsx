@@ -72,8 +72,8 @@ export function AIProgress({
         }}
         role="alert"
       >
-        <AlertCircle size={34} color="#DC2626" />
-        <p style={{ fontWeight: 700, color: '#991B1B' }}>{t('aiProgress.error')}</p>
+        <AlertCircle size={34} color="var(--error)" />
+        <p style={{ fontWeight: 700, color: 'var(--error)' }}>{t('aiProgress.error')}</p>
         <div style={{ display: 'grid', gridTemplateColumns: onTypeInstead ? '1fr 1fr' : '1fr', gap: 10, width: '100%' }}>
           {onRetry && (
             <PrimaryButton compact icon={RefreshCw} onClick={onRetry}>
@@ -129,9 +129,9 @@ export function AIProgress({
               }}
             >
               {isDone ? (
-                <CheckCircle2 size={20} color="#16A34A" style={{ flexShrink: 0 }} />
+                <CheckCircle2 size={20} color="var(--success)" style={{ flexShrink: 0 }} />
               ) : isCurrent ? (
-                <Loader2 size={20} color="#D97706" className="spin" style={{ flexShrink: 0 }} />
+                <Loader2 size={20} color="var(--saffron-600)" className="spin" style={{ flexShrink: 0 }} />
               ) : (
                 <span
                   style={{

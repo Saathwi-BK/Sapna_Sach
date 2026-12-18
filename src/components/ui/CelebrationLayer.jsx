@@ -35,7 +35,7 @@ export function CelebrationLayer() {
             particleCount: celebrationEvent.type === 'adShared' ? 28 : 55,
             spread: 65,
             origin: { y: 0.7 },
-            colors: ['#F59E0B', '#3730A3', '#16A34A', '#FEF3C7'],
+            colors: ['#F59E0B', '#3730A3', '#2B7549', '#FEF3C7'],
             disableForReducedMotion: true,
           });
         })

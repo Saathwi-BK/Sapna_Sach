@@ -326,5 +326,10 @@
   "public.termsBody": "AI பரிந்துரைகள் மற்றும் விலை குறிப்புகள் கணிப்புகள் மட்டுமே; வருமான உத்தரவாதம் அல்ல. விண்ணப்பிக்கும் முன் அதிகாரப்பூர்வ தளத்தில் சரிபார்க்கவும்.",
   "imgAlt.posterPreview": "{{title}} விளம்பர போஸ்டர் மாதிரி",
   "imgAlt.shopCardPreview": "{{shopName}} பகிரக்கூடிய QR கடை அட்டை",
-  "imgAlt.shopLogo": "{{shopName}} கடை சின்னம்"
+  "imgAlt.shopLogo": "{{shopName}} கடை சின்னம்",
+  "urgency.dueToday": "இன்று கடைசி",
+  "urgency.dueTomorrow": "நாளை கடைசி",
+  "urgency.daysLeft": "{{count}} நாட்கள் உள்ளன",
+  "urgency.overdueBy": "{{count}} நாள் தாமதம்",
+  "urgency.expiresHours": "{{count}} மணி நேரத்தில் முடியும்"
 }

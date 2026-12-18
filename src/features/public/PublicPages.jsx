@@ -28,7 +28,7 @@ export function AboutPage() {
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <h2 style={{ fontSize: 'var(--fs-h2)' }}>{t('app.tagline')}</h2>
           <p>{t('public.aboutIntro')}</p>
-          <p>{t('app.pitch')}</p>
+          <blockquote style={{ color: 'var(--indigo-900)', fontWeight: 500 }}>{t('app.pitch')}</blockquote>
         </div>
 
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

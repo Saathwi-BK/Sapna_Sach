@@ -18,6 +18,7 @@ import { useApp } from '../../context/AppContext';
 import { extractBuyerNeed } from '../../lib/aiEngine';
 import { Breadcrumbs, buildBreadcrumbJsonLd } from '../../components/seo/Breadcrumbs';
 import { CrossfadeImage } from '../../components/ui/CrossfadeImage';
+import { UrgencyBadge } from '../../components/ui/UrgencyBadge';
 import { Seo } from '../../components/seo/Seo';
 import {
   ConfettiBurst,
@@ -152,7 +153,7 @@ export function MarketPage() {
               {t('market.postNeed')}
             </PrimaryButton>
 
-            {state.needs.map((need) => (
+            {state.needs.map((need, idx) => (
               <div key={need.id} className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <strong style={{ color: 'var(--indigo-900)' }}>{need.extracted?.item || 'Buyer need'}</strong>
@@ -161,7 +162,7 @@ export function MarketPage() {
                 <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500 }}>{need.text}</p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   <span className="ss-chip ss-chip-saffron">{need.extracted?.budget}</span>
-                  <span className="ss-chip">{need.extracted?.date}</span>
+                  <UrgencyBadge daysDelta={idx === 0 ? 1 : 2} />
                   <span className="ss-chip">
                     <MapPin size={13} /> {need.extracted?.city}
                   </span>
@@ -188,7 +189,7 @@ export function MarketPage() {
 
               return (
                 <div key={offer.id} className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                     <span className={`ss-chip ${statusColor}`} style={{ textTransform: 'capitalize' }}>
                       {offer.status === 'accepted' ? (
                         <CheckCircle2 size={14} aria-hidden="true" />
@@ -199,7 +200,11 @@ export function MarketPage() {
                       )}
                       <span>{offer.status}</span>
                     </span>
-                    <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>{offer.createdAt}</span>
+                    {offer.status === 'pending' ? (
+                      <UrgencyBadge hoursDelta={5} />
+                    ) : (
+                      <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>{offer.createdAt}</span>
+                    )}
                   </div>
 
                   <div>
@@ -216,7 +221,7 @@ export function MarketPage() {
                     </span>
                   </div>
 
-                  {offer.note && <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, fontStyle: 'italic' }}>“{offer.note}”</p>}
+                  {offer.note && <blockquote style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-700)' }}>{offer.note}</blockquote>}
 
                   {/* Strict phone masking rule (PRD Section 7.17): phone NEVER in DOM until accepted */}
                   {offer.status !== 'accepted' ? (

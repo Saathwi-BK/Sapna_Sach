@@ -33,8 +33,40 @@ body {
   min-height: 100svh;
 }
 
-p, li, h1, h2, h3, h4 {
+p, li, h1, h2, h3, h4, blockquote {
   overflow-wrap: anywhere;
+}
+
+/* Hanging typographic quote marks (Item 20) */
+blockquote {
+  margin: 0;
+  padding-inline-start: var(--space-3);
+  quotes: "\201C" "\201D" "\2018" "\2019";
+  hanging-punctuation: first;
+}
+
+html:lang(hi) blockquote,
+html:lang(ta) blockquote,
+html:lang(bn) blockquote {
+  quotes: "\201C" "\201D" "\2018" "\2019";
+}
+
+blockquote::before {
+  content: open-quote;
+  color: var(--indigo-700);
+  font-weight: 700;
+}
+
+blockquote::after {
+  content: close-quote;
+  color: var(--indigo-700);
+  font-weight: 700;
+}
+
+@supports not (hanging-punctuation: first) {
+  blockquote {
+    text-indent: -0.45em;
+  }
 }
 
 .app-scroll-area,

@@ -15,6 +15,7 @@ import { useApp } from '../../context/AppContext';
 import { fetchTodayTasks } from '../../lib/mockApi';
 import { DemoDataChip, InlineSpeak, PrimaryButton } from '../../components/ui/Buttons';
 import { InstallPrompt } from '../../components/ui/InstallPrompt';
+import { UrgencyBadge } from '../../components/ui/UrgencyBadge';
 import { WalkthroughSheet } from '../../components/voice/WalkthroughSheet';
 import { Seo, buildWebAppSchema } from '../../components/seo/Seo';
 
@@ -201,6 +202,11 @@ export function HomePage() {
               </div>
               <strong style={{ color: 'var(--indigo-900)', fontSize: 'var(--fs-body)' }}>{seller.shopName}</strong>
               <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-700)', lineHeight: 'var(--lh-caption)', whiteSpace: 'normal' }}>{seller.story}</p>
+              {seller.foundingUntilDays > 0 && (
+                <div>
+                  <UrgencyBadge daysDelta={seller.foundingUntilDays} />
+                </div>
+              )}
               <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-700)' }}>
                 {seller.priceRange} · {seller.city}
               </span>

@@ -326,5 +326,10 @@
   "public.termsBody": "AI পরামর্শ ও দামের ইঙ্গিত কেবল অনুমান, আয়ের নিশ্চয়তা নয়। আবেদনের আগে সরকারি পোর্টালে তথ্য যাচাই করুন।",
   "imgAlt.posterPreview": "{{title}} পণ্যের প্রচারমূলক পোস্টার",
   "imgAlt.shopCardPreview": "{{shopName}} দোকানের QR কার্ড প্রিভিউ",
-  "imgAlt.shopLogo": "{{shopName}} দোকানের প্রতীক"
+  "imgAlt.shopLogo": "{{shopName}} দোকানের প্রতীক",
+  "urgency.dueToday": "আজ শেষ দিন",
+  "urgency.dueTomorrow": "আগামীকাল শেষ",
+  "urgency.daysLeft": "{{count}} দিন বাকি",
+  "urgency.overdueBy": "{{count}} দিন দেরি",
+  "urgency.expiresHours": "{{count}} ঘণ্টায় শেষ"
 }

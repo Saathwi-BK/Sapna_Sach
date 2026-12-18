@@ -326,5 +326,10 @@
   "public.termsBody": "AI सुझाव और कीमत के संकेत केवल अनुमान हैं, कमाई की गारंटी नहीं। आवेदन से पहले आधिकारिक वेबसाइट पर योजना की पुष्टि ज़रूर करें।",
   "imgAlt.posterPreview": "{{title}} के लिए प्रचार पोस्टर",
   "imgAlt.shopCardPreview": "{{shopName}} का शेयर करने योग्य QR शॉप कार्ड",
-  "imgAlt.shopLogo": "{{shopName}} दुकान का प्रतीक"
+  "imgAlt.shopLogo": "{{shopName}} दुकान का प्रतीक",
+  "urgency.dueToday": "आज अंतिम दिन",
+  "urgency.dueTomorrow": "कल अंतिम दिन",
+  "urgency.daysLeft": "{{count}} दिन शेष",
+  "urgency.overdueBy": "{{count}} दिन देरी",
+  "urgency.expiresHours": "{{count}} घंटे में समाप्त"
 }

@@ -16,6 +16,7 @@ import {
 } from '../../components/ui/Buttons';
 import { useCelebrate } from '../../components/ui/CelebrationLayer';
 import { MiddleTruncate } from '../../components/ui/MiddleTruncate';
+import { UrgencyBadge } from '../../components/ui/UrgencyBadge';
 import { Seo } from '../../components/seo/Seo';
 
 const POSTER_TEMPLATES = [
@@ -390,26 +391,29 @@ export function FestivalPlannerPage() {
       <div className="page-pad">
         {FESTIVALS.map((f) => (
           <div key={f.id} className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="ss-chip ss-chip-saffron">
-                <Calendar size={14} /> {f.date}
-              </span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                <span className="ss-chip ss-chip-saffron">
+                  <Calendar size={14} /> {f.date}
+                </span>
+                <UrgencyBadge daysDelta={f.id === 'wedding' ? 3 : f.id === 'pongal' ? 14 : 21} />
+              </div>
               <InlineSpeak text={`${f.name}. ${f.tip}. ${f.offerText}`} />
             </div>
             <h2 style={{ fontSize: 'var(--fs-h2)' }}>{f.name}</h2>
             <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500 }}>{f.tip}</p>
-            <div
+            <blockquote
               style={{
                 background: 'var(--indigo-50)',
-                padding: 10,
+                padding: 'var(--space-3)',
                 borderRadius: 12,
                 fontSize: 'var(--fs-caption)',
                 fontWeight: 600,
                 color: 'var(--indigo-900)',
               }}
             >
-              “{f.offerText}”
-            </div>
+              {f.offerText}
+            </blockquote>
             <PrimaryButton
               compact
               icon={Sparkles}

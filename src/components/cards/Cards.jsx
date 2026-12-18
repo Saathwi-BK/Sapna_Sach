@@ -16,6 +16,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { BottomSheet, DemoDataChip, InlineSpeak, PrimaryButton, SecondaryButton } from '../ui/Buttons';
 import { CrossfadeImage } from '../ui/CrossfadeImage';
+import { UrgencyBadge } from '../ui/UrgencyBadge';
 
 export function ListingCard({ listing, seller, onClick }) {
   const { state, toggleSavedSeller, t } = useApp();
@@ -150,9 +151,7 @@ export function SellerMatchCard({
             {t('match.newNearYou')}
           </span>
           {seller.foundingUntilDays > 0 && (
-            <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--warning)' }}>
-              {t('match.launchWindow', { days: seller.foundingUntilDays })}
-            </span>
+            <UrgencyBadge daysDelta={seller.foundingUntilDays} />
           )}
         </div>
       )}

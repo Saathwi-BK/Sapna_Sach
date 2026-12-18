@@ -388,20 +388,20 @@ export function PublicShopPage() {
         </div>
 
         <AIBox title={t('shop.aiReviewSummary')} speakText="Buyers love fresh taste, neat packing, and warm polite communication.">
-          <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500 }}>
+          <blockquote style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--indigo-900)' }}>
             ⭐ <strong>{seller.rating || 4.9}</strong> ({shopReviews.length || seller.reviewCount} reviews) — Buyers love: <em>fresh homemade quality, less sugar option, on-time delivery</em>.
-          </p>
+          </blockquote>
         </AIBox>
 
         {shopReviews.map((rev) => (
-          <div key={rev.id} className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div key={rev.id} className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <strong>{rev.author}</strong>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: 'var(--warning)', fontWeight: 700 }}>
                 <Star size={14} fill="#F59E0B" color="#F59E0B" /> {rev.rating}
               </span>
             </div>
-            <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500 }}>{rev.text}</p>
+            <blockquote style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-700)' }}>{rev.text}</blockquote>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>
               <span>{rev.date}</span>
               {rev.verified && (

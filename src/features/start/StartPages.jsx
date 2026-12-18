@@ -15,6 +15,7 @@ import 'leaflet/dist/leaflet.css';
 import { useApp } from '../../context/AppContext';
 import { DEMO_START_PLAN, TRUSTED_SITES } from '../../data/demoData';
 import { Breadcrumbs, buildBreadcrumbJsonLd } from '../../components/seo/Breadcrumbs';
+import { UrgencyBadge } from '../../components/ui/UrgencyBadge';
 import { Seo } from '../../components/seo/Seo';
 import {
   AIBox,
@@ -650,6 +651,7 @@ export function StartPlanPage() {
                     <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
                       <span className="ss-chip" style={{ minHeight: 26, fontSize: 'var(--fs-caption)' }}>{step.cost}</span>
                       <span className="ss-chip" style={{ minHeight: 26, fontSize: 'var(--fs-caption)' }}>{step.time}</span>
+                      {isNext && <UrgencyBadge daysDelta={index === 0 ? 0 : 1} />}
                       {step.trustedSiteIds.length > 0 && (
                         <span className="ss-chip ss-chip-indigo" style={{ minHeight: 26, fontSize: 'var(--fs-caption)' }}>
                           Official link

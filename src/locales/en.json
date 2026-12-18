@@ -326,5 +326,10 @@
   "public.termsBody": "AI suggestions and price hints are estimates, not income guarantees. Please verify official government schemes on their linked portals before applying. Demo items are clearly marked as Demo data.",
   "imgAlt.posterPreview": "Promotional poster preview for {{title}}",
   "imgAlt.shopCardPreview": "Shareable QR shop card preview for {{shopName}}",
-  "imgAlt.shopLogo": "{{shopName}} shop emblem"
+  "imgAlt.shopLogo": "{{shopName}} shop emblem",
+  "urgency.dueToday": "Due today",
+  "urgency.dueTomorrow": "Due tomorrow",
+  "urgency.daysLeft": "{{count}} days left",
+  "urgency.overdueBy": "Overdue by {{count}} days",
+  "urgency.expiresHours": "Expires in {{count}} hrs"
 }

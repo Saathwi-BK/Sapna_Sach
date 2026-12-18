@@ -83,6 +83,11 @@ Deal participants can open disputes with `POST /disputes`, read and message
 them through `GET /disputes/:id` and `POST /disputes/:id/messages`, and admins
 can resolve them with `PATCH /admin/disputes/:id`. Suggested dispute steps are
 rule-based and never recommend refunds or money transfers.
+Sellers manage translated FAQ entries through the paginated `/seller-faq`
+collection and its `PATCH`/`DELETE /seller-faq/:id` routes. Chat participants
+can use `POST /sales-agent/:chatId` to get an FAQ-grounded reply and maintain
+an order draft; unclear requests are handed to the seller. Contact details are
+masked from FAQ answers and collected order details.
 All POST requests that create offers, chats, messages, deals, reviews, ratings,
 or subscriptions require `Idempotency-Key`; retries with the same key return the
 original resource.

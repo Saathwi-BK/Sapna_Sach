@@ -267,11 +267,49 @@ model DealChat {
   offer                DealOffer?    @relation(fields: [offerId], references: [id], onDelete: SetNull)
   messages             DealMessage[]
   consents             DealConsent[]
+  orderDraft           DealOrderDraft?
 
   @@unique([participantOneUserId, idempotencyKey])
   @@index([participantOneUserId, createdAt])
   @@index([participantTwoUserId, createdAt])
   @@map("deal_chats")
+}
+
+model DealSellerFaq {
+  id             String   @id @default(uuid()) @db.Uuid
+  sellerUserId   String   @map("seller_user_id")
+  shopId         String   @map("shop_id")
+  idempotencyKey String   @map("idempotency_key") @db.VarChar(128)
+  question       String   @db.VarChar(500)
+  answer         String   @db.VarChar(2000)
+  language       String   @db.VarChar(12)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([sellerUserId, idempotencyKey])
+  @@index([sellerUserId, language, createdAt])
+  @@map("deal_seller_faq")
+}
+
+model DealOrderDraft {
+  id             String   @id @default(uuid()) @db.Uuid
+  chatId         String   @unique @map("chat_id") @db.Uuid
+  sellerUserId   String   @map("seller_user_id")
+  buyerUserId    String   @map("buyer_user_id")
+  idempotencyKey String   @map("idempotency_key") @db.VarChar(128)
+  item           String?  @db.VarChar(300)
+  quantity       String?  @db.VarChar(80)
+  neededBy       String?  @map("needed_by") @db.VarChar(80)
+  notes          String?  @db.VarChar(1000)
+  handOver       Boolean  @default(false) @map("hand_over")
+  handOverReason String?  @map("handover_reason") @db.VarChar(80)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  chat           DealChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@index([sellerUserId, createdAt])
+  @@index([buyerUserId, createdAt])
+  @@map("deal_order_drafts")
 }
 
 model DealMessage {

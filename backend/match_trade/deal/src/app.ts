@@ -12,12 +12,15 @@ import { createModerationRouter } from "./routes/moderationRoutes";
 import { createPrismaModerationService } from "./repositories/prismaModerationRepository";
 import { createPrismaDisputeService } from "./repositories/prismaDisputeRepository";
 import { createDisputeRouter } from "./routes/disputeRoutes";
+import { createSalesRouter } from "./routes/salesRoutes";
+import { createPrismaSalesService } from "./repositories/prismaSalesRepository";
 import type { ChatService } from "./services/chatService";
 import { DealServiceError, type DealService } from "./services/dealService";
 import type { TrustService } from "./services/trustService";
 import type { NotificationService } from "./services/notificationService";
 import type { ModerationService } from "./services/moderationService";
 import type { DisputeService } from "./services/disputeService";
+import type { SalesService } from "./services/salesService";
 import { safetyTips } from "./services/safetyService";
 
 export function createApp(
@@ -27,6 +30,7 @@ export function createApp(
   notificationService: NotificationService = createPrismaNotificationService(),
   moderationService: ModerationService = createPrismaModerationService(),
   disputeService: DisputeService = createPrismaDisputeService(),
+  salesService: SalesService = createPrismaSalesService(),
 ) {
   const app = express();
 
@@ -73,6 +77,7 @@ export function createApp(
   app.use("/api/trade/deal", createNotificationRouter(notificationService));
   app.use("/api/trade/deal", createModerationRouter(moderationService));
   app.use("/api/trade/deal", createDisputeRouter(disputeService));
+  app.use("/api/trade/deal", createSalesRouter(salesService));
 
   app.use(
     (

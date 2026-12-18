@@ -68,7 +68,7 @@ export function AIProgress({
           gap: 12,
           textAlign: 'center',
           alignItems: 'center',
-          padding: 20,
+          padding: 'var(--space-6)',
         }}
         role="alert"
       >

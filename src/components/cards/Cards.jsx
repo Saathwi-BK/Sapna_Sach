@@ -67,7 +67,7 @@ export function ListingCard({ listing, seller, onClick }) {
           </button>
         )}
       </div>
-      <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
+      <div style={{ padding: 'var(--card-pad)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', flex: 1 }}>
         <h3 style={{ fontSize: 'var(--fs-body)', lineHeight: 1.35, color: 'var(--indigo-900)', margin: 0 }}>
           {listing.title}
         </h3>

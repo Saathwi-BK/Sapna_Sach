@@ -16,16 +16,7 @@ export function SiteFooter() {
   ];
 
   return (
-    <footer
-      style={{
-        marginTop: 24,
-        padding: '16px 16px 24px',
-        borderTop: '1px solid var(--line)',
-        background: 'rgba(255, 255, 255, 0.65)',
-        fontSize: 'var(--fs-caption)',
-        fontWeight: 500,
-      }}
-    >
+    <footer className="ss-footer">
       <nav aria-label="Footer navigation" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 14px', justifyContent: 'center' }}>
         {links.map((l) => (
           <Link

@@ -389,10 +389,11 @@ export function ChatThreadPage() {
         <div
           className="ss-card"
           style={{
-            marginTop: showReplySuggestions ? 4 : 'auto',
-            padding: 10,
+            marginTop: showReplySuggestions ? 'var(--space-1)' : 'auto',
+            marginBottom: 'env(safe-area-inset-bottom, 0px)',
+            padding: 'var(--space-3)',
             display: 'flex',
-            gap: 8,
+            gap: 'var(--space-2)',
             alignItems: 'center',
           }}
         >

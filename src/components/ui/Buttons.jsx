@@ -176,21 +176,8 @@ export function PageHeader({ title, subtitle, backTo, rightSlot }) {
   const { t } = useApp();
 
   return (
-    <header
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: 10,
-        padding: '12px 16px 6px',
-        background: 'var(--cream-50)',
-        position: 'sticky',
-        top: 0,
-        zIndex: 20,
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '1 1 180px', minWidth: 0 }}>
+    <header className="ss-page-header">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flex: '1 1 180px', minWidth: 0 }}>
         {backTo && (
           <button
             type="button"

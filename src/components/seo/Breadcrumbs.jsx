@@ -22,7 +22,7 @@ export function buildBreadcrumbJsonLd(items = []) {
 export function Breadcrumbs({ items = [] }) {
   if (!items.length) return null;
   return (
-    <nav aria-label="Breadcrumb" style={{ padding: '4px 16px 0' }}>
+    <nav aria-label="Breadcrumb" className="ss-breadcrumbs">
       <ol
         style={{
           listStyle: 'none',

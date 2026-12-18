@@ -371,7 +371,7 @@ export function PublicShopPage() {
 
         {/* Listings Grid */}
         <h2 style={{ fontSize: 'var(--fs-h2)' }}>Products & Services ({shopListings.length})</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--grid-gutter)' }}>
           {shopListings.map((l) => (
             <ListingCard key={l.id} listing={l} seller={seller} onClick={() => navigate(`/market/listing/${l.id}`)} />
           ))}
@@ -422,9 +422,9 @@ export function PublicShopPage() {
           style={{
             display: 'grid',
             gridTemplateColumns: '1fr 1fr',
-            gap: 10,
+            gap: 'var(--grid-gutter)',
             position: 'sticky',
-            bottom: 8,
+            bottom: 'calc(var(--space-2) + env(safe-area-inset-bottom, 0px))',
             zIndex: 15,
             borderColor: 'var(--saffron-500)',
           }}

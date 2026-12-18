@@ -47,7 +47,7 @@
   --fs-caption: 0.875rem;  /* 14px */
   --lh-caption: 1.4rem;    /* 1.6x for Indic readability */
 
-  /* Spacing (4px grid) */
+  /* Spacing (4/8/12/16/24/32/48 scale) */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -55,6 +55,13 @@
   --space-6: 24px;
   --space-8: 32px;
   --space-12: 48px;
+
+  /* Unified Layout Container */
+  --container-max: 480px;
+  --container-pad: var(--space-4);
+  --card-pad: var(--space-4);
+  --section-gap: var(--space-4);
+  --grid-gutter: var(--space-3);
 
   /* Radii */
   --radius-btn: 16px;

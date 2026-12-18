@@ -87,8 +87,8 @@ export function HomePage() {
       </section>
 
       {/* 3. Journey progress strip */}
-      <section className="ss-card" style={{ padding: '12px 14px' }}>
-        <div style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-700)', marginBottom: 10 }}>
+      <section className="ss-card">
+        <div style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-700)', marginBottom: 'var(--space-3)' }}>
           {t('home.journeyTitle')}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, textAlign: 'center' }}>
@@ -243,12 +243,12 @@ function QuickAction({ icon: Icon, label, onClick }) {
       onClick={onClick}
       className="ss-card ss-card-interactive"
       style={{
-        padding: '10px 6px',
+        padding: 'var(--space-3) var(--space-2)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 6,
+        gap: 'var(--space-2)',
         minHeight: 84,
         textAlign: 'center',
       }}

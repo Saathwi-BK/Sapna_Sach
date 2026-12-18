@@ -62,6 +62,8 @@
   --card-pad: var(--space-4);
   --section-gap: var(--space-4);
   --grid-gutter: var(--space-3);
+  --btn-pad-x: var(--space-4);
+  --btn-pad-compact-x: var(--space-3);
 
   /* Radii */
   --radius-btn: 16px;

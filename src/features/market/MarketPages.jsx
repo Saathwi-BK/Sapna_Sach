@@ -74,10 +74,10 @@ export function MarketPage() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: 6,
+            gridTemplateColumns: 'repeat(auto-fit, minmax(90px, 1fr))',
+            gap: 'var(--space-2)',
             background: '#FFFFFF',
-            padding: 4,
+            padding: 'var(--space-1)',
             borderRadius: 16,
             border: '1px solid var(--line)',
           }}

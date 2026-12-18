@@ -82,10 +82,10 @@ export function TalkToFindPage() {
             value={query}
             onChange={setQuery}
             suggestions={[
-              'Eggless cake for 20 people, Saturday',
-              '20 लोगों के लिए एगलेस केक, शनिवार',
-              'Homemade mango pickle 5 jars',
-              'Handloom cotton saree for wedding',
+              'Eggless cake, 20 people',
+              '20 लोगों के लिए केक',
+              'Mango pickle 5 jars',
+              'Handloom cotton saree',
             ]}
             onSubmit={(val) => handleAnalyze(val)}
             submitLabel="Understand my need"
@@ -148,7 +148,7 @@ export function TalkToFindPage() {
           </AIBox>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <div className="ss-2col-stack">
           <SecondaryButton compact icon={CalendarHeart} onClick={() => navigate('/match/event-bundle')}>
             {t('match.bundleBtn')}
           </SecondaryButton>

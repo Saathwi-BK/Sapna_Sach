@@ -161,7 +161,7 @@ export function HomePage() {
       {/* 4. Quick actions (icons + words, includes Share QR F4) */}
       <section>
         <h2 style={{ fontSize: 'var(--fs-h2)', marginBottom: 10 }}>{t('home.quickActions')}</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+        <div className="ss-qa-grid">
           <QuickAction icon={Megaphone} label={t('home.qaAd')} onClick={() => navigate('/me/ads')} />
           <QuickAction icon={QrCode} label="Share QR" onClick={() => navigate('/me/share')} />
           <QuickAction icon={Search} label={t('home.qaFind')} onClick={() => navigate('/match')} />
@@ -267,7 +267,7 @@ function QuickAction({ icon: Icon, label, onClick }) {
       >
         <Icon size={20} />
       </span>
-      <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-900)', lineHeight: 1.25 }}>
+      <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-900)', lineHeight: 1.25, whiteSpace: 'nowrap' }}>
         {label}
       </span>
     </button>

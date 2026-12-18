@@ -280,7 +280,7 @@ export function ChatThreadPage() {
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <span className="ss-chip" style={{ minHeight: 24, padding: '2px 8px', fontSize: 'var(--fs-caption)', whiteSpace: 'normal', lineHeight: 1.25 }}>
+                  <span className="ss-chip" style={{ minHeight: 28, padding: '2px 10px', fontSize: 'var(--fs-caption)' }}>
                     {getLanguageMeta(msg.originalLang).nativeName}
                     {msg.isAutoReply ? ` · ${t('chat.autoReplyTag')}` : ''}
                   </span>
@@ -369,14 +369,13 @@ export function ChatThreadPage() {
                 <div className="ss-skeleton" style={{ height: 36, width: 140 }} />
               </div>
             ) : (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              <div className="h-scroll">
                 {replyChips.map((chip) => (
                   <button
                     key={chip}
                     type="button"
                     onClick={() => setInput(chip)}
                     className="ss-chip ss-chip-indigo"
-                    style={{ whiteSpace: 'normal', textAlign: 'left', lineHeight: 1.25, padding: '6px 12px' }}
                   >
                     {chip}
                   </button>

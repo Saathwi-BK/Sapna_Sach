@@ -86,7 +86,7 @@ export function MeHubPage() {
           <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-700)' }}>
             {t('me.roleMode')}
           </span>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
             {[
               ['dreamer', t('me.roleDreamer')],
               ['seller', t('me.roleSeller')],
@@ -97,7 +97,7 @@ export function MeHubPage() {
                 type="button"
                 onClick={() => updateUser({ roleMode: id })}
                 className={`ss-chip ${role === id ? 'ss-chip-saffron' : ''}`}
-                style={{ justifyContent: 'center', fontWeight: 700 }}
+                style={{ flex: '1 1 auto', justifyContent: 'center', fontWeight: 700 }}
               >
                 {label}
               </button>
@@ -554,7 +554,7 @@ export function HealthScorePage() {
 
         {/* Weekly Tips */}
         <h2 style={{ fontSize: 'var(--fs-h2)' }}>{t('health.tipsTitle')}</h2>
-        <div className="ss-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+        <div className="ss-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
           <div>
             <strong>Share your WhatsApp poster in 2 groups</strong>
             <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>Takes 2 minutes, brings first enquiries</p>

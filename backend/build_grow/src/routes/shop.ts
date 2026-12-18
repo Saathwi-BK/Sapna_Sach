@@ -106,9 +106,9 @@ export const shopRoutes = [
       return putDoc(deps.db, user.id, 'brandkit', { ...body, logoUrl: logo.url });
     } }),
   route({ method: 'get', path: '/brand-kit', features: [5], summary: 'Get my brand kit', sample: null, handler: async ({ deps, user }) => getDoc(deps.db, user.id, 'brandkit') }),
-  route({ method: 'put', path: '/payment-details', features: [62], summary: 'Own UPI and delivery details. The app never handles money', body: payment, sample: { upiId: 'name@bank', showUpi: false, delivery: true, pickup: true, note: '' },
+  route({ method: 'put', path: '/payment-details', features: [62, 71], summary: 'Own UPI and delivery details. The app never handles money', body: payment, sample: { upiId: 'name@bank', showUpi: false, delivery: true, pickup: true, note: '' },
     handler: async ({ deps, user, body }) => putDoc(deps.db, user.id, 'payment', body) }),
-  route({ method: 'get', path: '/payment-details', features: [62], summary: 'Get my UPI and delivery details', sample: null, handler: async ({ deps, user }) => getDoc(deps.db, user.id, 'payment') }),
+  route({ method: 'get', path: '/payment-details', features: [62, 71], summary: 'Get my UPI and delivery details', sample: null, handler: async ({ deps, user }) => getDoc(deps.db, user.id, 'payment') }),
   route({ method: 'post', path: '/shop/page/draft', features: [6], summary: 'Draft page text and services from my profile', sample: { headline: 'Home Pickles', about: 'Homemade pickles', services: [], aiGuess: true, label: 'AI guess, please check', sample: true },
     handler: async c => {
       const s = await requireShop(c);

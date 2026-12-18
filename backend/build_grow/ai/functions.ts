@@ -12,6 +12,10 @@ export const LANGUAGES = [
 export const LANGUAGE_CODES = LANGUAGES.map(l => l.code) as [string, ...string[]];
 
 export class AiError extends Error {}
+// Thrown before calling the model when the daily budget is used up. Nothing is spent.
+export class AiLimitError extends AiError {}
+// Called before every paid model call; throws AiLimitError to refuse it.
+export type AiBudget = (userId: string | null) => Promise<void>;
 export type Draft<T> = T & { aiGuess: true; label: string; sample: boolean };
 export type AiLog = (e: { userId: string | null; action: string; model: string; sample: boolean; ok: boolean }) => Promise<unknown>;
 
@@ -26,11 +30,12 @@ const list = z.array(str).max(30);
 const num = z.number().nonnegative();
 const confidence = z.enum(['low', 'medium', 'high']);
 
-export function createAi(llm: Llm, log: AiLog) {
+export function createAi(llm: Llm, log: AiLog, budget: AiBudget = async () => {}) {
   async function run<S extends z.ZodTypeAny>(o: {
     userId: string | null; action: string; task: string; shape: string; schema: S;
     input: unknown; sample: z.infer<S>; media?: Media; trusted?: string[]; verbatim?: boolean;
   }): Promise<Draft<z.infer<S>>> {
+    if (!llm.sample) await budget(o.userId);
     let ok = false;
     try {
       const raw = llm.sample ? o.sample : await llm.json(
@@ -55,6 +60,7 @@ export function createAi(llm: Llm, log: AiLog) {
       schema: z.object({ text: str, language: str }), sample: { text: 'I make pickles at home.', language },
     }),
     async speakText(userId: string, text: string) {
+      if (!llm.sample) await budget(userId);
       let ok = false;
       try { const out = await llm.speak(text); ok = true; return { ...out, sample: llm.sample }; }
       catch { throw new AiError('Read aloud is not available right now.'); }

@@ -12,6 +12,14 @@ export const GUIDES: Record<string, { key: string; text: string }[]> = {
   facebook: ['Create a Page', 'Choose a category', 'Paste your About text', 'Add photos', 'Publish your first post'].map((text, i) => ({ key: `s${i + 1}`, text })),
   google_business: ['Open Google Business Profile', 'Add your business name', 'Choose service area (do not show home address)', 'Complete Google verification', 'Add photos and hours'].map((text, i) => ({ key: `s${i + 1}`, text })),
 };
+const PLATFORM_NAMES: Record<string, string> = { whatsapp_business: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', google_business: 'Google Business' };
+// Phase 2 alternative to auto-posting: remind, then the owner shares with the phone's own share sheet.
+const SHARE_STEPS: Record<string, string[]> = {
+  whatsapp_business: ['Tap Share to WhatsApp', 'Choose a chat or your Status', 'Send'],
+  instagram: ['Tap Copy text', 'Open Instagram and add your photo', 'Paste the text and post'],
+  facebook: ['Tap Copy text', 'Open your Facebook Page', 'Paste the text, add a photo and post'],
+  google_business: ['Tap Copy text', 'Open Google Business Profile, Add update', 'Paste the text and post'],
+};
 const cost = z.object({ product: z.string().min(1).max(100), materials: z.array(z.object({ name: z.string().max(80), cost: z.number().nonnegative() })).min(1).max(50), labourHours: z.number().nonnegative(), hourlyRate: z.number().nonnegative(), otherCosts: z.number().nonnegative().default(0), units: z.number().int().positive(), marginPercent: z.number().min(0).max(500) });
 export function calculateCost(i: z.infer<typeof cost>) {
   const r = (n: number) => Math.round(n * 100) / 100;
@@ -61,7 +69,7 @@ export const growRoutes = [
       await deps.db.query('insert into build_reminders (user_id,message,due_at) values ($1,$2,$3)', [user.id, `${f.name} is coming. Plan your offer.`, due.toISOString()]);
       return { ok: true };
     } }),
-  route({ method: 'get', path: '/notifications', features: [10, 14, 34], summary: 'In-app notifications (push is not set up)', sample: [], handler: async ({ deps, user }) => deps.db.query('select id,message,read,created_at from build_notifications where user_id=$1 order by created_at desc limit 50', [user.id]) }),
+  route({ method: 'get', path: '/notifications', features: [10, 14, 34], summary: 'In-app notifications (also sent as Web Push if the browser subscribed)', sample: [], handler: async ({ deps, user }) => deps.db.query('select id,message,read,created_at from build_notifications where user_id=$1 order by created_at desc limit 50', [user.id]) }),
   route({ method: 'post', path: '/notifications/read', features: [10, 14, 34], summary: 'Mark all read', sample: { ok: true }, handler: async ({ deps, user }) => { await deps.db.query('update build_notifications set read=true where user_id=$1', [user.id]); return { ok: true }; } }),
   route({ method: 'get', path: '/social/guides', features: [15], summary: 'Setup steps per platform and my ticks', sample: { guides: GUIDES, done: {} },
     handler: async ({ deps, user }) => ({ guides: GUIDES, done: (await getDoc(deps.db, user.id, 'social')) ?? {} }) }),
@@ -73,17 +81,34 @@ export const growRoutes = [
     } }),
   route({ method: 'post', path: '/social/text', features: [15], summary: 'Pre-filled profile text with copy fields', body: z.object({ platform }), sample: { displayName: 'Home Pickles', bio: '', about: '', ...ai },
     handler: async ({ deps, user, body }) => { const s = await myShop(deps.db, user.id); if (!s) throw bad('Create your shop first'); return deps.ai.generateSocialSetupText(user.id, { platform: body.platform, business: { name: s.name, category: s.category, description: s.description }, language: await userLanguage(deps.db, user.id) }); } }),
-  route({ method: 'post', path: '/social/posts', features: [16], summary: 'Phase 2: draft a post for a schedule', body: z.object({ platform, topic: z.string().min(2).max(300), scheduledAt: z.string().datetime({ offset: true }) }), sample: { id: '00000000-0000-4000-8000-000000000012', data: { status: 'draft' } },
+  route({ method: 'post', path: '/social/posts', features: [16], summary: 'Phase 2: draft a post for a date (owner approves, then shares when reminded)', body: z.object({ platform, topic: z.string().min(2).max(300), scheduledAt: z.string().datetime({ offset: true }) }), sample: { id: '00000000-0000-4000-8000-000000000012', data: { status: 'draft' } },
     handler: async ({ deps, user, body }) => {
       const ad = await deps.ai.generateAd(user.id, { product: body.topic, language: await userLanguage(deps.db, user.id) });
       return addItem(deps.db, user.id, 'social_post', { ...body, text: ad.caption, status: 'draft', aiGuess: true, sample: ad.sample });
     } }),
   route({ method: 'get', path: '/social/posts', features: [16], summary: 'Phase 2: my post queue', sample: [], handler: async ({ deps, user }) => listItems(deps.db, user.id, 'social_post') }),
-  route({ method: 'post', path: '/social/posts/:id/approve', features: [16], summary: 'Phase 2: approve. Nothing is posted: Meta/Google not connected', sample: { status: 'approved', willAutoPost: false },
+  route({ method: 'post', path: '/social/posts/:id/approve', features: [16], summary: 'Approve: at the scheduled time the owner gets a reminder and shares in one tap. Nothing is auto-posted',
+    sample: { status: 'approved', willAutoPost: false, remindAt: '2099-01-01T10:00:00.000Z' },
     handler: async ({ deps, user, params }) => {
-      const r = await deps.db.query(`update build_items set data=jsonb_set(data,'{status}','"approved"') where id=$1 and user_id=$2 and kind='social_post' returning id`, [params.id, user.id]);
-      if (!r.length) throw notFound('Post');
-      return { status: 'approved', willAutoPost: false };
+      const [p] = await deps.db.query<{ data: any }>(`update build_items set data=jsonb_set(data,'{status}','"approved"') where id=$1 and user_id=$2 and kind='social_post' and data->>'status'='draft' returning data`, [params.id, user.id]);
+      if (!p) throw notFound('Draft post');
+      const remindAt = new Date(Math.max(Date.now(), new Date(p.data.scheduledAt).getTime())).toISOString();
+      await deps.db.query('insert into build_reminders (user_id,message,due_at) values ($1,$2,$3)',
+        [user.id, `Time to share your ${PLATFORM_NAMES[p.data.platform] ?? 'social'} post. Open Sapna Sach and tap Share.`, remindAt]);
+      return { status: 'approved', willAutoPost: false, remindAt };
+    } }),
+  route({ method: 'get', path: '/social/posts/:id/share', features: [16], summary: 'Text and links to share an approved post in one tap (use the phone share sheet for photos)',
+    sample: { platform: 'instagram', text: 'Taste of home.', whatsappUrl: 'https://wa.me/?text=Taste%20of%20home.', steps: ['Tap Share', 'Choose Instagram', 'Paste the text'] },
+    handler: async ({ deps, user, params }) => {
+      const [p] = await deps.db.query<{ data: any }>(`select data from build_items where id=$1 and user_id=$2 and kind='social_post' and data->>'status' in ('approved','shared')`, [params.id, user.id]);
+      if (!p) throw notFound('Approved post');
+      return { platform: p.data.platform, text: p.data.text, whatsappUrl: `https://wa.me/?text=${encodeURIComponent(p.data.text)}`, steps: SHARE_STEPS[p.data.platform] ?? [] };
+    } }),
+  route({ method: 'post', path: '/social/posts/:id/shared', features: [16], summary: 'Owner says they posted it', sample: { status: 'shared' },
+    handler: async ({ deps, user, params }) => {
+      const r = await deps.db.query(`update build_items set data=jsonb_set(data,'{status}','"shared"') where id=$1 and user_id=$2 and kind='social_post' and data->>'status'='approved' returning id`, [params.id, user.id]);
+      if (!r.length) throw notFound('Approved post');
+      return { status: 'shared' };
     } }),
   route({ method: 'post', path: '/assistant/chat', features: [30], summary: 'Business helper; reads my data and the trusted list', body: z.object({ message: z.string().min(1).max(2000) }), sample: { answer: 'Start with your costs.', nextStep: 'Open the cost calculator', ...ai },
     handler: async ({ deps, user, body }) => {

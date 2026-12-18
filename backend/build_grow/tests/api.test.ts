@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import request from 'supertest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import sharp from 'sharp';
 import { PGlite } from '@electric-sql/pglite';
 import { loadConfig } from '../src/config.ts';
@@ -12,7 +12,11 @@ import { runJobs } from '../src/jobs.ts';
 import { maskPersonalData } from '../ai/mask.ts';
 import { cleanReply } from '../ai/guard.ts';
 import { renderPoster } from '../ai/poster.ts';
-import { geminiLlm } from '../ai/gemini.ts';
+import { geminiLlm, type Llm } from '../ai/gemini.ts';
+import { createAi, AiLimitError } from '../ai/functions.ts';
+import { dailyAiBudget } from '../src/deps.ts';
+import { checkRegistrationNumber } from '../src/regnumbers.ts';
+import { isPushEndpoint, type Push } from '../src/providers.ts';
 import { verifyAccessToken } from '../../shared/src/auth.ts';
 import type { Db } from '../../shared/src/db.ts';
 
@@ -30,8 +34,9 @@ const PNG = Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), Buffer.al
 const WAV = Buffer.from('RIFF0000WAVEfmt ' + '0'.repeat(40));
 
 beforeAll(async () => {
-  for (const f of ['../../shared/migrations/001_shared.sql', '../migrations/001_build.sql'])
-    await pg.exec(readFileSync(new URL(f, import.meta.url), 'utf8'));
+  for (const dir of ['../../shared/migrations/', '../migrations/'])
+    for (const f of readdirSync(new URL(dir, import.meta.url)).filter(f => f.endsWith('.sql')).sort())
+      await pg.exec(readFileSync(new URL(dir + f, import.meta.url), 'utf8'));
 }, 60_000);
 
 async function login(phone: string) {
@@ -152,6 +157,12 @@ describe('Part 2 API', () => {
     await ok(u.post('/social/text', { platform: 'instagram' }));
     const post = await ok(u.post('/social/posts', { platform: 'instagram', topic: 'pickle', scheduledAt: '2099-01-01T10:00:00Z' }));
     expect((await ok(u.post(`/social/posts/${post.id}/approve`))).willAutoPost).toBe(false);
+    await u.post(`/social/posts/${post.id}/approve`).expect(404);
+    const share = await ok(u.get(`/social/posts/${post.id}/share`));
+    expect(share.whatsappUrl).toMatch(/^https:\/\/wa\.me\/\?text=/);
+    expect(share.steps.length).toBeGreaterThan(0);
+    expect((await ok(u.post(`/social/posts/${post.id}/shared`))).status).toBe('shared');
+    expect(await db.query(`select 1 from build_reminders where user_id=$1 and message like 'Time to share your Instagram post%' and due_at > '2098-12-31'`, [user.user.id])).toHaveLength(1);
     await ok(u.post('/assistant/chat', { message: 'How do I price?' }));
     const c = await ok(u.post('/cost-calculator', { product: 'pickle', materials: [{ name: 'mango', cost: 500 }], labourHours: 2, hourlyRate: 100, units: 10, marginPercent: 30 }));
     expect(c).toMatchObject({ totalCost: 700, costPerUnit: 70, suggestedPricePerUnit: 91 });
@@ -175,7 +186,9 @@ describe('Part 2 API', () => {
     const [v] = await ok(a.get('/admin/verifications'));
     expect((await ok(a.post(`/admin/verifications/${v.id}`, { approve: true }))).verificationLevel).toBe(2);
     await ok(u.file('/verification/business/read', PNG).field('docType', 'fssai'));
-    await ok(u.file('/verification/business', PNG).field('docType', 'fssai').field('registrationNumber', '12345678').field('businessName', 'Home Pickles'));
+    await ok(u.file('/verification/business', PNG).field('docType', 'fssai').field('registrationNumber', '22345678901234').field('businessName', 'Home Pickles'));
+    await u.file('/verification/business', PNG).field('docType', 'gst').field('registrationNumber', '27AAPFU0939F1ZA').field('businessName', 'Home Pickles').expect(400);
+    expect((await ok(u.post('/verification/business/check-number', { docType: 'gst', registrationNumber: '27aapfu0939f1zv' }))).valid).toBe(true);
     await u.post('/verification/id', { consent: true }).expect(503);
   });
 
@@ -242,5 +255,89 @@ describe('stub mode', () => {
   it('is refused in production, as are missing secrets', () => {
     expect(() => loadConfig({ STUB_MODE: 'true', NODE_ENV: 'production' })).toThrow();
     expect(() => loadConfig({ ...secrets, NODE_ENV: 'production' })).toThrow(/GEMINI_API_KEY/);
+  });
+});
+
+describe('registration number checks (feature 52)', () => {
+  it('checks GST check digit and Udyam/FSSAI formats', () => {
+    expect(checkRegistrationNumber('gst', '27AAPFU0939F1ZV').valid).toBe(true);
+    expect(checkRegistrationNumber('gst', '29AAGCB7383J1Z4').valid).toBe(true);
+    expect(checkRegistrationNumber('gst', '27AAPFU0939F1ZA').valid).toBe(false);
+    expect(checkRegistrationNumber('gst', '00AAPFU0939F1ZV').valid).toBe(false);
+    expect(checkRegistrationNumber('udyam', 'udyam-ka-01-0012345').valid).toBe(true);
+    expect(checkRegistrationNumber('udyam', 'UDYAM-KA-1-12345').valid).toBe(false);
+    expect(checkRegistrationNumber('fssai', '12345678901234').valid).toBe(true);
+    expect(checkRegistrationNumber('fssai', '32345678901234').valid).toBe(false);
+    expect(checkRegistrationNumber('licence', 'anything').checked).toBe(false);
+  });
+});
+
+describe('daily AI limit', () => {
+  const paidLlm = (calls: string[]): Llm => ({ model: 'paid', sample: false, async json() { calls.push('json'); return { text: 'hi', language: 'en' }; }, async speak() { calls.push('speak'); return { mime: 'audio/wav', data: Buffer.alloc(1) }; } });
+  it('refuses before calling the model once the limit is reached', async () => {
+    const calls: string[] = [];
+    const ai = createAi(paidLlm(calls), async () => {}, async () => { throw new AiLimitError('limit'); });
+    await expect(ai.transcribeSpeech('u', { mime: 'audio/wav', data: WAV }, 'en')).rejects.toBeInstanceOf(AiLimitError);
+    await expect(ai.speakText('u', 'hi')).rejects.toBeInstanceOf(AiLimitError);
+    expect(calls).toEqual([]);
+  });
+  it('counts paid calls per user and in total over 24 hours', async () => {
+    const [{ id }] = await db.query(`insert into build_users (phone) values ('+919555555555') returning id`);
+    for (let i = 0; i < 2; i++) await db.query(`insert into build_ai_logs (user_id,action,model,sample,ok) values ($1,'x','paid',false,true)`, [id]);
+    await db.query(`insert into build_ai_logs (user_id,action,model,sample,ok,created_at) values ($1,'x','paid',false,true, now() - interval '2 days')`, [id]);
+    await expect(dailyAiBudget(db, 2, 0)(id)).rejects.toBeInstanceOf(AiLimitError);
+    await expect(dailyAiBudget(db, 3, 0)(id)).resolves.toBeUndefined();
+    await expect(dailyAiBudget(db, 0, 1)(null)).rejects.toBeInstanceOf(AiLimitError);
+    await expect(dailyAiBudget(db, 0, 0)(id)).resolves.toBeUndefined();
+  });
+  it('answers 429 ai_daily_limit through the API', async () => {
+    const limited = makeDeps(loadConfig({ ...secrets, AI_DAILY_LIMIT_PER_USER: '1' }), db, deps.sms, storage, paidLlm([]));
+    const app2 = createApp(limited);
+    const phone = '+919666666666';
+    await request(app2).post('/api/build/auth/otp/request').send({ phone }).expect(200);
+    const t = (await request(app2).post('/api/build/auth/otp/verify').send({ phone, code: sent[phone] })).body.data.accessToken;
+    const call = () => request(app2).post('/api/build/speech/transcribe').set('authorization', `Bearer ${t}`).attach('file', WAV, 'x');
+    expect((await call()).status).toBe(200);
+    const r = await call();
+    expect(r.status).toBe(429);
+    expect(r.body.error.code).toBe('ai_daily_limit');
+  });
+});
+
+describe('web push', () => {
+  it('accepts only real browser push services', () => {
+    expect(isPushEndpoint('https://fcm.googleapis.com/fcm/send/abc')).toBe(true);
+    expect(isPushEndpoint('https://web.push.apple.com/xyz')).toBe(true);
+    expect(isPushEndpoint('https://wns2-par02p.notify.windows.com/w/?token=1')).toBe(true);
+    expect(isPushEndpoint('http://fcm.googleapis.com/x')).toBe(false);
+    expect(isPushEndpoint('https://evil.example/fcm.googleapis.com')).toBe(false);
+    expect(isPushEndpoint('https://169.254.169.254/latest')).toBe(false);
+  });
+  it('subscribes, pushes new notifications once and drops dead subscriptions', async () => {
+    const out: string[] = [];
+    const fake: Push = { enabled: true, publicKey: 'pub', async send(s, p: any) { out.push(`${s.endpoint}|${p.body}`); return s.endpoint.endsWith('dead') ? 'gone' : 'ok'; } };
+    const pd = makeDeps(config, db, deps.sms, storage, undefined, fetch, fake);
+    const app3 = createApp(pd);
+    const phone = '+919777777777';
+    await request(app3).post('/api/build/auth/otp/request').send({ phone }).expect(200);
+    const login3 = (await request(app3).post('/api/build/auth/otp/verify').send({ phone, code: sent[phone] })).body.data;
+    expect((await request(app3).get('/api/build/push/public-key')).body.data).toEqual({ enabled: true, publicKey: 'pub' });
+    const keys = { p256dh: 'p'.repeat(20), auth: 'a'.repeat(16) };
+    await request(app3).post('/api/build/push/subscribe').set('authorization', `Bearer ${login3.accessToken}`).send({ endpoint: 'https://evil.example/x', keys }).expect(400);
+    for (const endpoint of ['https://fcm.googleapis.com/fcm/send/live', 'https://fcm.googleapis.com/fcm/send/dead'])
+      await request(app3).post('/api/build/push/subscribe').set('authorization', `Bearer ${login3.accessToken}`).send({ endpoint, keys }).expect(200);
+    await db.query(`update build_notifications set pushed=true`);
+    await db.query(`insert into build_reminders (user_id,message,due_at) values ($1,'Diwali is coming. Plan your offer.', now() - interval '1 minute')`, [login3.user.id]);
+    await runJobs(db, fake);
+    expect(out.sort()).toEqual(['https://fcm.googleapis.com/fcm/send/dead|Diwali is coming. Plan your offer.', 'https://fcm.googleapis.com/fcm/send/live|Diwali is coming. Plan your offer.']);
+    await runJobs(db, fake);
+    expect(out).toHaveLength(2);
+    expect(await db.query('select endpoint from build_push_subscriptions where user_id=$1', [login3.user.id])).toEqual([{ endpoint: 'https://fcm.googleapis.com/fcm/send/live' }]);
+  });
+  it('refuses subscriptions when push keys are not set', async () => {
+    app = createApp(deps);
+    const l = await login('+919888888888');
+    expect((await ok(request(app).get('/api/build/push/public-key'))).enabled).toBe(false);
+    await as(l.accessToken).post('/push/subscribe', { endpoint: 'https://fcm.googleapis.com/fcm/send/z', keys: { p256dh: 'p'.repeat(20), auth: 'a'.repeat(16) } }).expect(400);
   });
 });

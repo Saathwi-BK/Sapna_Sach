@@ -3,6 +3,7 @@ import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import type { Db } from '../../../shared/src/db.ts';
 import { route, bad, notFound, HttpError, saveFile, sniff, sha256, consent } from '../lib.ts';
+import { checkRegistrationNumber } from '../regnumbers.ts';
 
 // PROPOSED level rule (agree with Part 3). Layers count in order:
 // 0 none, 1 phone, 2 + live work, 3 + business proof, 4 + government ID.
@@ -24,6 +25,7 @@ export async function refreshShopBadges(db: Db, userId: string) {
   return { verificationLevel: level, badges };
 }
 
+const docType = z.enum(['gst', 'udyam', 'fssai', 'licence']);
 const sample = { id: '00000000-0000-4000-8000-000000000010', status: 'pending', message: 'A person will review this' };
 
 export const trustRoutes = [
@@ -62,18 +64,24 @@ export const trustRoutes = [
       return { ...v, message: 'A person will review this' };
     } }),
   route({ method: 'post', path: '/verification/business/read', features: [52], summary: 'OCR a GST/Udyam/FSSAI/licence photo into a draft (not saved)', upload: { kinds: ['image', 'pdf'], required: true },
-    body: z.object({ docType: z.enum(['gst', 'udyam', 'fssai', 'licence']) }), sample: { registrationNumber: 'SAMPLE-123', businessName: 'Home Pickles', validUntil: null, aiGuess: true, label: 'AI guess, please check', sample: true },
+    body: z.object({ docType }), sample: { registrationNumber: 'SAMPLE-123', businessName: 'Home Pickles', validUntil: null, aiGuess: true, label: 'AI guess, please check', sample: true, numberCheck: { checked: false, valid: true, normalised: 'SAMPLE-123', reason: 'Sample' } },
     handler: async ({ deps, user, body, file }) => {
       const t = sniff(file!.buffer)!;
-      return deps.ai.readDocument(user.id, { mime: t.mime, data: file!.buffer }, body.docType);
+      const r = await deps.ai.readDocument(user.id, { mime: t.mime, data: file!.buffer }, body.docType);
+      return { ...r, numberCheck: r.registrationNumber ? checkRegistrationNumber(body.docType, r.registrationNumber) : null };
     } }),
+  route({ method: 'post', path: '/verification/business/check-number', features: [52], summary: 'Free offline format check (GST also checks its last digit). Does not prove registration',
+    body: z.object({ docType, registrationNumber: z.string().min(1).max(40) }), sample: { checked: true, valid: true, normalised: '27AAPFU0939F1ZV', reason: 'Format and check digit are correct' },
+    handler: async ({ body }) => checkRegistrationNumber(body.docType, body.registrationNumber) }),
   route({ method: 'post', path: '/verification/business', features: [52], summary: 'Submit confirmed details and document for review', upload: { kinds: ['image', 'pdf'], required: true },
-    body: z.object({ docType: z.enum(['gst', 'udyam', 'fssai', 'licence']), registrationNumber: z.string().min(4).max(40), businessName: z.string().min(2).max(120) }), sample,
+    body: z.object({ docType, registrationNumber: z.string().min(4).max(40), businessName: z.string().min(2).max(120) }), sample,
     handler: async ({ deps, user, body, file }) => {
+      const numberCheck = checkRegistrationNumber(body.docType, body.registrationNumber);
+      if (!numberCheck.valid) throw bad(numberCheck.reason);
       const t = sniff(file!.buffer)!;
       const f = await saveFile(deps, user.id, 'business_proof', file!.buffer, t.mime, t.ext, false);
       const [v] = await deps.db.query(`insert into build_verifications (user_id,type,status,details,file_id) values ($1,'business','pending',$2,$3) returning id, status`,
-        [user.id, JSON.stringify(body), f.id]);
+        [user.id, JSON.stringify({ ...body, registrationNumber: numberCheck.normalised, numberCheck }), f.id]);
       return { ...v, message: 'A person will check this on the government portal' };
     } }),
   route({ method: 'post', path: '/verification/id', features: [53], summary: 'Optional ID check. Returns 503 until a licensed provider is added', body: z.object({ consent: z.literal(true) }), sample: { available: false, message: 'ID check is not available yet' },

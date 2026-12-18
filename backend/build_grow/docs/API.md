@@ -398,7 +398,7 @@ null
 
 Own UPI and delivery details. The app never handles money
 
-Access: user · Features: 62
+Access: user · Features: 62, 71
 
 Body:
 ```json
@@ -414,7 +414,7 @@ Sample `data`:
 
 Get my UPI and delivery details
 
-Access: user · Features: 62
+Access: user · Features: 62, 71
 
 Sample `data`:
 ```json
@@ -861,7 +861,7 @@ Sample `data`:
 
 ## GET /notifications
 
-In-app notifications (push is not set up)
+In-app notifications (also sent as Web Push if the browser subscribed)
 
 Access: user · Features: 10, 14, 34
 
@@ -926,7 +926,7 @@ Sample `data`:
 
 ## POST /social/posts
 
-Phase 2: draft a post for a schedule
+Phase 2: draft a post for a date (owner approves, then shares when reminded)
 
 Access: user · Features: 16
 
@@ -953,13 +953,35 @@ Sample `data`:
 
 ## POST /social/posts/:id/approve
 
-Phase 2: approve. Nothing is posted: Meta/Google not connected
+Approve: at the scheduled time the owner gets a reminder and shares in one tap. Nothing is auto-posted
 
 Access: user · Features: 16
 
 Sample `data`:
 ```json
-{"status":"approved","willAutoPost":false}
+{"status":"approved","willAutoPost":false,"remindAt":"2099-01-01T10:00:00.000Z"}
+```
+
+## GET /social/posts/:id/share
+
+Text and links to share an approved post in one tap (use the phone share sheet for photos)
+
+Access: user · Features: 16
+
+Sample `data`:
+```json
+{"platform":"instagram","text":"Taste of home.","whatsappUrl":"https://wa.me/?text=Taste%20of%20home.","steps":["Tap Share","Choose Instagram","Paste the text"]}
+```
+
+## POST /social/posts/:id/shared
+
+Owner says they posted it
+
+Access: user · Features: 16
+
+Sample `data`:
+```json
+{"status":"shared"}
 ```
 
 ## POST /assistant/chat
@@ -1136,7 +1158,23 @@ Body:
 
 Sample `data`:
 ```json
-{"registrationNumber":"SAMPLE-123","businessName":"Home Pickles","validUntil":null,"aiGuess":true,"label":"AI guess, please check","sample":true}
+{"registrationNumber":"SAMPLE-123","businessName":"Home Pickles","validUntil":null,"aiGuess":true,"label":"AI guess, please check","sample":true,"numberCheck":{"checked":false,"valid":true,"normalised":"SAMPLE-123","reason":"Sample"}}
+```
+
+## POST /verification/business/check-number
+
+Free offline format check (GST also checks its last digit). Does not prove registration
+
+Access: user · Features: 52
+
+Body:
+```json
+{"type":"object","properties":{"docType":{"type":"string","enum":["gst","udyam","fssai","licence"]},"registrationNumber":{"type":"string","minLength":1,"maxLength":40}},"required":["docType","registrationNumber"]}
+```
+
+Sample `data`:
+```json
+{"checked":true,"valid":true,"normalised":"27AAPFU0939F1ZV","reason":"Format and check digit are correct"}
 ```
 
 ## POST /verification/business
@@ -1351,4 +1389,58 @@ Body:
 Sample `data`:
 ```json
 {"ok":true}
+```
+
+## GET /push/public-key
+
+VAPID public key for PushManager.subscribe (null = push is off)
+
+Access: none · Features: 10, 14, 34
+
+Sample `data`:
+```json
+{"enabled":false,"publicKey":null}
+```
+
+## POST /push/subscribe
+
+Save this browser's push subscription (send PushSubscription.toJSON())
+
+Access: user · Features: 10, 14, 34, 70
+
+Body:
+```json
+{"type":"object","properties":{"endpoint":{"type":"string","maxLength":1000,"format":"uri"},"keys":{"type":"object","properties":{"p256dh":{"type":"string","minLength":10,"maxLength":200},"auth":{"type":"string","minLength":8,"maxLength":100}},"required":["p256dh","auth"]}},"required":["endpoint","keys"]}
+```
+
+Sample `data`:
+```json
+{"ok":true}
+```
+
+## DELETE /push/subscribe
+
+Stop push on this browser
+
+Access: user · Features: 10, 14, 34, 70
+
+Body:
+```json
+{"type":"object","properties":{"endpoint":{"type":"string","maxLength":1000}},"required":["endpoint"]}
+```
+
+Sample `data`:
+```json
+{"ok":true}
+```
+
+## GET /admin/ai-usage
+
+Paid AI calls in the last 24 hours against the daily limits
+
+Access: admin · Features: 69
+
+Sample `data`:
+```json
+{"last24h":12,"failed":1,"limitTotal":1500,"limitPerUser":40,"byAction":[{"action":"generateAd","n":5}]}
 ```

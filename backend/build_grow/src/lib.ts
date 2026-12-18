@@ -4,9 +4,9 @@ import type { Db } from '../../shared/src/db.ts';
 import type { AuthUser } from '../../shared/src/auth.ts';
 import type { Config } from './config.ts';
 import type { Ai } from '../ai/functions.ts';
-import type { Sms, Storage } from './providers.ts';
+import type { Push, Sms, Storage } from './providers.ts';
 
-export interface Deps { config: Config; db: Db; ai: Ai; sms: Sms; storage: Storage; fetch: typeof fetch }
+export interface Deps { config: Config; db: Db; ai: Ai; sms: Sms; storage: Storage; fetch: typeof fetch; push: Push }
 export interface Upload { buffer: Buffer; mimetype: string }
 export interface Ctx { deps: Deps; user: AuthUser; body: any; params: Record<string, string>; query: Record<string, any>; file?: Upload }
 

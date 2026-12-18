@@ -4,7 +4,7 @@ import cors from 'cors';
 import multer from 'multer';
 import { rateLimit } from 'express-rate-limit';
 import { requireAuth } from '../../shared/src/auth.ts';
-import { AiError } from '../ai/functions.ts';
+import { AiError, AiLimitError } from '../ai/functions.ts';
 import { routes } from './routes/index.ts';
 import { HttpError, sniff, type Deps, type Route } from './lib.ts';
 
@@ -58,6 +58,7 @@ export function createApp(deps: Deps, list: Route[] = routes) {
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const [status, code, message] =
       err instanceof HttpError ? [err.status, err.code, err.message]
+      : err instanceof AiLimitError ? [429, 'ai_daily_limit', err.message]
       : err instanceof AiError ? [503, 'ai_unavailable', err.message]
       : err instanceof multer.MulterError ? [400, 'bad_upload', 'The file is too large or the upload is invalid']
       : err?.type === 'entity.parse.failed' ? [400, 'bad_request', 'Invalid JSON']

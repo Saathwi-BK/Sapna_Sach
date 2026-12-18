@@ -30,11 +30,17 @@ After first setup an admin (ADMIN_PHONES) must check and activate trusted source
 ## Not finished or not connected
 - Gemini, real SMS, Supabase and Google sign-in have not been tried against the live services.
 - Government ID check (53): returns 503. Needs a licensed provider.
-- Business proof (52): AI reads the document and an admin checks it. No portal integration.
-- Auto-posting (16, Phase 2): drafts and approval only. Nothing is posted.
+- Business proof (52): AI reads the document, a free offline check catches wrong GST/Udyam/FSSAI
+  numbers (GST check digit included), and an admin checks it. No government portal integration.
+- Auto-posting (16, Phase 2): nothing is auto-posted. Approved posts create a reminder at the
+  scheduled time and the owner shares in one tap (WhatsApp link, or copy text for other apps).
 - Posters and logos are SVG; PNG export is not built. Check Indian-script rendering on phones.
-- Notifications are in-app only. No push.
-- Rate limits are per server process. Add a daily AI spending limit before launch.
+- Notifications: in-app always; Web Push when VAPID keys are set. Part 1's service worker must
+  handle the `push` event (payload `{title, body, url}`) and call `PushManager.subscribe` with
+  `GET /push/public-key`. Not tried on real phones. On iPhone push needs the app installed.
+- Rate limits are per server process. A daily AI limit (per user and total, last 24 hours) refuses
+  paid Gemini calls with 429 `ai_daily_limit`; admins see usage at `GET /admin/ai-usage`.
+  Also set a budget alert in Google Cloud billing.
 - Personal-data masking is pattern based. Photos and audio go to Gemini unmasked.
 - Videos are not AI-checked; a person reviews all live work proof.
 - Not deployed.

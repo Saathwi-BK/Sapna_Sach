@@ -20,6 +20,12 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     smsToken: env.SMS_WEBHOOK_TOKEN ?? '',
     googleClientId: env.GOOGLE_CLIENT_ID ?? '',
     translateUrl: env.PART3_TRANSLATE_URL ?? '',
+    // Daily AI spending limit: paid model calls in the last 24 hours. 0 turns a limit off.
+    aiDailyPerUser: Number(env.AI_DAILY_LIMIT_PER_USER ?? 40),
+    aiDailyTotal: Number(env.AI_DAILY_LIMIT_TOTAL ?? 1500),
+    vapidPublicKey: env.VAPID_PUBLIC_KEY ?? '',
+    vapidPrivateKey: env.VAPID_PRIVATE_KEY ?? '',
+    vapidSubject: env.VAPID_SUBJECT ?? '',
   };
   if (stub) {
     if (production) throw new Error('STUB_MODE is not allowed in production');

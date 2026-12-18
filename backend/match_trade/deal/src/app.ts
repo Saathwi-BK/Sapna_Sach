@@ -16,6 +16,8 @@ import { createSalesRouter } from "./routes/salesRoutes";
 import { createPrismaSalesService } from "./repositories/prismaSalesRepository";
 import { createB2BRouter } from "./routes/b2bRoutes";
 import { createPrismaB2BService } from "./repositories/prismaB2BRepository";
+import { createAnalyticsRouter } from "./routes/analyticsRoutes";
+import { createPrismaAnalyticsService } from "./repositories/prismaAnalyticsRepository";
 import type { ChatService } from "./services/chatService";
 import { DealServiceError, type DealService } from "./services/dealService";
 import type { TrustService } from "./services/trustService";
@@ -24,6 +26,7 @@ import type { ModerationService } from "./services/moderationService";
 import type { DisputeService } from "./services/disputeService";
 import type { SalesService } from "./services/salesService";
 import type { B2BService } from "./services/b2bService";
+import type { AnalyticsService } from "./services/analyticsService";
 import { safetyTips } from "./services/safetyService";
 
 export function createApp(
@@ -35,6 +38,7 @@ export function createApp(
   disputeService: DisputeService = createPrismaDisputeService(),
   salesService: SalesService = createPrismaSalesService(),
   b2bService: B2BService = createPrismaB2BService(),
+  analyticsService: AnalyticsService = createPrismaAnalyticsService(),
 ) {
   const app = express();
 
@@ -83,6 +87,7 @@ export function createApp(
   app.use("/api/trade/deal", createDisputeRouter(disputeService));
   app.use("/api/trade/deal", createSalesRouter(salesService));
   app.use("/api/trade/deal", createB2BRouter(b2bService));
+  app.use("/api/trade/deal", createAnalyticsRouter(analyticsService));
 
   app.use(
     (

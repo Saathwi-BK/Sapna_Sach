@@ -21,6 +21,7 @@ enum DealNotificationType {
   OFFER_REJECTED
   NEW_MESSAGE
   REVIEW_RECEIVED
+  DEAL_FOLLOW_UP
 
   @@map("deal_notification_type")
 }
@@ -184,6 +185,7 @@ model Deal {
   buyerDoneAt              DateTime?           @map("buyer_done_at") @db.Timestamptz(6)
   sellerDoneAt             DateTime?           @map("seller_done_at") @db.Timestamptz(6)
   doneAt                   DateTime?           @map("done_at") @db.Timestamptz(6)
+  followUpSentAt           DateTime?           @map("follow_up_sent_at") @db.Timestamptz(6)
   createdAt                DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   offer                    DealOffer?          @relation(fields: [offerId], references: [id], onDelete: Cascade)
   quote                    DealQuote?          @relation(fields: [quoteId], references: [id], onDelete: Cascade)

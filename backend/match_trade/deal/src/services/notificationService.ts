@@ -1,12 +1,14 @@
 import { DealServiceError, type AuthenticatedUser } from "./dealService";
 import { maskPersonalData } from "./chatService";
+import { followUpMessage } from "./analyticsService";
 
 export type DealNotificationType =
   | "NEW_OFFER"
   | "OFFER_ACCEPTED"
   | "OFFER_REJECTED"
   | "NEW_MESSAGE"
-  | "REVIEW_RECEIVED";
+  | "REVIEW_RECEIVED"
+  | "DEAL_FOLLOW_UP";
 
 export interface NotificationRecord {
   id: string;
@@ -93,6 +95,7 @@ const notificationMessages: Record<DealNotificationType, string> = {
   OFFER_REJECTED: "Your offer was rejected.",
   NEW_MESSAGE: "You received a new chat message.",
   REVIEW_RECEIVED: "You received a new review.",
+  DEAL_FOLLOW_UP: followUpMessage({}, "en"),
 };
 
 export function createNotificationService(

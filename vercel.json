@@ -31,7 +31,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!assets/|api/|sitemap\\.xml$|robots\\.txt$|llms\\.txt$|site\\.webmanifest$|favicon\\.ico$|favicon\\.svg$|apple-touch-icon\\.png$|icon-192\\.png$|icon-512\\.png$|icon-maskable\\.png$|og-default\\.png$|sw\\.js$).*)",
+      "source": "/((?!assets/|api/|fonts/|sitemap\\.xml$|robots\\.txt$|llms\\.txt$|site\\.webmanifest$|favicon\\.ico$|favicon\\.svg$|apple-touch-icon\\.png$|icon-192\\.png$|icon-512\\.png$|icon-maskable\\.png$|og-default\\.png$|sw\\.js$).*)",
       "destination": "/index.html"
     }
   ],

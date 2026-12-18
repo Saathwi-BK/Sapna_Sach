@@ -83,6 +83,7 @@ export function ListingCard({ listing, seller, onClick }) {
       <button
         type="button"
         onClick={onClick}
+        className="ss-card-content-btn"
         style={{
           padding: 'var(--card-pad)',
           display: 'flex',
@@ -94,20 +95,21 @@ export function ListingCard({ listing, seller, onClick }) {
           textAlign: 'left',
           cursor: 'pointer',
           width: '100%',
+          minWidth: 0,
         }}
       >
-        <h3 style={{ fontSize: 'var(--fs-body)', lineHeight: 1.35, color: 'var(--indigo-900)', margin: 0 }}>
+        <h3 style={{ fontSize: 'var(--fs-body)', lineHeight: 1.35, color: 'var(--indigo-900)', margin: 0, whiteSpace: 'normal' }}>
           {listing.title}
         </h3>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, width: '100%' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, width: '100%' }}>
           <strong style={{ color: 'var(--indigo-700)', fontSize: 'var(--fs-body)' }}>₹{listing.price}</strong>
           <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
             <MapPin size={13} /> {listing.city}
           </span>
         </div>
         {seller && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4, marginTop: 'auto', paddingTop: 4, width: '100%' }}>
-            <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-700)', fontWeight: 600 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginTop: 'auto', paddingTop: 4, width: '100%' }}>
+            <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-700)', fontWeight: 600, whiteSpace: 'normal' }}>
               {seller.shopName}
             </span>
             <span className="ss-chip" style={{ minHeight: 24, padding: '1px 8px', fontSize: 'var(--fs-caption)' }}>

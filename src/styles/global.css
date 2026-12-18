@@ -103,6 +103,7 @@ input,
 textarea,
 select {
   font-family: inherit;
+  font-size: var(--fs-body);
 }
 
 :focus-visible {

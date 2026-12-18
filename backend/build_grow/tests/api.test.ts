@@ -18,6 +18,7 @@ import { dailyAiBudget } from '../src/deps.ts';
 import { checkRegistrationNumber } from '../src/regnumbers.ts';
 import { isPushEndpoint, type Push } from '../src/providers.ts';
 import { verifyAccessToken } from '../../shared/src/auth.ts';
+import { getContactPhone } from '../../shared/src/contact.ts';
 import type { Db } from '../../shared/src/db.ts';
 
 const secrets = { AUTH_JWT_SECRET: 'j'.repeat(40), OTP_SECRET: 'o'.repeat(40), ADMIN_PHONES: '+919000000000' };
@@ -37,6 +38,10 @@ beforeAll(async () => {
   for (const dir of ['../../shared/migrations/', '../migrations/'])
     for (const f of readdirSync(new URL(dir, import.meta.url)).filter(f => f.endsWith('.sql')).sort())
       await pg.exec(readFileSync(new URL(dir + f, import.meta.url), 'utf8'));
+  // shop_stats belongs to Part 3. Same shape as Part 3's Prisma migration, for tests only.
+  await pg.exec(`create table shop_stats (shop_id text primary key, response_time_avg double precision, rating_avg double precision not null default 0,
+    review_count int not null default 0, deals_done int not null default 0, offers_received int not null default 0, last_active timestamptz, updated_at timestamptz not null default now());
+    alter table shop_stats enable row level security;`);
 }, 60_000);
 
 async function login(phone: string) {
@@ -169,7 +174,7 @@ describe('Part 2 API', () => {
     const before = await ok(u.get('/health-score'));
     expect(before.hasActivityData).toBe(false);
     const [s] = await db.query('select id from shops where "ownerId"=$1', [user.user.id]);
-    await db.query('insert into shop_stats ("shopId","responseTimeAvg","ratingAvg","reviewCount") values ($1,30,5,12)', [s.id]);
+    await db.query('insert into shop_stats (shop_id,response_time_avg,rating_avg,review_count) values ($1,30,5,12)', [s.id]);
     expect((await ok(u.get('/health-score'))).hasActivityData).toBe(true);
     await ok(u.post('/coach/tips'));
     const [g] = await ok(u.get('/coach/goals'));
@@ -457,5 +462,55 @@ describe('Part 3 translate and Today card', () => {
     expect(t.length).toBeLessThanOrEqual(3);
     await ok(me.put('/me/basics', { name: 'Selvi', userType: 'buyer' }));
     expect((await ok(me.get('/today'))).tasks).toEqual([]);
+  });
+});
+
+describe('Gemini busy handling', () => {
+  const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  const ok = () => reply({ candidates: [{ content: { parts: [{ text: '{"a":1}' }] } }] });
+  it('retries the main model once, then uses the backup model', async () => {
+    const seen: string[] = [];
+    const f = (async (url: string) => { const m = String(url).split('/models/')[1].split(':')[0]; seen.push(m); return m === 'backup' ? ok() : reply({ error: {} }, 503); }) as typeof fetch;
+    expect(await geminiLlm('k', 'main', 'tts', f, ['backup']).json('s', 'i')).toEqual({ a: 1 });
+    expect(seen).toEqual(['main', 'main', 'backup']);
+  });
+  it('does not retry a real error such as a bad request', async () => {
+    const seen: string[] = [];
+    const f = (async (url: string) => { seen.push(String(url)); return reply({ error: {} }, 400); }) as typeof fetch;
+    await expect(geminiLlm('k', 'main', 'tts', f, ['backup']).json('s', 'i')).rejects.toThrow('400');
+    expect(seen.length).toBe(1);
+  });
+});
+
+describe('Gemini slow model', () => {
+  it('a model that hangs is not retried; the backup is tried at once', async () => {
+    const seen: string[] = [];
+    const f = (async (url: string) => {
+      const m = String(url).split('/models/')[1].split(':')[0]; seen.push(m);
+      if (m === 'main') throw new DOMException('timeout', 'TimeoutError');
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"a":2}' }] } }] }), { status: 200 });
+    }) as typeof fetch;
+    expect(await geminiLlm('k', 'main', 'tts', f, ['backup']).json('s', 'i')).toEqual({ a: 2 });
+    expect(seen).toEqual(['main', 'backup']);
+  });
+});
+
+describe('getContactPhone (shared with Part 3)', () => {
+  it('returns the phone only when the owner turned it on', async () => {
+    app = createApp(deps);
+    const phone = '+919811122233';
+    const s = await login(phone); const u = as(s.accessToken);
+    expect(await getContactPhone(db, s.user.id)).toBeNull();                 // no shop yet
+    await ok(u.put('/shop', { name: 'Contact Test', category: 'food', languages: ['en'] }));
+    await ok(u.put('/shop/page', { headline: 'Hi', about: '', services: [] }));
+    expect(await getContactPhone(db, s.user.id)).toBeNull();                 // not turned on
+    await ok(u.put('/shop/page', { headline: 'Hi', about: '', services: [], showContact: true }));
+    expect(await getContactPhone(db, s.user.id)).toBe(phone);                // turned on
+    await ok(u.put('/shop/page', { headline: 'Hi', about: '', services: [], showContact: false }));
+    expect(await getContactPhone(db, s.user.id)).toBeNull();                 // turned off again
+    await ok(u.put('/shop/page', { headline: 'Hi', about: '', services: [], showContact: true }));
+    await ok(u.del('/me', { confirm: 'DELETE' }));
+    expect(await getContactPhone(db, s.user.id)).toBeNull();                 // account deleted
+    expect(await getContactPhone(db, 'not-a-uuid')).toBeNull();
   });
 });

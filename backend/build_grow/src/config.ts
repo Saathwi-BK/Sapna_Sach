@@ -15,6 +15,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     geminiKey: env.GEMINI_API_KEY ?? '',
     geminiModel: env.GEMINI_MODEL || 'gemini-3.8-flash',
     ttsModel: env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts',
+    // Tried in order when the main model is busy (503/429) or too slow.
+    geminiFallbacks: (env.GEMINI_FALLBACK_MODELS ?? 'gemini-flash-latest,gemini-3-flash-preview,gemini-flash-lite-latest').split(',').map(s => s.trim()).filter(Boolean),
     smsProvider: env.SMS_PROVIDER || 'console',
     smsUrl: env.SMS_WEBHOOK_URL ?? '',
     smsToken: env.SMS_WEBHOOK_TOKEN ?? '',

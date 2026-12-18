@@ -15,21 +15,46 @@ export function pcmToWav(pcm: Buffer, rate = 24000): Buffer {
   return Buffer.concat([h, pcm]);
 }
 
-export function geminiLlm(key: string, model: string, ttsModel: string, doFetch: typeof fetch = fetch): Llm {
-  async function call(m: string, body: unknown): Promise<any> {
-    const r = await doFetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify(body), signal: AbortSignal.timeout(45_000),
-    });
-    if (!r.ok) throw new Error(`Gemini returned ${r.status}`);
+class BusyError extends Error { constructor(msg: string, public slow = false) { super(msg); } }
+
+export function geminiLlm(key: string, model: string, ttsModel: string, doFetch: typeof fetch = fetch, fallbacks: string[] = [], timeoutMs = 25_000): Llm {
+  async function once(m: string, body: unknown): Promise<any> {
+    let r: Response;
+    try {
+      r = await doFetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (e) { throw new BusyError(`Gemini ${m} did not answer (${(e as Error).name})`, true); }
+    // 429/500/503/504 mean Google is busy or overloaded: worth another try. Others are real errors.
+    if ([429, 500, 503, 504].includes(r.status)) throw new BusyError(`Gemini ${m} returned ${r.status}`);
+    if (!r.ok) throw new Error(`Gemini ${m} returned ${r.status}`);
     return r.json();
   }
+  // Main model; if it said "busy" quickly, one retry after a short wait (a model that
+  // hung is not retried: that would double the wait). Then each fallback model once.
+  async function call(models: string[], body: unknown): Promise<any> {
+    let last: Error = new Error('no model');
+    for (let i = 0; i < models.length; i++) {
+      for (let attempt = 0; attempt < (i === 0 ? 2 : 1); attempt++) {
+        try { return await once(models[i], body); }
+        catch (e) {
+          if (!(e instanceof BusyError)) throw e;
+          last = e;
+          if (e.slow) break;
+          if (i === 0 && attempt === 0) await new Promise(s => setTimeout(s, 1500));
+        }
+      }
+    }
+    throw last;
+  }
+  const textModels = [model, ...fallbacks.filter(f => f && f !== model)];
   return {
     model, sample: false,
     async json(system, input, media) {
       const parts: unknown[] = [{ text: input }];
       if (media) parts.push({ inlineData: { mimeType: media.mime, data: media.data.toString('base64') } });
-      const out = await call(model, {
+      const out = await call(textModels, {
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: 'user', parts }],
         generationConfig: { responseMimeType: 'application/json' },
@@ -38,9 +63,9 @@ export function geminiLlm(key: string, model: string, ttsModel: string, doFetch:
       return JSON.parse(text);
     },
     async speak(text) {
-      const out = await call(ttsModel, {
+      const out = await call([ttsModel], {
         contents: [{ role: 'user', parts: [{ text }] }],
-        generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { voice: 'Kore' } } },
+        generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } } },
       });
       const part = out.candidates?.[0]?.content?.parts?.find((p: any) => p.inlineData)?.inlineData;
       if (!part) throw new Error('Gemini returned no audio');

@@ -17,17 +17,10 @@ create table if not exists shops (
   badges jsonb not null default '[]'
 );
 
--- SHARED ITEM 3: written by Part 3, read only for Part 2.
-create table if not exists shop_stats (
-  "shopId" uuid primary key references shops(id) on delete cascade,
-  "responseTimeAvg" double precision,  -- PROPOSED unit: minutes
-  "ratingAvg" double precision,        -- 0 to 5
-  "reviewCount" int not null default 0,
-  "dealsDone" int not null default 0,
-  "offersReceived" int not null default 0,
-  "lastActive" timestamptz
-);
+-- SHARED ITEM 3: shop_stats is OWNED and CREATED by Part 3 (Prisma, backend/match_trade/deal).
+-- Agreed 18 Dec 2026: columns shop_id (text, = shops.id), response_time_avg (minutes),
+-- rating_avg (0 to 5), review_count, deals_done, offers_received, last_active.
+-- Part 2 only reads it and never creates or writes it.
 
 -- Block Supabase's public API keys. The backends connect server-side.
 alter table shops enable row level security;
-alter table shop_stats enable row level security;

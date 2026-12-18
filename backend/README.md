@@ -1,7 +1,8 @@
 # Sapna Sach backend
 
 - `build_grow/` Part 2 (this code). API list: [build_grow/docs/API.md](build_grow/docs/API.md)
-- `shared/` database connection, login token, `shops` and `shop_stats` tables. Changes need Part 2 and Part 3.
+- `shared/` database connection, login token, `shops` table, `getContactPhone`. Changes need Part 2 and Part 3.
+  `shop_stats` is created and written by Part 3; Part 2 only reads it.
 
 ## For Part 1: stub mode (no keys or database)
     cd backend && npm install
@@ -28,19 +29,27 @@ After first setup an admin (ADMIN_PHONES) must check and activate trusted source
 - `GET /today` returns `{tasks:[{key, route, title, done}]}` (max 3) inside the usual `{data}` envelope.
   Part 1's mockApi reads `remote.tasks`; it should read `remote.data.tasks` from this server.
 
-## Team must agree (these are PROPOSALS in the code)
-- `verificationLevel`: 0 none, 1 phone, 2 + live work, 3 + business proof, 4 + government ID.
-- `shop_stats.responseTimeAvg` is in minutes; `ratingAvg` is 0 to 5.
-- Shared columns use the plan's camelCase names, so quote them in SQL: `"ownerId"`.
+## Agreed with Part 3 (18 Dec 2026)
+- `shop_stats`: Part 3 owns and creates it (Prisma). Columns `shop_id` (text, = `shops.id`),
+  `response_time_avg` (minutes), `rating_avg` (0 to 5), `review_count`, `deals_done`, `offers_received`,
+  `last_active`. Part 2 only reads it; Shop Health uses profile data only until the table exists.
+- `verificationLevel`: number 0 to 4. 0 none, 1 phone, 2 + live work, 3 + business proof, 4 + government ID.
+- Login: Part 3 accepts the shared token (`shared/src/auth.ts`). Claims: `sub` user id, `role` `user`|`admin`,
+  `iss` `sapna-sach`, HS256, 1 hour. Buyer or seller is not in the token: a user is the seller of a shop
+  when `shops."ownerId"` equals their id.
+- Push notifications: one system, Part 2's. Part 3 turns its own sender off.
+- Phone for Call/WhatsApp: `getContactPhone(db, userId)` in `shared/src/contact.ts`. Returns the verified
+  phone only if the owner turned on `showContact`; otherwise null.
 - A deleted account leaves a scrubbed `shops` row with status `deleted`. Part 3 must hide it.
-- Translate: this code now uses Part 3's actual route, POST `{text, fromLang, toLang}` returning `{ok, data}`.
-  Part 3 must accept the shared login token (it still uses a `userId:role` stub).
-- Phone on the public shop page (feature 6 Call/WhatsApp) shows only if the owner sets `showContact`.
-  Confirm this fits Part 3's rule of sharing numbers only after an accepted offer.
+- Translate: POST `{text, fromLang, toLang}` returning `{ok, data}` (Part 3's route).
+- Shared `shops` columns use camelCase names, so quote them in SQL: `"ownerId"`.
 - Approximate location is the centre of a grid cell of about 1.1 km.
 
 ## Not finished or not connected
-- Gemini, real SMS, Supabase and Google sign-in have not been tried against the live services.
+- Tried live on 18 Dec 2026 with a test Supabase project and Gemini: email and phone sign-in, shop
+  from photo, voice to text, read aloud, Ad Maker, photo upload. Real SMS and Google sign-in not tried.
+- When Gemini is busy (503) or slow, the main model is retried once and then backup models are used
+  (`GEMINI_FALLBACK_MODELS`). On busy days AI replies can still take 30 to 60 seconds.
 - Government ID check (53): returns 503. Needs a licensed provider.
 - Business proof (52): AI reads the document, a free offline check catches wrong GST/Udyam/FSSAI
   numbers (GST check digit included), and an admin checks it. No government portal integration.

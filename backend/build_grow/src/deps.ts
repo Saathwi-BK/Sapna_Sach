@@ -17,7 +17,7 @@ export function dailyAiBudget(db: Db, perUser: number, total: number): AiBudget 
 }
 
 export function makeDeps(config: Config, db: Db, sms: Sms, storage: Storage, llm?: Llm, doFetch: typeof fetch = fetch, push: Push = noPush): Deps {
-  const model = llm ?? (config.geminiKey ? geminiLlm(config.geminiKey, config.geminiModel, config.ttsModel) : sampleLlm);
+  const model = llm ?? (config.geminiKey ? geminiLlm(config.geminiKey, config.geminiModel, config.ttsModel, fetch, config.geminiFallbacks) : sampleLlm);
   const ai = createAi(model, e => db.query('insert into build_ai_logs (user_id,action,model,sample,ok) values ($1,$2,$3,$4,$5)', [e.userId, e.action, e.model, e.sample, e.ok])
     .catch(err => console.error('AI log failed:', err.message)), dailyAiBudget(db, config.aiDailyPerUser, config.aiDailyTotal));
   return { config, db, ai, sms, storage, fetch: doFetch, push };

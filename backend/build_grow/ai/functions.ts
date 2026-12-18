@@ -63,7 +63,7 @@ export function createAi(llm: Llm, log: AiLog, budget: AiBudget = async () => {}
       if (!llm.sample) await budget(userId);
       let ok = false;
       try { const out = await llm.speak(text); ok = true; return { ...out, sample: llm.sample }; }
-      catch { throw new AiError('Read aloud is not available right now.'); }
+      catch (e) { console.error('AI speakText failed:', (e as Error).message); throw new AiError('Read aloud is not available right now.'); }
       finally { await log({ userId, action: 'speakText', model: llm.model, sample: llm.sample, ok }); }
     },
     extractProfile: (userId: string, text: string, language: string) => run({

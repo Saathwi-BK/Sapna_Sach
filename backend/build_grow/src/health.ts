@@ -1,4 +1,4 @@
-// Fixed, explainable rules. ASSUMES shop_stats.responseTimeAvg is in minutes (agree with Part 3).
+// Fixed, explainable rules. shop_stats.response_time_avg is in minutes (agreed with Part 3, 18 Dec 2026).
 export function healthScore(i: { shop: any; listings: number; hasProfile: boolean; stats: any }) {
   const s = i.shop;
   const profile = (i.hasProfile ? 10 : 0) + (s ? 10 : 0) + (s?.description ? 5 : 0) + (s?.approxAreaName ? 5 : 0) + Math.min(i.listings, 5) * 2;

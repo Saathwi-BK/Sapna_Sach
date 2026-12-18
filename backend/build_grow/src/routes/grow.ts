@@ -27,9 +27,21 @@ export function calculateCost(i: z.infer<typeof cost>) {
   const total = materials + labour + i.otherCosts, perUnit = total / i.units;
   return { materials: r(materials), labour: r(labour), totalCost: r(total), costPerUnit: r(perUnit), suggestedPricePerUnit: r(perUnit * (1 + i.marginPercent / 100)) };
 }
+// shop_stats is created and written by Part 3. Until Part 3 has run its migration the
+// table may not exist: then the score uses profile data only, like for a new seller.
+async function shopStats(d: Deps, shopId: string) {
+  try {
+    const [r] = await d.db.query(`select response_time_avg as "responseTimeAvg", rating_avg as "ratingAvg", review_count as "reviewCount"
+      from shop_stats where shop_id = $1::text`, [shopId]);
+    return r ?? null;
+  } catch (e) {
+    if ((e as { code?: string }).code === '42P01') return null; // table does not exist yet
+    throw e;
+  }
+}
 async function context(d: Deps, userId: string) {
   const shop = await myShop(d.db, userId);
-  const [stats] = shop ? await d.db.query('select * from shop_stats where "shopId"=$1', [shop.id]) : [];
+  const stats = shop ? await shopStats(d, shop.id) : null;
   return { shop, stats: stats ?? null, profile: await getDoc(d.db, userId, 'profile'), language: await userLanguage(d.db, userId) };
 }
 async function score(d: Deps, userId: string) {

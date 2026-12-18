@@ -279,25 +279,76 @@ export function SkeletonCard() {
 }
 
 export function ConfettiBurst({ show }) {
+  const canvasRef = React.useRef(null);
+
+  React.useEffect(() => {
+    if (!show || typeof window === 'undefined') return undefined;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+
+    const ctx = canvas.getContext('2d');
+    const W = 480;
+    const H = 260;
+    canvas.width = W;
+    canvas.height = H;
+    const colors = ['#F59E0B', '#3730A3', '#2B7549', '#D97706', '#FEF3C7'];
+    const particles = Array.from({ length: 18 }, (_, i) => ({
+      x: 24 + i * 24,
+      y: (i % 3) * 14,
+      vy: 2.2 + (i % 4) * 0.7,
+      vx: ((i % 2 === 0 ? 1 : -1) * (0.6 + (i % 3) * 0.3)),
+      rot: i * 0.4,
+      vrot: 0.08 + (i % 3) * 0.03,
+      color: colors[i % colors.length],
+    }));
+
+    let rafId = 0;
+    let inView = true;
+    let frames = 0;
+    const observer =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(([entry]) => {
+            inView = entry.isIntersecting;
+          })
+        : null;
+    observer?.observe(canvas);
+
+    const tick = () => {
+      if (document.hidden || !inView || frames > 55) {
+        ctx.clearRect(0, 0, W, H);
+        return;
+      }
+      ctx.clearRect(0, 0, W, H);
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, 1 - frames / 55);
+        ctx.fillRect(-5, -5, 10, 10);
+        ctx.restore();
+      }
+      frames += 1;
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      observer?.disconnect();
+    };
+  }, [show]);
+
   if (!show) return null;
-  const colors = ['#F59E0B', '#3730A3', '#2B7549', '#D97706', '#FEF3C7'];
   return (
-    <div
+    <canvas
+      ref={canvasRef}
       aria-hidden="true"
-      style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 80 }}
-    >
-      {Array.from({ length: 18 }).map((_, idx) => (
-        <span
-          key={idx}
-          className="ss-confetti-piece"
-          style={{
-            left: `${5 + idx * 5.2}%`,
-            top: `${(idx % 3) * 14}px`,
-            background: colors[idx % colors.length],
-            animationDelay: `${(idx % 5) * 70}ms`,
-          }}
-        />
-      ))}
-    </div>
+      style={{ position: 'absolute', inset: 0, width: '100%', height: 260, pointerEvents: 'none', zIndex: 80 }}
+    />
   );
 }

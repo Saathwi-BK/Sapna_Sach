@@ -17,7 +17,7 @@ export function CelebrationLayer() {
   const { speak } = useVoice(state.lang);
 
   useEffect(() => {
-    if (!celebrationEvent) return;
+    if (!celebrationEvent) return undefined;
 
     const reducedMotion =
       typeof window !== 'undefined' &&
@@ -27,12 +27,21 @@ export function CelebrationLayer() {
       speak(celebrationEvent.message);
     }
 
-    if (!reducedMotion && state.celebrationsEnabled) {
+    let confettiInstance = null;
+    const onVisibility = () => {
+      if (document.hidden && confettiInstance?.reset) {
+        confettiInstance.reset();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    if (!reducedMotion && state.celebrationsEnabled && !document.hidden) {
       import('canvas-confetti')
         .then((mod) => {
           const confetti = mod.default;
+          confettiInstance = confetti;
           confetti({
-            particleCount: celebrationEvent.type === 'adShared' ? 28 : 55,
+            particleCount: Math.min(24, celebrationEvent.type === 'adShared' ? 16 : 24),
             spread: 65,
             origin: { y: 0.7 },
             colors: ['#F59E0B', '#3730A3', '#2B7549', '#FEF3C7'],
@@ -41,6 +50,10 @@ export function CelebrationLayer() {
         })
         .catch(() => {});
     }
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [celebrationEvent]);
 
   if (!celebrationEvent) return null;

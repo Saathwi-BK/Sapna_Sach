@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Sparkles, Wand2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { CrossfadeImage } from './CrossfadeImage';
 
 /**
  * F7 Photo cleanup before listing:
@@ -93,12 +94,14 @@ export function PhotoImprover({ originalUrl, valueUrl, onChange }) {
           background: '#FEF3C7',
         }}
       >
-        <img
+        <CrossfadeImage
           src={originalUrl}
           alt={t('photoImprove.before')}
           width={400}
           height={300}
-          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+          aspectRatio="4 / 3"
+          loading="eager"
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
         />
         <div
           style={{
@@ -109,12 +112,15 @@ export function PhotoImprover({ originalUrl, valueUrl, onChange }) {
             borderRight: '2.5px solid #F59E0B',
           }}
         >
-          <img
+          <CrossfadeImage
             src={improvedUrl}
             alt={t('photoImprove.after')}
             width={400}
             height={300}
-            style={{ width: '100%', maxWidth: 'none', height: '100%', objectFit: 'cover' }}
+            aspectRatio="4 / 3"
+            loading="eager"
+            style={{ width: '100%', height: '100%' }}
+            imgStyle={{ maxWidth: 'none' }}
           />
         </div>
         <span

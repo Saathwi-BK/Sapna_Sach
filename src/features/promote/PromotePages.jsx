@@ -323,6 +323,7 @@ export function AdMakerPage() {
               aria-label={t('imgAlt.posterPreview', { title: listing?.title || '' })}
               style={{
                 width: '100%',
+                aspectRatio: aspectRatio === '9:16' ? '9 / 16' : '1 / 1',
                 borderRadius: 16,
                 border: '1px solid var(--line)',
                 background: '#FFF8EC',

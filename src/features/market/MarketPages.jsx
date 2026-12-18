@@ -17,6 +17,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useApp } from '../../context/AppContext';
 import { extractBuyerNeed } from '../../lib/aiEngine';
 import { Breadcrumbs, buildBreadcrumbJsonLd } from '../../components/seo/Breadcrumbs';
+import { CrossfadeImage } from '../../components/ui/CrossfadeImage';
 import { Seo } from '../../components/seo/Seo';
 import {
   ConfettiBurst,
@@ -315,7 +316,17 @@ export function ListingDetailPage() {
       <PageHeader title={listing.category} backTo="/market" />
       <div className="page-pad">
         <div className="ss-card" style={{ padding: 0, overflow: 'hidden' }}>
-          <img src={listing.photoUrl} alt={listing.title} width={480} height={360} fetchPriority="high" style={{ width: '100%', maxHeight: 260, objectFit: 'cover' }} />
+          <CrossfadeImage
+            src={listing.photoUrl}
+            alt={listing.title}
+            width={480}
+            height={360}
+            aspectRatio="4 / 3"
+            loading="eager"
+            fetchPriority="high"
+            preloadSrcs={state.listings.map((l) => l.photoUrl)}
+            style={{ maxHeight: 260 }}
+          />
           <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
               <h2 style={{ fontSize: 'var(--fs-h2)' }}>{listing.title}</h2>

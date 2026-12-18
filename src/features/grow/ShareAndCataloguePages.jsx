@@ -211,7 +211,7 @@ export function ShareShopPage() {
               ref={canvasRef}
               role="img"
               aria-label={t('imgAlt.shopCardPreview', { shopName: myShop?.shopName || '' })}
-              style={{ width: '100%', borderRadius: 16, border: '1px solid var(--line)' }}
+              style={{ width: '100%', aspectRatio: '4 / 5', borderRadius: 16, border: '1px solid var(--line)', background: 'var(--cream-50)' }}
             />
           </div>
         ) : (

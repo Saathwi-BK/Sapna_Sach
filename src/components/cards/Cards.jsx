@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { BottomSheet, DemoDataChip, InlineSpeak, PrimaryButton, SecondaryButton } from '../ui/Buttons';
+import { CrossfadeImage } from '../ui/CrossfadeImage';
 
 export function ListingCard({ listing, seller, onClick }) {
   const { state, toggleSavedSeller, t } = useApp();
@@ -40,13 +41,13 @@ export function ListingCard({ listing, seller, onClick }) {
             cursor: 'pointer',
           }}
         >
-          <img
+          <CrossfadeImage
             src={listing.photoUrl}
             alt={listing.title}
             width={400}
             height={300}
+            aspectRatio="4 / 3"
             loading="lazy"
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
           />
         </button>
         {listing.isDemo && (

@@ -8,7 +8,17 @@ import {
 } from "./safetyService";
 
 export type DealOfferStatus = "PENDING" | "ACCEPTED" | "REJECTED";
-export type UserRole = "buyer" | "seller" | "admin";
+export type UserRole = "buyer" | "seller" | "both" | "admin";
+
+export function hasUserRole(
+  actor: AuthenticatedUser,
+  role: UserRole,
+): boolean {
+  return (
+    actor.role === role ||
+    (actor.role === "both" && (role === "buyer" || role === "seller"))
+  );
+}
 
 export interface AuthenticatedUser {
   userId: string;
@@ -143,7 +153,7 @@ export function createDealService(
 
   return {
     async createOffer(actor, input) {
-      if (actor.role !== "buyer") {
+      if (!hasUserRole(actor, "buyer")) {
         throw new DealServiceError(
           403,
           "FORBIDDEN",
@@ -259,7 +269,7 @@ export function createDealService(
       if (!offer) {
         throw new DealServiceError(404, "OFFER_NOT_FOUND", "Offer not found");
       }
-      if (actor.role !== "seller" || offer.sellerUserId !== actor.userId) {
+      if (!hasUserRole(actor, "seller") || offer.sellerUserId !== actor.userId) {
         throw new DealServiceError(
           403,
           "FORBIDDEN",
@@ -313,7 +323,7 @@ export function createDealService(
       if (!offer) {
         throw new DealServiceError(404, "OFFER_NOT_FOUND", "Offer not found");
       }
-      if (actor.role !== "seller" || offer.sellerUserId !== actor.userId) {
+      if (!hasUserRole(actor, "seller") || offer.sellerUserId !== actor.userId) {
         throw new DealServiceError(
           403,
           "FORBIDDEN",

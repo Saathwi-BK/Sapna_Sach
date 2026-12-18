@@ -1,6 +1,6 @@
 import { Router, type Request, type RequestHandler, type Response } from "express";
 import { z } from "zod";
-import { authenticate } from "../middleware/auth";
+import { authenticate, requireRoles } from "../middleware/auth";
 import { DealServiceError, type AuthenticatedUser } from "../services/dealService";
 import type { SalesService } from "../services/salesService";
 
@@ -37,6 +37,7 @@ export function createSalesRouter(service: SalesService) {
 
   router.post(
     "/seller-faq",
+    requireRoles("seller"),
     asyncRoute(async (request, response) => {
       const input = faqSchema.safeParse(request.body);
       const idempotencyKey = request.header("Idempotency-Key")?.trim();
@@ -58,6 +59,7 @@ export function createSalesRouter(service: SalesService) {
 
   router.get(
     "/seller-faq",
+    requireRoles("seller"),
     asyncRoute(async (request, response) => {
       const pagination = z.object({
         limit: z.coerce.number().int().min(1).max(50).default(20),
@@ -75,6 +77,7 @@ export function createSalesRouter(service: SalesService) {
 
   router.patch(
     "/seller-faq/:id",
+    requireRoles("seller"),
     asyncRoute(async (request, response) => {
       const id = uuidSchema.safeParse(request.params.id);
       const input = faqUpdateSchema.safeParse(request.body);
@@ -90,6 +93,7 @@ export function createSalesRouter(service: SalesService) {
 
   router.delete(
     "/seller-faq/:id",
+    requireRoles("seller"),
     asyncRoute(async (request, response) => {
       const id = uuidSchema.safeParse(request.params.id);
       if (!id.success) {
@@ -103,6 +107,7 @@ export function createSalesRouter(service: SalesService) {
 
   router.post(
     "/sales-agent/:chatId",
+    requireRoles("buyer", "seller"),
     asyncRoute(async (request, response) => {
       const chatId = uuidSchema.safeParse(request.params.chatId);
       const input = z.object({

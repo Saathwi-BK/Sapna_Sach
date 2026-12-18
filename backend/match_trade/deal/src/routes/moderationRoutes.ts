@@ -1,6 +1,6 @@
 import { Router, type Request, type RequestHandler, type Response } from "express";
 import { z } from "zod";
-import { authenticate } from "../middleware/auth";
+import { authenticate, requireRoles } from "../middleware/auth";
 import { DealServiceError, type AuthenticatedUser } from "../services/dealService";
 import type { ModerationService } from "../services/moderationService";
 
@@ -71,6 +71,7 @@ export function createModerationRouter(service: ModerationService) {
 
   router.get(
     "/admin/reports",
+    requireRoles("admin"),
     asyncRoute(async (request, response) => {
       const pagination = getPagination(request);
       if (!pagination) {
@@ -91,6 +92,7 @@ export function createModerationRouter(service: ModerationService) {
 
   router.patch(
     "/admin/reports/:id",
+    requireRoles("admin"),
     asyncRoute(async (request, response) => {
       const id = uuidSchema.safeParse(request.params.id);
       const input = statusSchema.safeParse(request.body);
@@ -112,6 +114,7 @@ export function createModerationRouter(service: ModerationService) {
 
   router.get(
     "/admin/flags",
+    requireRoles("admin"),
     asyncRoute(async (request, response) => {
       const pagination = getPagination(request);
       if (!pagination) {

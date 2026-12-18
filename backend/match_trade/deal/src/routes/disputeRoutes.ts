@@ -1,6 +1,6 @@
 import { Router, type Request, type RequestHandler, type Response } from "express";
 import { z } from "zod";
-import { authenticate } from "../middleware/auth";
+import { authenticate, requireRoles } from "../middleware/auth";
 import { DealServiceError, type AuthenticatedUser } from "../services/dealService";
 import type { DisputeService } from "../services/disputeService";
 
@@ -118,6 +118,7 @@ export function createDisputeRouter(service: DisputeService) {
 
   router.patch(
     "/admin/disputes/:id",
+    requireRoles("admin"),
     asyncRoute(async (request, response) => {
       const id = uuidSchema.safeParse(request.params.id);
       const input = z.object({ status: z.literal("RESOLVED") }).safeParse(request.body);

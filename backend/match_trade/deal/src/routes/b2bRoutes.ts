@@ -1,6 +1,6 @@
 import { Router, type Request, type RequestHandler, type Response } from "express";
 import { z } from "zod";
-import { authenticate } from "../middleware/auth";
+import { authenticate, requireRoles } from "../middleware/auth";
 import { DealServiceError, type AuthenticatedUser } from "../services/dealService";
 import type { B2BService } from "../services/b2bService";
 
@@ -31,6 +31,7 @@ export function createB2BRouter(service: B2BService) {
 
   router.post(
     "/b2b/requests",
+    requireRoles("buyer"),
     asyncRoute(async (request, response) => {
       const input = z.object({
         category: z.string().trim().min(1).max(120),
@@ -74,6 +75,7 @@ export function createB2BRouter(service: B2BService) {
 
   router.post(
     "/b2b/requests/:id/quotes",
+    requireRoles("seller"),
     asyncRoute(async (request, response) => {
       const requestId = uuidSchema.safeParse(request.params.id);
       const input = z.object({
@@ -142,6 +144,7 @@ export function createB2BRouter(service: B2BService) {
 
   router.post(
     "/b2b/quotes/:id/accept",
+    requireRoles("buyer"),
     asyncRoute(async (request, response) => {
       const quoteId = uuidSchema.safeParse(request.params.id);
       const idempotencyKey = request.header("Idempotency-Key")?.trim();

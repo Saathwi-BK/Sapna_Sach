@@ -173,6 +173,20 @@ describe("phone sharing privacy", () => {
     expect(statsUpdates).toEqual(["seller-1"]);
   });
 
+  it("allows a both-role user to create an offer", async () => {
+    const response = await request(app)
+      .post("/api/trade/deal/offers")
+      .set("Authorization", "Bearer buyer-1:both")
+      .set("Idempotency-Key", "offer-both-role")
+      .send({
+        sellerUserId: "seller-1",
+        productName: "Handmade baskets",
+        price: 250,
+      });
+
+    expect(response.status).toBe(201);
+  });
+
   it("never returns a phone number before an offer is accepted", async () => {
     const created = await request(app)
       .post("/api/trade/deal/offers")
@@ -222,6 +236,11 @@ describe("phone sharing privacy", () => {
         price: 250,
       });
     const offerId = created.body.id as string;
+    const unauthorizedOffer = await request(app)
+      .get(`/api/trade/deal/offers/${offerId}`)
+      .set("Authorization", "Bearer third-user:buyer");
+    expect(unauthorizedOffer.status).toBe(403);
+    expect(JSON.stringify(unauthorizedOffer.body)).not.toContain("Handmade baskets");
 
     const accepted = await request(app)
       .post(`/api/trade/deal/offers/${offerId}/accept`)
@@ -230,7 +249,7 @@ describe("phone sharing privacy", () => {
 
     const acceptedWithKey = await request(app)
       .post(`/api/trade/deal/offers/${offerId}/accept`)
-      .set("Authorization", "Bearer seller-1:seller")
+      .set("Authorization", "Bearer seller-1:both")
       .set("Idempotency-Key", "accept-1");
 
     expect(acceptedWithKey.status).toBe(200);

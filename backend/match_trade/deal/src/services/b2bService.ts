@@ -1,4 +1,8 @@
-import { DealServiceError, type AuthenticatedUser } from "./dealService";
+import {
+  DealServiceError,
+  hasUserRole,
+  type AuthenticatedUser,
+} from "./dealService";
 
 export type B2BRequestStatus = "OPEN" | "CLOSED";
 export type QuoteStatus = "PENDING" | "ACCEPTED" | "REJECTED";
@@ -205,7 +209,7 @@ export function createB2BService(
 
   return {
     async createRequest(actor, input) {
-      if (actor.role !== "buyer") {
+      if (!hasUserRole(actor, "buyer")) {
         throw new DealServiceError(403, "FORBIDDEN", "Only buyers can create B2B requests");
       }
       const key = input.idempotencyKey.trim();
@@ -244,7 +248,7 @@ export function createB2BService(
     },
 
     async createQuote(actor, requestId, input) {
-      if (actor.role !== "seller") {
+      if (!hasUserRole(actor, "seller")) {
         throw new DealServiceError(403, "FORBIDDEN", "Only sellers can submit quotes");
       }
       const request = await repository.findRequest(requestId);
@@ -330,7 +334,7 @@ export function createB2BService(
       if (!quote) throw new DealServiceError(404, "QUOTE_NOT_FOUND", "Quote not found");
       const request = await repository.findRequest(quote.requestId);
       if (!request) throw new DealServiceError(404, "B2B_REQUEST_NOT_FOUND", "B2B request not found");
-      if (actor.role !== "buyer" || actor.userId !== request.requesterUserId) {
+      if (!hasUserRole(actor, "buyer") || actor.userId !== request.requesterUserId) {
         throw new DealServiceError(403, "FORBIDDEN", "Only the B2B request owner can accept a quote");
       }
       const accepted = await repository.acceptQuote(quoteId, actor.userId, key);

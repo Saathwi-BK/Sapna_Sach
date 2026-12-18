@@ -36,8 +36,10 @@ npx prisma db push
 
 Check the health endpoint at `http://localhost:3000/api/trade/deal/health`.
 
-Offer routes are under `/api/trade/deal`. The current authentication stub expects
-`Authorization: Bearer <userId>:buyer` or `Authorization: Bearer <userId>:seller`.
+Offer routes are under `/api/trade/deal`. Authentication defaults to the local stub (`AUTH_MODE=stub`), which expects
+`Authorization: Bearer <userId>:buyer|seller|both|admin`. Set `AUTH_MODE=jwt`
+and configure `JWT_SECRET` to verify HS256 tokens; `JWT_ISSUER` is optional.
+See [docs/auth-contract.md](./docs/auth-contract.md) for claims and role rules.
 The seller accepts or rejects a buyer's offer. Phone details are withheld until
 acceptance, then returned only to a deal participant through acceptance or the
 participant-only `GET /offers/:id/contact` route.

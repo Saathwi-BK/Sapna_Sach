@@ -5,7 +5,7 @@ import type {
   DealService,
 } from "../services/dealService";
 import { DealServiceError } from "../services/dealService";
-import { authenticate } from "../middleware/auth";
+import { authenticate, requireRoles } from "../middleware/auth";
 import { z } from "zod";
 
 const uuidPattern =
@@ -43,6 +43,7 @@ export function createDealRouter(dealService: DealService) {
 
   router.post(
     "/offers",
+    requireRoles("buyer"),
     asyncRoute(async (request, response) => {
       const input = parseCreateOfferInput(request.body);
       const idempotencyKey = request.header("Idempotency-Key")?.trim();
@@ -110,6 +111,7 @@ export function createDealRouter(dealService: DealService) {
 
   router.post(
     "/offers/:id/accept",
+    requireRoles("seller"),
     asyncRoute(async (request, response) => {
       const idempotencyKey = request.header("Idempotency-Key")?.trim();
       if (!idempotencyKey || idempotencyKey.length > 128) {
@@ -143,6 +145,7 @@ export function createDealRouter(dealService: DealService) {
 
   router.post(
     "/offers/:id/reject",
+    requireRoles("seller"),
     asyncRoute(async (request, response) => {
       const offerId = request.params.id;
       if (typeof offerId !== "string" || !uuidPattern.test(offerId)) {

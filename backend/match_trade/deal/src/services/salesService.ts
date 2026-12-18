@@ -1,4 +1,8 @@
-import { DealServiceError, type AuthenticatedUser } from "./dealService";
+import {
+  DealServiceError,
+  hasUserRole,
+  type AuthenticatedUser,
+} from "./dealService";
 import {
   type SalesAgentOutput,
   type SalesOrderDetails,
@@ -64,7 +68,7 @@ export interface SalesService {
 }
 
 function requireSeller(actor: AuthenticatedUser): void {
-  if (actor.role !== "seller") {
+  if (!hasUserRole(actor, "seller")) {
     throw new DealServiceError(403, "FORBIDDEN", "Only sellers can manage shop FAQs");
   }
 }
@@ -88,16 +92,16 @@ export function createSalesService(
     if (actor.role === "admin") {
       throw new DealServiceError(403, "FORBIDDEN", "Only chat participants can use the sales agent");
     }
-    const buyerUserId = actor.role === "buyer" ? actor.userId : (
+    const buyerUserId = actor.role === "seller" || actor.role === "both" ? (
       chat.participantOneUserId === actor.userId
         ? chat.participantTwoUserId
         : chat.participantOneUserId
-    );
-    const sellerUserId = actor.role === "seller" ? actor.userId : (
+    ) : actor.userId;
+    const sellerUserId = actor.role === "buyer" ? (
       chat.participantOneUserId === actor.userId
         ? chat.participantTwoUserId
         : chat.participantOneUserId
-    );
+    ) : actor.userId;
     return { buyerUserId, sellerUserId };
   }
 

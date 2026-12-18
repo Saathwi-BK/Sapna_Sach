@@ -341,3 +341,121 @@ describe('web push', () => {
     await as(l.accessToken).post('/push/subscribe', { endpoint: 'https://fcm.googleapis.com/fcm/send/z', keys: { p256dh: 'p'.repeat(20), auth: 'a'.repeat(16) } }).expect(400);
   });
 });
+
+describe('email accounts and step-by-step setup', () => {
+  const post = (u: string, b: object, t?: string) => { const r = request(app).post('/api/build' + u).send(b); return t ? r.set('authorization', `Bearer ${t}`) : r; };
+  it('lets anyone sign up, one account per email', async () => {
+    app = createApp(deps);
+    const a1 = await ok(post('/auth/email/signup', { email: 'Ravi@Example.com', password: 'mango-pickle-22', name: 'Ravi' }));
+    expect(a1.user.role).toBe('user');
+    const again = await post('/auth/email/signup', { email: 'ravi@example.com ', password: 'another-pass-99' });
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe('email_taken');
+    await ok(post('/auth/email/signup', { email: 'priya@example.com', password: 'tiffin-box-77' }));
+    await post('/auth/email/signup', { email: 'short@example.com', password: 'short' }).expect(400);
+    await post('/auth/email/signup', { email: 'common@example.com', password: '12345678' }).expect(400);
+    await post('/auth/email/signup', { email: 'not-an-email', password: 'long-enough-1' }).expect(400);
+    const [row] = await db.query(`select password_hash from build_users where email='ravi@example.com'`);
+    expect(row.password_hash).toMatch(/^scrypt\$/);
+    expect(row.password_hash).not.toContain('mango-pickle-22');
+  });
+  it('signs in with the right password and locks after 5 wrong tries', async () => {
+    app = createApp(deps);
+    const s = await ok(post('/auth/email/signin', { email: 'RAVI@example.com', password: 'mango-pickle-22' }));
+    expect((await ok(as(s.accessToken).get('/me'))).email).toBe('ravi@example.com');
+    const wrong = await post('/auth/email/signin', { email: 'nobody@example.com', password: 'whatever-123' });
+    expect([wrong.status, wrong.body.error.message]).toEqual([401, 'Email or password is wrong']);
+    for (let i = 0; i < 5; i++) await post('/auth/email/signin', { email: 'priya@example.com', password: 'wrong-pass-1' }).expect(401);
+    app = createApp(deps);
+    await post('/auth/email/signin', { email: 'priya@example.com', password: 'tiffin-box-77' }).expect(429);
+    await db.query(`update build_users set locked_until=now() - interval '1 second' where email='priya@example.com'`);
+    await ok(post('/auth/email/signin', { email: 'priya@example.com', password: 'tiffin-box-77' }));
+  });
+  it('changes password, adds email to a phone account, and links a phone', async () => {
+    app = createApp(deps);
+    const s = await ok(post('/auth/email/signin', { email: 'ravi@example.com', password: 'mango-pickle-22' }));
+    await post('/me/password', { currentPassword: 'nope-nope-1', newPassword: 'new-pickle-33' }, s.accessToken).expect(401);
+    await ok(post('/me/password', { currentPassword: 'mango-pickle-22', newPassword: 'new-pickle-33' }, s.accessToken));
+    await post('/auth/refresh', { refreshToken: s.refreshToken }).expect(401);
+    await post('/auth/email/signin', { email: 'ravi@example.com', password: 'mango-pickle-22' }).expect(401);
+    const s2 = await ok(post('/auth/email/signin', { email: 'ravi@example.com', password: 'new-pickle-33' }));
+    app = createApp(deps);
+    const phoneUser = await login('+919444444444');
+    await post('/me/email-login', { email: 'ravi@example.com', password: 'whatever-pass-1' }, phoneUser.accessToken).expect(409);
+    await ok(post('/me/email-login', { email: 'kamala@example.com', password: 'coconut-oil-5' }, phoneUser.accessToken));
+    expect((await ok(post('/auth/email/signin', { email: 'kamala@example.com', password: 'coconut-oil-5' }))).user.id).toBe(phoneUser.user.id);
+    app = createApp(deps);
+    await request(app).post('/api/build/auth/otp/request').send({ phone: '+919444444444' }).expect(200);
+    await post('/me/phone', { phone: '+919444444444', code: sent['+919444444444'] }, s2.accessToken).expect(409);
+    await request(app).post('/api/build/auth/otp/request').send({ phone: '+919123456780' }).expect(200);
+    expect((await ok(post('/me/phone', { phone: '+919123456780', code: sent['+919123456780'] }, s2.accessToken))).phoneVerified).toBe(true);
+    expect((await ok(as(s2.accessToken).get('/me'))).phoneVerified).toBe(true);
+  });
+  it('never makes an email account an admin', async () => {
+    app = createApp(deps);
+    const s = await ok(post('/auth/email/signup', { email: 'boss@example.com', password: 'i-am-the-boss-1' }));
+    await as(s.accessToken).get('/admin/verifications').expect(403);
+  });
+  it('walks through setup steps and resumes at the next one', async () => {
+    app = createApp(deps);
+    const s = await ok(post('/auth/email/signup', { email: 'meena@example.com', password: 'sweet-laddoo-8' }));
+    const me = as(s.accessToken);
+    let st = await ok(me.get('/me/setup'));
+    expect([st.nextStep, st.percent, st.complete]).toEqual(['language', 0, false]);
+    await ok(me.put('/me/language', { language: 'kn' }));
+    expect((await ok(me.get('/me/setup'))).nextStep).toBe('basics');
+    await me.put('/me/setup/basics', { skipped: true }).expect(400);
+    await ok(me.put('/me/basics', { name: 'Meena', userType: 'seller' }));
+    st = await ok(me.put('/me/setup/skills', { skipped: true }));
+    expect(st.nextStep).toBe('shop');
+    expect(st.steps.find((x: any) => x.key === 'skills').skipped).toBe(true);
+    await ok(me.put('/shop', { name: 'Meena Sweets', category: 'food', languages: ['kn'] }));
+    st = await ok(me.get('/me/setup'));
+    expect([st.nextStep, st.complete]).toEqual(['area', true]);
+    expect((await ok(me.put('/me/setup/skills', { skipped: false }))).nextStep).toBe('skills');
+    await ok(me.put('/me/basics', { name: 'Meena', userType: 'buyer' }));
+    st = await ok(me.get('/me/setup'));
+    expect(st.steps.map((x: any) => x.key)).toEqual(['language', 'basics', 'phone']);
+    await me.put('/me/setup/nothing', { skipped: true }).expect(404);
+  });
+});
+
+describe('Part 3 translate and Today card', () => {
+  it('uses Part 3 translate format and never saves a failed translation', async () => {
+    const calls: any[] = [];
+    let reply: object = { ok: true, data: 'ಮನೆ', confidence: 0.9, error: null, language: 'kn' };
+    const tdeps = makeDeps(loadConfig({ ...secrets, PART3_TRANSLATE_URL: 'http://part3.test/api/trade/deal/translate' }), db, deps.sms, storage, undefined,
+      (async (url: string, o: any) => { calls.push({ url, body: JSON.parse(o.body) }); return new Response(JSON.stringify(reply)); }) as any);
+    const tapp = createApp(tdeps);
+    await request(tapp).post('/api/build/auth/otp/request').send({ phone: '+919000000000' }).expect(200);
+    const t = (await request(tapp).post('/api/build/auth/otp/verify').send({ phone: '+919000000000', code: sent['+919000000000'] })).body.data.accessToken;
+    const adm = (u: string, b: object, m: 'put' | 'post' = 'post') => request(tapp)[m]('/api/build' + u).set('authorization', `Bearer ${t}`).send(b);
+    await adm('/admin/ui-texts/en', { texts: { 'home.title': 'Home', 'shop.title': 'Shop' } }, 'put').expect(200);
+    reply = { ok: false, data: 'Home', confidence: 0, error: 'TRANSLATION_FAILED', language: 'kn' };
+    await adm('/admin/ui-texts/kn/translate', {}).expect(502);
+    expect(calls[0]).toEqual({ url: 'http://part3.test/api/trade/deal/translate', body: { text: expect.any(String), fromLang: 'en', toLang: 'kn' } });
+    expect(await db.query(`select 1 from build_ui_texts where language='kn'`)).toEqual([]);
+    reply = { ok: true, data: 'ಮನೆ', confidence: 0.9, error: null, language: 'kn' };
+    expect((await adm('/admin/ui-texts/kn/translate', {})).body.data.saved).toBe(2);
+  });
+  it('gives at most 3 Today tasks that clear themselves', async () => {
+    app = createApp(deps);
+    const s = await ok(request(app).post('/api/build/auth/email/signup').send({ email: 'today@example.com', password: 'jasmine-garland-4' }));
+    const me = as(s.accessToken);
+    let t = (await ok(me.get('/today'))).tasks;
+    expect(t).toEqual([{ key: 'finish-setup', route: '/welcome', title: 'Finish setting up: Pick your language', done: false }]);
+    await ok(me.put('/me/language', { language: 'ta' }));
+    await ok(me.put('/me/basics', { name: 'Selvi', userType: 'seller' }));
+    await ok(me.put('/shop', { name: 'Selvi Flowers', category: 'flowers', languages: ['ta'] }));
+    await db.query(`insert into build_festivals (name,date,categories) values ('Pongal', current_date + 5, '{flowers}')`);
+    t = (await ok(me.get('/today'))).tasks;
+    expect(t.map((x: any) => x.key)).toEqual(['festival-offer', 'add-photo', 'publish-page']);
+    expect(t[0].title).toBe('Make your Pongal offer poster');
+    await ok(me.post('/ads', { product: 'Jasmine garland', style: 'bold' }));
+    t = (await ok(me.get('/today'))).tasks;
+    expect(t.map((x: any) => x.key)).not.toContain('festival-offer');
+    expect(t.length).toBeLessThanOrEqual(3);
+    await ok(me.put('/me/basics', { name: 'Selvi', userType: 'buyer' }));
+    expect((await ok(me.get('/today'))).tasks).toEqual([]);
+  });
+});

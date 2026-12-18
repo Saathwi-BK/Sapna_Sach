@@ -5,4 +5,6 @@ import { growRoutes } from './grow.ts';
 import { trustRoutes } from './trust.ts';
 import { contentRoutes } from './content.ts';
 import { notifyRoutes } from './notify.ts';
-export const routes = [...authRoutes, ...shopRoutes, ...startRoutes, ...growRoutes, ...trustRoutes, ...contentRoutes, ...notifyRoutes];
+import { setupRoutes } from './setup.ts';
+import { todayRoutes } from './today.ts';
+export const routes = [...authRoutes, ...shopRoutes, ...startRoutes, ...growRoutes, ...trustRoutes, ...contentRoutes, ...notifyRoutes, ...setupRoutes, ...todayRoutes];

@@ -17,12 +17,24 @@ Without `GEMINI_API_KEY`, AI replies are fixed samples marked `sample: true`.
 In development without Supabase storage keys, uploads stay in memory and their links do not open.
 After first setup an admin (ADMIN_PHONES) must check and activate trusted sources and enter festival dates.
 
+## Accounts and setup (for Part 1)
+- Anyone can create an account: `POST /auth/email/signup` {email, password, name?}, then `POST /auth/email/signin`.
+  One account per email (409 `email_taken`). Passwords: 8+ characters, stored only as a scrypt hash.
+  5 wrong passwords lock sign-in for 10 minutes. Phone OTP and Google sign-in still work.
+- Emails are not verified yet (no email service), so email accounts are never admins. Admins sign in by phone.
+  There is no "forgot password" until an email service is added.
+- After sign-up, `GET /me/setup` lists the steps (language, basics, skills, shop, area, payment, phone,
+  verification), which are done, and `nextStep`. Optional steps can be skipped with `PUT /me/setup/:step`.
+- `GET /today` returns `{tasks:[{key, route, title, done}]}` (max 3) inside the usual `{data}` envelope.
+  Part 1's mockApi reads `remote.tasks`; it should read `remote.data.tasks` from this server.
+
 ## Team must agree (these are PROPOSALS in the code)
 - `verificationLevel`: 0 none, 1 phone, 2 + live work, 3 + business proof, 4 + government ID.
 - `shop_stats.responseTimeAvg` is in minutes; `ratingAvg` is 0 to 5.
 - Shared columns use the plan's camelCase names, so quote them in SQL: `"ownerId"`.
 - A deleted account leaves a scrubbed `shops` row with status `deleted`. Part 3 must hide it.
-- Translate endpoint: POST `{text, from, to}` returns `{data:{text}}`; Part 3 must accept an admin token.
+- Translate: this code now uses Part 3's actual route, POST `{text, fromLang, toLang}` returning `{ok, data}`.
+  Part 3 must accept the shared login token (it still uses a `userId:role` stub).
 - Phone on the public shop page (feature 6 Call/WhatsApp) shows only if the owner sets `showContact`.
   Confirm this fits Part 3's rule of sharing numbers only after an accepted offer.
 - Approximate location is the centre of a grid cell of about 1.1 km.

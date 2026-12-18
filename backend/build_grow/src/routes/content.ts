@@ -3,7 +3,19 @@ import { z } from 'zod';
 import { maskPersonalData } from '../../ai/mask.ts';
 import { signAccessToken } from '../../../shared/src/auth.ts';
 import { LANGUAGE_CODES } from '../../ai/functions.ts';
-import { route, bad, notFound, HttpError, sniff, consent, userLanguage } from '../lib.ts';
+import { route, bad, notFound, HttpError, sniff, consent, userLanguage, type Deps } from '../lib.ts';
+import type { AuthUser } from '../../../shared/src/auth.ts';
+
+// Part 3's contract (branch part3-half-b-deal, 18 Dec): POST {text, fromLang, toLang}
+// -> {ok, data: "<translated text>", confidence, error, language}. On failure ok is false and
+// data is the ORIGINAL text, so ok must be checked or English would be saved as a translation.
+export async function translateViaPart3(deps: Deps, user: AuthUser, text: string, toLang: string): Promise<string> {
+  const r = await deps.fetch(deps.config.translateUrl, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${signAccessToken(user, deps.config.jwtSecret)}` },
+    body: JSON.stringify({ text, fromLang: 'en', toLang }), signal: AbortSignal.timeout(15_000) });
+  const out: any = r.ok ? await r.json().catch(() => null) : null;
+  if (out?.ok !== true || typeof out.data !== 'string' || !out.data.trim()) throw new HttpError(502, 'translate_failed', 'Translation failed');
+  return out.data;
+}
 
 const key = z.string().regex(/^[\w.-]{1,100}$/);
 
@@ -28,19 +40,15 @@ export const contentRoutes = [
       for (const [k, v] of Object.entries(body.texts)) await deps.db.query('insert into build_ui_texts values ($1,$2,$3) on conflict (language,key) do update set value=excluded.value', [params.language, k, v]);
       return { saved: Object.keys(body.texts).length };
     } }),
-  route({ method: 'post', path: '/admin/ui-texts/:language/translate', features: [64], auth: 'admin', summary: 'Fill missing strings using Part 3 translate (contract to be agreed)', sample: { saved: 10 },
+  route({ method: 'post', path: '/admin/ui-texts/:language/translate', features: [64], auth: 'admin', summary: 'Fill missing strings using Part 3 POST /api/trade/deal/translate', sample: { saved: 10 },
     handler: async ({ deps, params, user }) => {
       if (!deps.config.translateUrl) throw new HttpError(503, 'not_configured', 'Part 3 translate endpoint is not set');
       if (!LANGUAGE_CODES.includes(params.language) || params.language === 'en') throw notFound('Language');
       const rows = await deps.db.query<{ key: string; value: string }>(`select e.key, e.value from build_ui_texts e where e.language='en' and not exists
         (select 1 from build_ui_texts t where t.language=$1 and t.key=e.key) limit 50`, [params.language]);
       for (const row of rows) {
-        // ASSUMED: POST {text, from, to} -> {data:{text}}
-        const r = await deps.fetch(deps.config.translateUrl, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${signAccessToken(user, deps.config.jwtSecret)}` },
-          body: JSON.stringify({ text: row.value, from: 'en', to: params.language }), signal: AbortSignal.timeout(15_000) });
-        const out: any = r.ok ? await r.json() : null;
-        if (typeof out?.data?.text !== 'string') throw new HttpError(502, 'translate_failed', 'Translation failed');
-        await deps.db.query('insert into build_ui_texts values ($1,$2,$3) on conflict do nothing', [params.language, row.key, out.data.text]);
+        const text = await translateViaPart3(deps, user, row.value, params.language);
+        await deps.db.query('insert into build_ui_texts values ($1,$2,$3) on conflict do nothing', [params.language, row.key, text]);
       }
       return { saved: rows.length };
     } }),

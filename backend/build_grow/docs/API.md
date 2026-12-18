@@ -126,6 +126,102 @@ Sample `data`:
 {"accessToken":"stub-access-token","refreshToken":"stub-refresh-token","expiresIn":3600,"user":{"id":"00000000-0000-4000-8000-000000000001","role":"user"}}
 ```
 
+## POST /auth/email/signup
+
+Create an account with email and password (one account per email)
+
+Access: none · Features: 2
+
+Body:
+```json
+{"type":"object","properties":{"email":{"type":"string","maxLength":254,"format":"email"},"password":{"type":"string","minLength":8,"maxLength":128},"name":{"type":"string","minLength":1,"maxLength":80}},"required":["email","password"]}
+```
+
+Sample `data`:
+```json
+{"accessToken":"stub-access-token","refreshToken":"stub-refresh-token","expiresIn":3600,"user":{"id":"00000000-0000-4000-8000-000000000001","role":"user"}}
+```
+
+## POST /auth/email/signin
+
+Sign in with email and password (5 wrong tries lock it for 10 minutes)
+
+Access: none · Features: 2
+
+Body:
+```json
+{"type":"object","properties":{"email":{"type":"string","maxLength":254,"format":"email"},"password":{"type":"string","maxLength":128}},"required":["email","password"]}
+```
+
+Sample `data`:
+```json
+{"accessToken":"stub-access-token","refreshToken":"stub-refresh-token","expiresIn":3600,"user":{"id":"00000000-0000-4000-8000-000000000001","role":"user"}}
+```
+
+## POST /me/email-login
+
+Add email and password sign-in to my account (for phone or Google accounts)
+
+Access: user · Features: 2
+
+Body:
+```json
+{"type":"object","properties":{"email":{"type":"string","maxLength":254,"format":"email"},"password":{"type":"string","minLength":8,"maxLength":128}},"required":["email","password"]}
+```
+
+Sample `data`:
+```json
+{"ok":true}
+```
+
+## POST /me/password
+
+Change my password (signs out other devices)
+
+Access: user · Features: 2
+
+Body:
+```json
+{"type":"object","properties":{"currentPassword":{"type":"string","maxLength":128},"newPassword":{"type":"string","minLength":8,"maxLength":128}},"required":["currentPassword","newPassword"]}
+```
+
+Sample `data`:
+```json
+{"ok":true}
+```
+
+## POST /me/phone
+
+Add and verify a phone on my account (get the code from /auth/otp/request first)
+
+Access: user · Features: 50
+
+Body:
+```json
+{"type":"object","properties":{"phone":{"type":"string"},"code":{"type":"string"}},"required":["phone","code"]}
+```
+
+Sample `data`:
+```json
+{"phoneVerified":true}
+```
+
+## PUT /me/basics
+
+Save my name and whether I sell, buy or both
+
+Access: user · Features: 3, 67
+
+Body:
+```json
+{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":80},"userType":{"type":"string","enum":["seller","buyer","both"]}},"required":["name","userType"]}
+```
+
+Sample `data`:
+```json
+{"name":"Lakshmi","userType":"seller"}
+```
+
 ## GET /me
 
 My account
@@ -134,7 +230,7 @@ Access: user · Features: 2, 50
 
 Sample `data`:
 ```json
-{"id":"00000000-0000-4000-8000-000000000001","phone":"+919999999999","language":"en","role":"user","phoneVerified":true}
+{"id":"00000000-0000-4000-8000-000000000001","email":"lakshmi@example.com","phone":"+919999999999","name":"Lakshmi","userType":"seller","language":"en","role":"user","phoneVerified":true}
 ```
 
 ## POST /me/consents
@@ -1301,7 +1397,7 @@ Sample `data`:
 
 ## POST /admin/ui-texts/:language/translate
 
-Fill missing strings using Part 3 translate (contract to be agreed)
+Fill missing strings using Part 3 POST /api/trade/deal/translate
 
 Access: admin · Features: 64
 
@@ -1443,4 +1539,42 @@ Access: admin · Features: 69
 Sample `data`:
 ```json
 {"last24h":12,"failed":1,"limitTotal":1500,"limitPerUser":40,"byAction":[{"action":"generateAd","n":5}]}
+```
+
+## GET /me/setup
+
+Profile setup steps, which are done, and the ONE next step
+
+Access: user · Features: 67
+
+Sample `data`:
+```json
+{"steps":[{"key":"language","title":"Pick your language","optional":false,"api":"PUT /me/language","done":true,"skipped":false},{"key":"basics","title":"Your name and whether you sell or buy","optional":false,"api":"PUT /me/basics","done":true,"skipped":false},{"key":"skills","title":"Tell us your skill","optional":true,"api":"POST /profile/extract then PUT /profile","done":false,"skipped":false},{"key":"shop","title":"Make your shop","optional":false,"api":"POST /shop/draft then PUT /shop","done":false,"skipped":false},{"key":"area","title":"Your area (only the approximate area is shown)","optional":true,"api":"PUT /shop/location","done":false,"skipped":false},{"key":"payment","title":"UPI and delivery details","optional":true,"api":"PUT /payment-details","done":false,"skipped":false},{"key":"phone","title":"Verify your phone number","optional":true,"api":"POST /auth/otp/request then POST /me/phone","done":false,"skipped":false},{"key":"verification","title":"Show your work to get a badge","optional":true,"api":"POST /verification/live-work","done":false,"skipped":false}],"nextStep":"skills","percent":25,"complete":false}
+```
+
+## PUT /me/setup/:step
+
+Skip an optional step for now, or bring it back
+
+Access: user · Features: 67
+
+Body:
+```json
+{"type":"object","properties":{"skipped":{"type":"boolean"}},"required":["skipped"]}
+```
+
+Sample `data`:
+```json
+{"steps":[{"key":"language","title":"Pick your language","optional":false,"api":"PUT /me/language","done":true,"skipped":false},{"key":"basics","title":"Your name and whether you sell or buy","optional":false,"api":"PUT /me/basics","done":true,"skipped":false},{"key":"skills","title":"Tell us your skill","optional":true,"api":"POST /profile/extract then PUT /profile","done":false,"skipped":false},{"key":"shop","title":"Make your shop","optional":false,"api":"POST /shop/draft then PUT /shop","done":false,"skipped":false},{"key":"area","title":"Your area (only the approximate area is shown)","optional":true,"api":"PUT /shop/location","done":false,"skipped":false},{"key":"payment","title":"UPI and delivery details","optional":true,"api":"PUT /payment-details","done":false,"skipped":false},{"key":"phone","title":"Verify your phone number","optional":true,"api":"POST /auth/otp/request then POST /me/phone","done":false,"skipped":false},{"key":"verification","title":"Show your work to get a badge","optional":true,"api":"POST /verification/live-work","done":false,"skipped":false}],"nextStep":"skills","percent":25,"complete":false}
+```
+
+## GET /today
+
+Seller Today card: at most 3 small tasks, each with the screen to open
+
+Access: user · Features: 10, 14, 33, 34, 67
+
+Sample `data`:
+```json
+{"tasks":[{"key":"festival-offer","route":"/me/ads/festival","title":"Make your Pongal offer poster","done":false},{"key":"add-photo","route":"/me/shop","title":"Add a photo of your best item","done":false},{"key":"share-qr","route":"/me/share","title":"Share your shop card on WhatsApp","done":false}]}
 ```

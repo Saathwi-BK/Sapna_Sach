@@ -5,7 +5,10 @@ info:
   description: >
     Deal, chat, safety, moderation, dispute, seller FAQ, B2B, trust, and
     analytics endpoints. Phone contact is returned only after offer or quote
-    acceptance and only to a deal participant.
+    acceptance and only to a deal participant. All routes except health,
+    readiness, and safety tips require authentication. Stub tokens use
+    userId:buyer|seller|both|admin; JWT mode uses a signed bearer token with
+    the same roles.
 servers:
   - url: /api/trade/deal
 security:
@@ -29,6 +32,20 @@ paths:
       responses:
         "200":
           description: Service is healthy
+  /ready:
+    get:
+      tags: [Health]
+      operationId: checkReadiness
+      security: []
+      responses:
+        "200":
+          description: The service and database are ready
+        "503":
+          description: The database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /safety-tips:
     get:
       tags: [Health]
@@ -572,7 +589,10 @@ components:
     bearerAuth:
       type: http
       scheme: bearer
-      bearerFormat: "userId:buyer|seller|admin"
+      bearerFormat: JWT or stub userId:role
+      description: >
+        AUTH_MODE=stub accepts userId:buyer, userId:seller, userId:both, or
+        userId:admin. AUTH_MODE=jwt accepts an HS256 JWT with sub and role.
   parameters:
     IdempotencyKey:
       name: Idempotency-Key
@@ -637,6 +657,10 @@ components:
     CreateChat:
       type: object
       required: [participantUserId]
+      description: Provide offerId or needId as context.
+      anyOf:
+        - required: [offerId]
+        - required: [needId]
       properties:
         participantUserId:
           type: string

@@ -71,7 +71,9 @@ average rating, and response-time label into a plain-language trust note.
 notifications. New offers, accepted/rejected offers, chat messages, and reviews
 create generic notifications; they do not include message or contact details.
 `POST /notifications/subscribe` stores an HTTPS push endpoint and its keys for
-later delivery. It returns only the subscription ID and does not send pushes.
+later delivery. With VAPID configured, notifications are sent with a generic
+title and `/notifications` link; expired subscriptions are removed. `npm run
+push:keys` prints a new VAPID key pair to the terminal without saving it.
 `GET /safety-tips` returns translation-ready safety-tip keys and English text.
 Chat messages and offer text are checked for advance-payment requests, early
 UPI/QR sharing, off-app contact, pressure, and early phone sharing. Non-low-risk

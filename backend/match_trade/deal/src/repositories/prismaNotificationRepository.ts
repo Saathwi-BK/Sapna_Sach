@@ -74,6 +74,14 @@ export class PrismaNotificationRepository implements NotificationRepository {
   ): Promise<PushSubscriptionRecord> {
     return this.prisma.dealPushSubscription.create({ data: input });
   }
+
+  async listPushSubscriptions(userId: string): Promise<PushSubscriptionRecord[]> {
+    return this.prisma.dealPushSubscription.findMany({ where: { userId } });
+  }
+
+  async deletePushSubscription(id: string): Promise<void> {
+    await this.prisma.dealPushSubscription.deleteMany({ where: { id } });
+  }
 }
 
 export function createPrismaNotificationService() {

@@ -1,6 +1,7 @@
 import { DealServiceError, type AuthenticatedUser } from "./dealService";
 import { maskPersonalData } from "./chatService";
 import { followUpMessage } from "./analyticsService";
+import { createWebPushSenderFromEnv } from "./webPushSender";
 
 export type DealNotificationType =
   | "NEW_OFFER"
@@ -62,6 +63,20 @@ export interface NotificationRepository {
   createPushSubscription(
     input: Omit<PushSubscriptionRecord, "id" | "createdAt">,
   ): Promise<PushSubscriptionRecord>;
+  listPushSubscriptions(userId: string): Promise<PushSubscriptionRecord[]>;
+  deletePushSubscription(id: string): Promise<void>;
+}
+
+export interface PushPayload {
+  title: string;
+  link: string;
+}
+
+export interface PushSender {
+  send(
+    subscription: PushSubscriptionRecord,
+    payload: PushPayload,
+  ): Promise<"sent" | "expired">;
 }
 
 export interface NotificationPage {
@@ -100,6 +115,7 @@ const notificationMessages: Record<DealNotificationType, string> = {
 
 export function createNotificationService(
   repository: NotificationRepository,
+  pushSender: PushSender | undefined = createWebPushSenderFromEnv(),
 ): NotificationService {
   return {
     async notify(userId, type, relatedId) {
@@ -118,12 +134,28 @@ export function createNotificationService(
         );
         if (existing) return existing;
       }
-      return repository.createNotification({
+      const notification = await repository.createNotification({
         userId,
         type,
         message: maskPersonalData(notificationMessages[type]),
         relatedId: relatedId ?? null,
       });
+      if (pushSender) {
+        const subscriptions = await repository.listPushSubscriptions(userId);
+        const payload: PushPayload = {
+          title: "Sapna Sach update",
+          link: "/notifications",
+        };
+        await Promise.all(
+          subscriptions.map(async (subscription) => {
+            const result = await pushSender.send(subscription, payload);
+            if (result === "expired") {
+              await repository.deletePushSubscription(subscription.id);
+            }
+          }),
+        );
+      }
+      return notification;
     },
 
     async getNotifications(actor, limit, cursor) {

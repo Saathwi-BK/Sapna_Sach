@@ -80,6 +80,19 @@ class InMemoryNotificationRepository implements NotificationRepository {
     this.subscriptions.push(subscription);
     return subscription;
   }
+
+  async listPushSubscriptions(userId: string) {
+    return this.subscriptions.filter(
+      (subscription) => subscription.userId === userId,
+    );
+  }
+
+  async deletePushSubscription(id: string) {
+    const index = this.subscriptions.findIndex(
+      (subscription) => subscription.id === id,
+    );
+    if (index >= 0) this.subscriptions.splice(index, 1);
+  }
 }
 
 describe("deal notifications", () => {
@@ -181,5 +194,37 @@ describe("deal notifications", () => {
       });
     expect(response.status).toBe(400);
     expect(response.body.error).toBe("INVALID_SUBSCRIPTION");
+  });
+
+  it("sends only a generic title and link, and removes expired subscriptions", async () => {
+    const repository = new InMemoryNotificationRepository();
+    const subscription = await repository.createPushSubscription({
+      userId: "buyer-1",
+      endpoint: "https://push.example.test/subscription",
+      p256dh: "public-key",
+      auth: "auth-secret",
+      idempotencyKey: "push-1",
+    });
+    const sent: unknown[] = [];
+    const service = createNotificationService(repository, {
+      async send(_subscription, payload) {
+        sent.push(payload);
+        return "sent";
+      },
+    });
+
+    await service.notify("buyer-1", "NEW_MESSAGE", "safe-event");
+    expect(sent).toEqual([
+      { title: "Sapna Sach update", link: "/notifications" },
+    ]);
+    expect(JSON.stringify(sent)).not.toMatch(/\+?\d[\d\s-]{8,}\d/);
+
+    const expiredService = createNotificationService(repository, {
+      async send() {
+        return "expired";
+      },
+    });
+    await expiredService.notify("buyer-1", "REVIEW_RECEIVED", "another-event");
+    expect(repository.subscriptions).not.toContainEqual(subscription);
   });
 });

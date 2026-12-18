@@ -186,3 +186,7 @@ All routes below are under `/api/trade/deal`. Protected routes use
 JSON body validation uses Zod. API errors use `{ "error": "CODE", "message": "Short explanation" }`;
 requests are rate-limited per client IP and paginated lists accept `limit` and
 `cursor` (limit defaults to 20 and is capped at 50).
+
+## Demo
+
+`npm run demo` plays a full buyer and seller story against your database and checks the phone-privacy rule at each step. See `docs/demo-script.md`.

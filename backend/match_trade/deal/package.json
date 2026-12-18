@@ -10,6 +10,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "test:integration": "vitest run tests/integration.test.ts --testTimeout=60000",
+    "demo": "tsx scripts/demo.ts",
     "push:keys": "tsx scripts/generateVapidKeys.ts"
   },
   "dependencies": {

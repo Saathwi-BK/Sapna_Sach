@@ -61,8 +61,9 @@ export function AIProgress({
       <div
         className="ss-card"
         style={{
-          borderColor: 'var(--danger)',
-          background: 'var(--danger-bg)',
+          borderColor: 'var(--error)',
+          background: 'var(--error-bg)',
+          boxShadow: 'var(--shadow-error)',
           display: 'flex',
           flexDirection: 'column',
           gap: 12,

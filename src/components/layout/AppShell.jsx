@@ -82,7 +82,7 @@ export function AppShell({ children, showTabs = true }) {
               borderRadius: 14,
               fontWeight: 600,
               fontSize: 'var(--fs-body)',
-              boxShadow: '0 8px 20px rgba(30,27,75,0.25)',
+              boxShadow: 'var(--shadow-indigo)',
             }}
           >
             {toast.message}

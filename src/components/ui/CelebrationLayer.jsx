@@ -69,7 +69,7 @@ export function CelebrationLayer() {
           fontFamily: 'var(--font-heading)',
           fontWeight: 700,
           fontSize: 'var(--fs-body)',
-          boxShadow: '0 8px 20px rgba(30,27,75,0.2)',
+          boxShadow: 'var(--shadow-saffron)',
           display: 'inline-flex',
           alignItems: 'center',
           gap: 8,

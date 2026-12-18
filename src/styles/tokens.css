@@ -29,7 +29,12 @@
   --info: #3730A3;
   --info-bg: #EEF2FF;
   --info-border: #C7CCF5;
-  --founding: linear-gradient(135deg, #F59E0B, #F97316);
+
+  /* Eased 14-stop cubic gradients (generated via scripts/generate-gradients.mjs) */
+  --grad-hero-radial: radial-gradient(circle at 12% 18%, rgb(254, 243, 199) 0.00%, rgb(254, 243, 199) 7.69%, rgb(254, 243, 200) 15.38%, rgb(254, 243, 201) 23.08%, rgb(254, 244, 203) 30.77%, rgb(254, 244, 207) 38.46%, rgb(254, 245, 214) 46.15%, rgb(255, 246, 221) 53.85%, rgb(255, 247, 228) 61.54%, rgb(255, 247, 232) 69.23%, rgb(255, 248, 234) 76.92%, rgb(255, 248, 235) 84.62%, rgb(255, 248, 236) 92.31%, rgb(255, 248, 236) 100.00%);
+  --grad-next-step: linear-gradient(135deg, rgb(254, 243, 199) 0.00%, rgb(254, 243, 199) 7.69%, rgb(254, 243, 198) 15.38%, rgb(254, 242, 196) 23.08%, rgb(254, 241, 192) 30.77%, rgb(254, 240, 185) 38.46%, rgb(254, 238, 175) 46.15%, rgb(253, 235, 162) 53.85%, rgb(253, 233, 152) 61.54%, rgb(253, 232, 145) 69.23%, rgb(253, 231, 141) 76.92%, rgb(253, 230, 139) 84.62%, rgb(253, 230, 138) 92.31%, rgb(253, 230, 138) 100.00%);
+  --founding: linear-gradient(135deg, rgb(245, 158, 11) 0.00%, rgb(245, 158, 11) 7.69%, rgb(245, 157, 11) 15.38%, rgb(245, 156, 12) 23.08%, rgb(245, 153, 12) 30.77%, rgb(246, 148, 14) 38.46%, rgb(247, 141, 15) 46.15%, rgb(247, 132, 18) 53.85%, rgb(248, 125, 19) 61.54%, rgb(249, 120, 21) 69.23%, rgb(249, 117, 21) 76.92%, rgb(249, 116, 22) 84.62%, rgb(249, 115, 22) 92.31%, rgb(249, 115, 22) 100.00%);
+  --grad-cream-scrim-bottom: linear-gradient(to bottom, rgba(255, 248, 236, 0.0000) 0.00%, rgba(255, 248, 236, 0.0018) 7.69%, rgba(255, 248, 236, 0.0146) 15.38%, rgba(255, 248, 236, 0.0492) 23.08%, rgba(255, 248, 236, 0.1165) 30.77%, rgba(255, 248, 236, 0.2276) 38.46%, rgba(255, 248, 236, 0.3933) 46.15%, rgba(255, 248, 236, 0.6067) 53.85%, rgba(255, 248, 236, 0.7724) 61.54%, rgba(255, 248, 236, 0.8835) 69.23%, rgba(255, 248, 236, 0.9508) 76.92%, rgba(255, 248, 236, 0.9854) 84.62%, rgba(255, 248, 236, 0.9982) 92.31%, rgba(255, 248, 236, 1.0000) 100.00%);
 
   /* Typography */
   --font-heading: 'Baloo 2', 'Noto Sans', system-ui, -apple-system, sans-serif;
@@ -71,16 +76,35 @@
   --radius-pill: 9999px;
   --radius-sheet: 28px;
 
-  /* Warm Shadows */
-  --shadow-card: 0 2px 8px rgba(120, 80, 20, 0.08);
-  --shadow-card-hover: 0 6px 18px rgba(120, 80, 20, 0.12);
-  --shadow-sheet: 0 -8px 24px rgba(30, 27, 75, 0.12);
-  --shadow-fab: 0 6px 20px rgba(245, 158, 11, 0.35);
+  /* Tinted Layered Shadows */
+  --shadow-card: 0 1px 2px rgba(120, 80, 20, 0.06), 0 6px 16px -4px rgba(120, 80, 20, 0.10);
+  --shadow-card-hover: 0 2px 6px rgba(120, 80, 20, 0.08), 0 12px 24px -6px rgba(120, 80, 20, 0.14);
+  --shadow-tabbar: 0 -1px 4px rgba(120, 80, 20, 0.05), 0 -6px 18px -4px rgba(120, 80, 20, 0.08);
+  --shadow-saffron: 0 2px 0 var(--saffron-600), 0 4px 10px -2px rgba(217, 119, 6, 0.30), 0 10px 22px -6px rgba(217, 119, 6, 0.25);
+  --shadow-fab: 0 2px 6px rgba(217, 119, 6, 0.24), 0 8px 18px -4px rgba(217, 119, 6, 0.32);
+  --shadow-indigo: 0 2px 6px -1px rgba(30, 27, 75, 0.22), 0 10px 24px -6px rgba(30, 27, 75, 0.24);
+  --shadow-sheet: 0 -2px 8px rgba(30, 27, 75, 0.08), 0 -10px 28px -6px rgba(30, 27, 75, 0.16);
+  --shadow-success: 0 2px 6px -1px rgba(43, 117, 73, 0.24), 0 8px 18px -6px rgba(43, 117, 73, 0.20);
+  --shadow-error: 0 2px 6px -1px rgba(178, 58, 46, 0.22), 0 8px 18px -6px rgba(178, 58, 46, 0.18);
+  --shadow-warning: 0 2px 6px -1px rgba(138, 90, 0, 0.20), 0 8px 18px -6px rgba(138, 90, 0, 0.16);
 
   /* Motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 150ms;
   --dur-med: 220ms;
+}
+
+@supports (background: linear-gradient(in oklab, red, blue)) {
+  :root {
+    --grad-hero-radial: radial-gradient(circle at 12% 18% in oklab, rgb(254, 243, 199) 0.00%, rgb(254, 243, 199) 7.69%, rgb(254, 243, 200) 15.38%, rgb(254, 243, 201) 23.08%, rgb(254, 244, 203) 30.77%, rgb(254, 244, 207) 38.46%, rgb(254, 245, 214) 46.15%, rgb(255, 246, 221) 53.85%, rgb(255, 247, 228) 61.54%, rgb(255, 247, 232) 69.23%, rgb(255, 248, 234) 76.92%, rgb(255, 248, 235) 84.62%, rgb(255, 248, 236) 92.31%, rgb(255, 248, 236) 100.00%);
+    --grad-next-step: linear-gradient(135deg in oklab, rgb(254, 243, 199) 0.00%, rgb(254, 243, 199) 7.69%, rgb(254, 243, 198) 15.38%, rgb(254, 242, 196) 23.08%, rgb(254, 241, 192) 30.77%, rgb(254, 240, 185) 38.46%, rgb(254, 238, 175) 46.15%, rgb(253, 235, 162) 53.85%, rgb(253, 233, 152) 61.54%, rgb(253, 232, 145) 69.23%, rgb(253, 231, 141) 76.92%, rgb(253, 230, 139) 84.62%, rgb(253, 230, 138) 92.31%, rgb(253, 230, 138) 100.00%);
+    --founding: linear-gradient(135deg in oklab, rgb(245, 158, 11) 0.00%, rgb(245, 158, 11) 7.69%, rgb(245, 157, 11) 15.38%, rgb(245, 156, 12) 23.08%, rgb(245, 153, 12) 30.77%, rgb(246, 148, 14) 38.46%, rgb(247, 141, 15) 46.15%, rgb(247, 132, 18) 53.85%, rgb(248, 125, 19) 61.54%, rgb(249, 120, 21) 69.23%, rgb(249, 117, 21) 76.92%, rgb(249, 116, 22) 84.62%, rgb(249, 115, 22) 92.31%, rgb(249, 115, 22) 100.00%);
+    --shadow-saffron: 0 2px 0 var(--saffron-600), 0 4px 10px -2px color-mix(in oklab, var(--saffron-600) 45%, transparent), 0 10px 22px -6px color-mix(in oklab, var(--saffron-600) 28%, transparent);
+    --shadow-indigo: 0 2px 6px -1px color-mix(in oklab, var(--indigo-900) 32%, transparent), 0 10px 24px -6px color-mix(in oklab, var(--indigo-900) 24%, transparent);
+    --shadow-success: 0 2px 6px -1px color-mix(in oklab, var(--success) 30%, transparent), 0 8px 18px -6px color-mix(in oklab, var(--success) 20%, transparent);
+    --shadow-error: 0 2px 6px -1px color-mix(in oklab, var(--error) 26%, transparent), 0 8px 18px -6px color-mix(in oklab, var(--error) 18%, transparent);
+    --shadow-warning: 0 2px 6px -1px color-mix(in oklab, var(--warning) 24%, transparent), 0 8px 18px -6px color-mix(in oklab, var(--warning) 16%, transparent);
+  }
 }
 
 /* Accessibility Mode: 1.25x root scale & stronger contrast borders */

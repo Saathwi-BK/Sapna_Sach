@@ -68,11 +68,13 @@ export function HomePage() {
       <section
         className="ss-card"
         style={{
-          background: 'linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%)',
-          borderColor: '#F59E0B',
+          backgroundColor: 'var(--saffron-100)',
+          backgroundImage: 'var(--grad-next-step)',
+          borderColor: 'var(--saffron-500)',
+          boxShadow: 'var(--shadow-saffron)',
           display: 'flex',
           flexDirection: 'column',
-          gap: 12,
+          gap: 'var(--space-3)',
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -212,9 +214,10 @@ export function HomePage() {
           background: 'var(--indigo-700)',
           color: 'var(--white)',
           border: 'none',
+          boxShadow: 'var(--shadow-indigo)',
           display: 'flex',
           flexDirection: 'column',
-          gap: 10,
+          gap: 'var(--space-3)',
         }}
       >
         <p style={{ fontSize: 'var(--fs-body)', fontWeight: 600 }}>🪔 {t('home.festivalBanner')}</p>

@@ -92,7 +92,8 @@ a {
   display: flex;
   justify-content: center;
   align-items: stretch;
-  background: radial-gradient(circle at 12% 18%, #FEF3C7 0%, #FFF8EC 48%, #F8EED8 100%);
+  background-color: var(--cream-50);
+  background-image: var(--grad-hero-radial);
 }
 
 .app-desktop-aside {
@@ -133,7 +134,7 @@ a {
     min-height: 680px;
     border-radius: 32px;
     border: 2px solid var(--line);
-    box-shadow: 0 20px 50px rgba(30, 27, 75, 0.14);
+    box-shadow: var(--shadow-indigo);
     overflow: hidden;
   }
 }
@@ -247,7 +248,7 @@ a {
   width: 100%;
   background: var(--saffron-500);
   color: var(--indigo-900);
-  box-shadow: 0 3px 0 #D97706;
+  box-shadow: var(--shadow-saffron);
 }
 
 .ss-btn-primary:hover:not(:disabled) {
@@ -302,6 +303,7 @@ a {
 .ss-btn-success {
   background: var(--success);
   color: var(--white);
+  box-shadow: var(--shadow-success);
 }
 
 .ss-btn-danger-outline {
@@ -373,10 +375,12 @@ a.ss-chip {
 }
 
 .ss-chip-founding {
-  background: var(--founding);
-  border-color: transparent;
+  background-color: var(--saffron-500);
+  background-image: var(--founding);
+  border-color: var(--saffron-600);
   color: var(--indigo-900);
   font-weight: 700;
+  box-shadow: var(--shadow-fab);
 }
 
 /* Inputs */
@@ -492,7 +496,7 @@ a.ss-chip {
   align-items: center;
   padding: var(--space-1) 2px calc(var(--space-1) + env(safe-area-inset-bottom, 0px));
   z-index: 30;
-  box-shadow: 0 -4px 16px rgba(120, 80, 20, 0.06);
+  box-shadow: var(--shadow-tabbar);
 }
 
 .ss-tab-item {
@@ -532,13 +536,14 @@ a.ss-chip {
   border-radius: 18px;
   margin-top: -18px;
   height: 58px;
-  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.38);
+  box-shadow: var(--shadow-fab);
   border: 2px solid var(--white);
 }
 
 .ss-tab-center.active {
   background: var(--indigo-700);
   color: var(--white) !important;
+  box-shadow: var(--shadow-indigo);
 }
 
 /* Floating AI Helper Button */
@@ -556,7 +561,7 @@ a.ss-chip {
   background: var(--indigo-700);
   color: var(--white);
   border: 2px solid var(--white);
-  box-shadow: 0 6px 18px rgba(30, 27, 75, 0.25);
+  box-shadow: var(--shadow-indigo);
   font-family: var(--font-heading);
   font-weight: 700;
   font-size: var(--fs-caption);

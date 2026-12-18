@@ -16,6 +16,8 @@ import {
   type RiskFlagInput,
   type StoredRiskFlag,
 } from "./safetyService";
+import { maskPersonalData } from "./privacyService";
+export { maskPersonalData } from "./privacyService";
 
 export interface ChatRecord {
   id: string;
@@ -117,25 +119,11 @@ export interface ChatService {
     granted: boolean,
   ): Promise<void>;
   translate(
+    actor: AuthenticatedUser,
     text: string,
     fromLang: string,
     toLang: string,
   ): Promise<AiResult<string>>;
-}
-
-const emailPattern = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
-const phonePattern = /(?<!\d)(?:\+?91[\s-]?)?[6-9](?:[\s-]?\d){9}(?!\d)/g;
-const labeledAddressPattern =
-  /\b(?:address|addr)\s*[:=-]\s*[^;\n]+/gi;
-const streetAddressPattern =
-  /\b\d{1,5}\s+(?:[A-Z0-9.'/-]+\s+){0,5}(?:road|rd|street|st|lane|ln|nagar|colony|layout|cross|main|market|extension|extn)\b[^;\n]*/gi;
-
-export function maskPersonalData(text: string): string {
-  return text
-    .replace(emailPattern, "[email hidden]")
-    .replace(phonePattern, "[phone hidden]")
-    .replace(labeledAddressPattern, "[address hidden]")
-    .replace(streetAddressPattern, "[address hidden]");
 }
 
 function isParticipant(chat: ChatRecord, userId: string): boolean {
@@ -160,7 +148,63 @@ export function createChatService(
   translationProvider: TranslationProvider = createTranslationProviderFromEnv(),
   statsUpdater?: ShopStatsUpdater,
   notifications?: NotificationSender,
+  translationOptions: { dailyLimit?: number } = {},
 ): ChatService {
+  const dailyLimit = translationOptions.dailyLimit ?? 50;
+  if (!Number.isInteger(dailyLimit) || dailyLimit < 1) {
+    throw new Error("Translation daily limit must be a positive integer");
+  }
+  const translationCache = new Map<string, AiResult<string>>();
+  const dailyUsage = new Map<string, { day: string; count: number }>();
+
+  async function translateForUser(
+    actor: AuthenticatedUser,
+    text: string,
+    fromLang: string,
+    toLang: string,
+  ): Promise<AiResult<string>> {
+    const safeText = maskPersonalData(text);
+    const cacheKey = `${actor.userId}\u0000${fromLang}\u0000${toLang}\u0000${safeText}`;
+    const cached = translationCache.get(cacheKey);
+    if (cached) return { ...cached };
+
+    const day = new Date().toISOString().slice(0, 10);
+    const usage = dailyUsage.get(actor.userId);
+    if (usage?.day === day && usage.count >= dailyLimit) {
+      return {
+        ok: false,
+        data: safeText,
+        confidence: 0,
+        error: "TRANSLATION_DAILY_LIMIT",
+        language: toLang,
+      };
+    }
+    dailyUsage.set(actor.userId, {
+      day,
+      count: usage?.day === day ? usage.count + 1 : 1,
+    });
+    if (dailyUsage.size > 10_000) {
+      for (const [userId, entry] of dailyUsage) {
+        if (entry.day !== day) dailyUsage.delete(userId);
+      }
+    }
+
+    const result = await translateText(
+      safeText,
+      fromLang,
+      toLang,
+      translationProvider,
+    );
+    if (result.ok) {
+      if (translationCache.size >= 1000) {
+        const oldestKey = translationCache.keys().next().value;
+        if (oldestKey !== undefined) translationCache.delete(oldestKey);
+      }
+      translationCache.set(cacheKey, result);
+    }
+    return result;
+  }
+
   async function recalculateParticipants(chat: ChatRecord): Promise<void> {
     if (!statsUpdater) return;
     await Promise.all(
@@ -377,19 +421,15 @@ export function createChatService(
             : { risk: "low", reasons: [], warning: null };
           const output = { ...message, originalText: message.text, risk };
           if (!canTranslate || toLang === undefined) return output;
-          const translation = await translateText(
+          const translation = await translateForUser(
+            actor,
             message.text,
             "auto",
             toLang,
-            translationProvider,
           );
           return {
             ...output,
-            translatedText:
-              chat.offerId !== null &&
-              (await repository.isOfferAccepted(chat.offerId))
-                ? translation.data
-                : maskPersonalData(translation.data),
+            translatedText: maskPersonalData(translation.data),
             ...(translation.error ? { translationError: translation.error } : {}),
           };
         }),
@@ -413,15 +453,8 @@ export function createChatService(
       await repository.setTranslationConsent(chatId, actor.userId, granted);
     },
 
-    async translate(text, fromLang, toLang) {
-      const safeText = maskPersonalData(text);
-      const result = await translateText(
-        safeText,
-        fromLang,
-        toLang,
-        translationProvider,
-      );
-      return { ...result, data: maskPersonalData(result.data) };
+    async translate(actor, text, fromLang, toLang) {
+      return translateForUser(actor, text, fromLang, toLang);
     },
   };
 }

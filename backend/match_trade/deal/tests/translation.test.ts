@@ -14,6 +14,7 @@ import {
   type OfferRecord,
 } from "../src/services/dealService";
 import {
+  GoogleTranslateProvider,
   detectLanguage,
   translateText,
   type TranslationProvider,
@@ -310,5 +311,70 @@ describe("chat translation consent", () => {
       data: "hi:hello",
       language: "hi",
     });
+  });
+
+  it("caches a user's translation and enforces the daily limit on new requests", async () => {
+    let providerCalls = 0;
+    const provider: TranslationProvider = {
+      async translate(text, _fromLang, toLang) {
+        providerCalls += 1;
+        return { text: `${toLang}:${text}`, confidence: 1 };
+      },
+      async detect() {
+        return { language: "en", confidence: 1 };
+      },
+    };
+    const chatService = createChatService(
+      repository,
+      provider,
+      undefined,
+      undefined,
+      { dailyLimit: 1 },
+    );
+    app = createApp(
+      createDealService(repository, () => "+919876543210"),
+      chatService,
+    );
+    const translate = (text: string) =>
+      request(app)
+        .post("/api/trade/deal/translate")
+        .set("Authorization", "Bearer buyer-1:buyer")
+        .send({ text, fromLang: "en", toLang: "hi" });
+
+    const first = await translate("hello");
+    const cached = await translate("hello");
+    const limited = await translate("another phrase");
+    expect(first.body.data).toBe("hi:hello");
+    expect(cached.body.data).toBe("hi:hello");
+    expect(limited.body.error).toBe("TRANSLATION_DAILY_LIMIT");
+    expect(providerCalls).toBe(1);
+  });
+});
+
+describe("translation HTTP adapter", () => {
+  it("masks personal data before sending and retries one failed HTTP call", async () => {
+    const calls: RequestInit[] = [];
+    const fetcher: typeof fetch = async (_input, init) => {
+      calls.push(init ?? {});
+      if (calls.length === 1) throw new Error("temporary network error");
+      return new Response(
+        JSON.stringify({
+          data: { translations: [{ translatedText: "translated" }] },
+        }),
+        { status: 200 },
+      );
+    };
+    const provider = new GoogleTranslateProvider(
+      "test-api-key",
+      "https://translation.example.test/translate",
+      fetcher,
+    );
+
+    await expect(
+      translateText("Call +919876543210", "en", "hi", provider),
+    ).resolves.toMatchObject({ ok: true, data: "translated" });
+    expect(calls).toHaveLength(2);
+    expect(JSON.parse(String(calls[0].body)).q).toBe("Call [phone hidden]");
+    expect(JSON.parse(String(calls[1].body)).q).toBe("Call [phone hidden]");
   });
 });

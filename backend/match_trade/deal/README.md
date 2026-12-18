@@ -20,9 +20,13 @@ npm run dev
 Set `PORT` (defaults to `3000`) in `.env` if needed. `DATABASE_URL` is reserved for the PostgreSQL connection used by Prisma.
 Set `CORS_ORIGINS` to a comma-separated allowlist of frontend origins, for
 example `https://shop.example,https://admin.example`.
-Translation can use Google Translate when `GOOGLE_TRANSLATE_API_KEY` is set;
-`GOOGLE_TRANSLATE_API_URL` can override the default API endpoint. Without a key,
+Set `TRANSLATION_PROVIDER=google` and `GOOGLE_TRANSLATE_API_KEY` to enable Google
+Translate; `GOOGLE_TRANSLATE_API_URL` can override its endpoint. Without a key,
 translation returns the original, privacy-masked text with an explicit error.
+Outbound translation and LLM requests mask personal data, use a 10-second
+timeout and one retry, and successful results are cached with a 50-request
+per-user daily limit. `LLM_API_KEY` and `LLM_MODEL` enable the FAQ sales-agent
+LLM; without them, it uses the local rule-based sales agent.
 
 Initialize the PostgreSQL tables from the Prisma schema with:
 

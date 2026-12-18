@@ -258,7 +258,12 @@ export function createChatRouter(chatService: ChatService) {
         return;
       }
       response.status(200).json(
-        await chatService.translate(text, fromLang, toLang),
+        await chatService.translate(
+          getAuthenticatedUser(request),
+          text,
+          fromLang,
+          toLang,
+        ),
       );
     }),
   );

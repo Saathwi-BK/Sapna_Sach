@@ -1,3 +1,6 @@
+import { fetchWithTimeoutAndRetry } from "./aiHttp";
+import { maskPersonalData } from "./privacyService";
+
 export interface TranslationProvider {
   translate(
     text: string,
@@ -21,11 +24,12 @@ export async function translateText(
   toLang: string,
   provider: TranslationProvider,
 ): Promise<AiResult<string>> {
+  const safeText = maskPersonalData(text);
   try {
-    const result = await provider.translate(text, fromLang, toLang);
+    const result = await provider.translate(safeText, fromLang, toLang);
     return {
       ok: true,
-      data: result.text,
+      data: maskPersonalData(result.text),
       confidence: result.confidence,
       error: null,
       language: toLang,
@@ -33,7 +37,7 @@ export async function translateText(
   } catch {
     return {
       ok: false,
-      data: text,
+      data: safeText,
       confidence: 0,
       error: "TRANSLATION_FAILED",
       language: toLang,
@@ -46,7 +50,7 @@ export async function detectLanguage(
   provider: TranslationProvider,
 ): Promise<AiResult<string>> {
   try {
-    const result = await provider.detect(text);
+    const result = await provider.detect(maskPersonalData(text));
     return {
       ok: true,
       data: result.language,
@@ -69,24 +73,22 @@ export class GoogleTranslateProvider implements TranslationProvider {
   constructor(
     private readonly apiKey: string,
     private readonly endpoint = "https://translation.googleapis.com/language/translate/v2",
+    private readonly fetcher: typeof fetch = globalThis.fetch,
   ) {}
 
   async translate(text: string, fromLang: string, toLang: string) {
     const url = new URL(this.endpoint);
     url.searchParams.set("key", this.apiKey);
-    const response = await fetch(url, {
+    const response = await fetchWithTimeoutAndRetry(url, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        q: text,
+        q: maskPersonalData(text),
         source: fromLang === "auto" ? undefined : fromLang,
         target: toLang,
         format: "text",
       }),
-    });
-    if (!response.ok) {
-      throw new Error("Translation provider request failed");
-    }
+    }, this.fetcher);
 
     const payload: unknown = await response.json();
     if (
@@ -113,14 +115,15 @@ export class GoogleTranslateProvider implements TranslationProvider {
   async detect(text: string) {
     const url = new URL(this.endpoint);
     url.searchParams.set("key", this.apiKey);
-    const response = await fetch(url, {
+    const response = await fetchWithTimeoutAndRetry(url, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ q: text, target: "en", format: "text" }),
-    });
-    if (!response.ok) {
-      throw new Error("Translation provider request failed");
-    }
+      body: JSON.stringify({
+        q: maskPersonalData(text),
+        target: "en",
+        format: "text",
+      }),
+    }, this.fetcher);
 
     const payload: unknown = await response.json();
     if (
@@ -146,8 +149,14 @@ export class GoogleTranslateProvider implements TranslationProvider {
 }
 
 export function createTranslationProviderFromEnv(): TranslationProvider {
+  const providerName =
+    process.env.TRANSLATION_PROVIDER?.trim().toLowerCase() ??
+    (process.env.GOOGLE_TRANSLATE_API_KEY ? "google" : "disabled");
+  if (providerName !== "google" && providerName !== "disabled") {
+    throw new Error("TRANSLATION_PROVIDER must be google or disabled");
+  }
   const apiKey = process.env.GOOGLE_TRANSLATE_API_KEY;
-  if (!apiKey) {
+  if (providerName === "disabled" || !apiKey) {
     return {
       async translate() {
         throw new Error("GOOGLE_TRANSLATE_API_KEY is not configured");

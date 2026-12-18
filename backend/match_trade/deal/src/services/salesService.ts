@@ -1,10 +1,15 @@
 import { DealServiceError, type AuthenticatedUser } from "./dealService";
 import {
-  salesAgentReply,
   type SalesAgentOutput,
   type SalesOrderDetails,
   type SellerFaqEntry,
 } from "./salesAgentService";
+import { maskPersonalData } from "./privacyService";
+import {
+  createSalesAgentLlmAdapterFromEnv,
+  salesAgentAiReply,
+  type SalesAgentLlmAdapter,
+} from "./llmService";
 import type { NotificationSender } from "./notificationService";
 
 export interface SellerFaqRecord extends SellerFaqEntry {
@@ -67,7 +72,10 @@ function requireSeller(actor: AuthenticatedUser): void {
 export function createSalesService(
   repository: SalesRepository,
   notifications?: NotificationSender,
+  llmAdapter: SalesAgentLlmAdapter | undefined = createSalesAgentLlmAdapterFromEnv(),
 ): SalesService {
+  const aiCache = new Map<string, SalesAgentOutput>();
+  const dailyUsage = new Map<string, { day: string; count: number }>();
   async function requireParticipant(actor: AuthenticatedUser, chatId: string) {
     const chat = await repository.findChat(chatId);
     if (!chat) throw new DealServiceError(404, "CHAT_NOT_FOUND", "Chat not found");
@@ -183,12 +191,54 @@ export function createSalesService(
         repository.listSellerFaqs(sellerUserId, input.language),
         repository.findOrderDraft(chatId),
       ]);
-      const result = salesAgentReply({
+      const safeInput = {
         message,
         sellerFaq,
         orderSoFar: existingDraft ?? {},
         language: input.language,
-      });
+      };
+      const cacheKey = `${actor.userId}\u0000${JSON.stringify({
+        ...safeInput,
+        message: maskPersonalData(message),
+        sellerFaq: sellerFaq.map((entry) => ({
+          ...entry,
+          question: maskPersonalData(entry.question),
+          answer: maskPersonalData(entry.answer),
+        })),
+        orderSoFar: Object.fromEntries(
+          Object.entries(safeInput.orderSoFar).map(([key, value]) => [
+            key,
+            typeof value === "string" ? maskPersonalData(value) : value,
+          ]),
+        ),
+      })}`;
+      const cached = aiCache.get(cacheKey);
+      let result: SalesAgentOutput;
+      if (cached) {
+        result = cached;
+      } else {
+        const day = new Date().toISOString().slice(0, 10);
+        const usage = dailyUsage.get(actor.userId);
+        const withinDailyLimit = usage?.day !== day || usage.count < 50;
+        if (withinDailyLimit) {
+          dailyUsage.set(actor.userId, {
+            day,
+            count: usage?.day === day ? usage.count + 1 : 1,
+          });
+        }
+        const aiResult = await salesAgentAiReply(
+          safeInput,
+          withinDailyLimit ? llmAdapter : undefined,
+        );
+        result = aiResult.data;
+        if (withinDailyLimit) {
+          if (aiCache.size >= 1000) {
+            const oldestKey = aiCache.keys().next().value;
+            if (oldestKey !== undefined) aiCache.delete(oldestKey);
+          }
+          aiCache.set(cacheKey, result);
+        }
+      }
       if (Object.values(result.orderDetails).some((value) => value !== null) || result.handOver) {
         await repository.saveOrderDraft({
           chatId,

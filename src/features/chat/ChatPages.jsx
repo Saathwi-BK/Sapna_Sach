@@ -54,8 +54,8 @@ export function ChatListPage() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontWeight: 800,
-                  fontSize: '1.2rem',
+                  fontWeight: 700,
+                  fontSize: 'var(--fs-h2)',
                   flexShrink: 0,
                 }}
               >
@@ -64,9 +64,9 @@ export function ChatListPage() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <strong style={{ color: 'var(--indigo-900)' }}>{th.sellerName}</strong>
-                  <span style={{ fontSize: '0.76rem', color: 'var(--ink-500)' }}>{last?.createdAt}</span>
+                  <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>{last?.createdAt}</span>
                 </div>
-                <p style={{ fontSize: '0.88rem', color: 'var(--ink-700)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-700)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {preview}
                 </p>
               </div>
@@ -219,7 +219,7 @@ export function ChatThreadPage() {
         {/* Sales Agent status & Needs Seller banner (PRD Section 7.20) */}
         {thread.needsSeller && (
           <div className="ss-card" style={{ background: 'var(--warning-bg)', borderColor: '#F59E0B', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: 'var(--warning)', fontSize: '0.88rem' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: 'var(--warning)', fontSize: 'var(--fs-caption)' }}>
               <AlertTriangle size={18} /> {t('chat.needsSeller')}
             </span>
             <button
@@ -237,13 +237,13 @@ export function ChatThreadPage() {
 
         {thread.autoAgentActive && !thread.needsSeller && (
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', background: 'var(--indigo-50)', padding: '8px 12px', borderRadius: 12 }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', fontWeight: 700, color: 'var(--indigo-700)' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-700)' }}>
               <Bot size={16} style={{ flexShrink: 0 }} /> {t('chat.autoReplyTag')}
             </span>
             <button
               type="button"
               className="ss-chip"
-              style={{ minHeight: 32, fontSize: '0.78rem', flexShrink: 0 }}
+              style={{ minHeight: 32, fontSize: 'var(--fs-caption)', flexShrink: 0 }}
               onClick={() => {
                 takeOverThread(thread.id);
                 showToast('Sales assistant paused — you are replying directly');
@@ -280,14 +280,14 @@ export function ChatThreadPage() {
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <span className="ss-chip" style={{ minHeight: 24, padding: '2px 8px', fontSize: '0.72rem', whiteSpace: 'normal', lineHeight: 1.25 }}>
+                  <span className="ss-chip" style={{ minHeight: 24, padding: '2px 8px', fontSize: 'var(--fs-caption)', whiteSpace: 'normal', lineHeight: 1.25 }}>
                     {getLanguageMeta(msg.originalLang).nativeName}
                     {msg.isAutoReply ? ` · ${t('chat.autoReplyTag')}` : ''}
                   </span>
                   <InlineSpeak text={translated} langOverride={myLang} />
                 </div>
 
-                <p style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--indigo-900)', lineHeight: 1.5 }}>
+                <p style={{ fontSize: 'var(--fs-body)', fontWeight: 600, color: 'var(--indigo-900)', lineHeight: 1.5 }}>
                   {translated}
                 </p>
 
@@ -301,7 +301,7 @@ export function ChatThreadPage() {
                         border: 'none',
                         padding: 0,
                         color: 'var(--indigo-700)',
-                        fontSize: '0.78rem',
+                        fontSize: 'var(--fs-caption)',
                         fontWeight: 700,
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -313,13 +313,13 @@ export function ChatThreadPage() {
                       {showOrig ? t('chat.hideOriginal') : t('chat.showOriginal')}
                     </button>
                     {showOrig && (
-                      <p style={{ fontSize: '0.84rem', color: 'var(--ink-500)', marginTop: 4 }}>
+                      <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)', marginTop: 4 }}>
                         {msg.originalText}
                       </p>
                     )}
                   </div>
                 )}
-                <span style={{ fontSize: '0.72rem', color: 'var(--ink-500)', alignSelf: 'flex-end' }}>
+                <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)', alignSelf: 'flex-end' }}>
                   {msg.createdAt}
                 </span>
               </div>
@@ -348,10 +348,10 @@ export function ChatThreadPage() {
               borderColor: '#F59E0B',
             }}
           >
-            <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--indigo-900)' }}>
+            <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-900)' }}>
               Order: {activeOrder.status} · ₹{activeOrder.price}
             </span>
-            <span className="ss-chip" style={{ minHeight: 28, fontSize: '0.74rem' }}>Track</span>
+            <span className="ss-chip" style={{ minHeight: 28, fontSize: 'var(--fs-caption)' }}>Track</span>
           </button>
         )}
 

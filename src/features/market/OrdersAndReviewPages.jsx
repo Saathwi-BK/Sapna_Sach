@@ -42,7 +42,7 @@ export function OrderTimeline({ order }) {
               {done ? <CheckCircle2 size={16} /> : <Clock size={14} />}
             </span>
             <span style={{ fontWeight: done ? 700 : 500, flex: 1, color: 'var(--indigo-900)' }}>{st}</span>
-            {entry && <span style={{ fontSize: '0.78rem', color: 'var(--ink-500)' }}>{entry.at}</span>}
+            {entry && <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>{entry.at}</span>}
           </div>
         );
       })}
@@ -82,7 +82,7 @@ export function OrdersListPage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                   <span
                     className={`ss-chip ${order.status === 'Delivered' ? 'ss-chip-success' : 'ss-chip-saffron'}`}
-                    style={{ minHeight: 26, fontSize: '0.76rem' }}
+                    style={{ minHeight: 26, fontSize: 'var(--fs-caption)' }}
                   >
                     {order.status === 'Delivered' ? (
                       <CheckCircle2 size={14} aria-hidden="true" />
@@ -94,7 +94,7 @@ export function OrdersListPage() {
                   {order.isDemo && <DemoDataChip />}
                 </div>
                 <strong style={{ color: 'var(--indigo-900)' }}>{order.item}</strong>
-                <p style={{ fontSize: '0.84rem', color: 'var(--ink-500)' }}>
+                <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>
                   {order.sellerName} · ₹{order.price}
                 </p>
               </div>
@@ -135,16 +135,16 @@ export function OrderDetailPage() {
       <div className="page-pad">
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <strong style={{ fontSize: '1.2rem', color: 'var(--indigo-700)' }}>₹{order.price}</strong>
+            <strong style={{ fontSize: 'var(--fs-h2)', color: 'var(--indigo-700)' }}>₹{order.price}</strong>
             <span className="ss-chip ss-chip-saffron">{order.status}</span>
           </div>
-          <p style={{ fontSize: '0.88rem', color: 'var(--ink-500)' }}>
+          <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>
             {order.buyerName} → {order.sellerName}
           </p>
         </div>
 
         <div className="ss-card">
-          <h2 style={{ fontSize: '1.05rem', marginBottom: 12 }}>Order timeline</h2>
+          <h2 style={{ fontSize: 'var(--fs-h2)', marginBottom: 12 }}>Order timeline</h2>
           <OrderTimeline order={order} />
         </div>
 

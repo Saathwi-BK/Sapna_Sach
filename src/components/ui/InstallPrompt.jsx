@@ -68,10 +68,10 @@ export function InstallPrompt() {
         <X size={18} color="#3730A3" />
       </button>
       <div style={{ paddingRight: 28 }}>
-        <strong style={{ color: 'var(--indigo-900)', fontFamily: 'var(--font-heading)', fontSize: '1.05rem' }}>
+        <strong style={{ color: 'var(--indigo-900)', fontFamily: 'var(--font-heading)', fontSize: 'var(--fs-body)' }}>
           📲 {t('pwa.installTitle')}
         </strong>
-        <p style={{ fontSize: '0.86rem', color: 'var(--ink-700)', marginTop: 2 }}>{t('pwa.installDesc')}</p>
+        <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-700)', marginTop: 2 }}>{t('pwa.installDesc')}</p>
       </div>
       <PrimaryButton compact icon={Download} onClick={handleInstall}>
         {t('pwa.installBtn')}

@@ -87,7 +87,7 @@ export function ProfilePage() {
         {!showSummary ? (
           <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: 8 }}>
-              <h2 style={{ fontSize: '1.25rem' }}>{t(currentQ.promptKey)}</h2>
+              <h2 style={{ fontSize: 'var(--fs-h2)' }}>{t(currentQ.promptKey)}</h2>
               <InlineSpeak text={t(currentQ.promptKey)} />
             </div>
 
@@ -129,7 +129,7 @@ export function ProfilePage() {
                     }}
                   >
                     <div>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--ink-500)' }}>{t(q.promptKey)}</div>
+                      <div style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>{t(q.promptKey)}</div>
                       <strong style={{ color: 'var(--indigo-900)' }}>{answers[q.key] || '—'}</strong>
                     </div>
                     <button

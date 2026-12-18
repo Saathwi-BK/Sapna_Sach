@@ -118,13 +118,13 @@ export function PhotoImprover({ originalUrl, valueUrl, onChange }) {
         </div>
         <span
           className="ss-chip"
-          style={{ position: 'absolute', bottom: 8, left: 8, minHeight: 24, fontSize: '0.72rem', padding: '1px 8px' }}
+          style={{ position: 'absolute', bottom: 8, left: 8, minHeight: 24, fontSize: 'var(--fs-caption)', padding: '1px 8px' }}
         >
           {t('photoImprove.after')}
         </span>
         <span
           className="ss-chip"
-          style={{ position: 'absolute', bottom: 8, right: 8, minHeight: 24, fontSize: '0.72rem', padding: '1px 8px' }}
+          style={{ position: 'absolute', bottom: 8, right: 8, minHeight: 24, fontSize: 'var(--fs-caption)', padding: '1px 8px' }}
         >
           {t('photoImprove.before')}
         </span>

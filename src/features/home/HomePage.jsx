@@ -58,8 +58,8 @@ export function HomePage() {
       {/* 1. Greeting with speaker button */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
         <div>
-          <h1 style={{ fontSize: '1.55rem' }}>{t('home.greeting', { name })}</h1>
-          <p style={{ fontSize: '0.88rem', color: 'var(--ink-500)' }}>{t('app.tagline')}</p>
+          <h1 style={{ fontSize: 'var(--fs-h1)' }}>{t('home.greeting', { name })}</h1>
+          <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>{t('app.tagline')}</p>
         </div>
         <InlineSpeak text={`${t('home.greeting', { name })}. ${nextStep.text}`} />
       </div>
@@ -80,7 +80,7 @@ export function HomePage() {
             <Sparkles size={14} /> {t('home.nextStepLabel')}
           </span>
         </div>
-        <h2 style={{ fontSize: '1.22rem', lineHeight: 1.35 }}>{nextStep.text}</h2>
+        <h2 style={{ fontSize: 'var(--fs-h2)', lineHeight: 'var(--lh-h2)' }}>{nextStep.text}</h2>
         <PrimaryButton icon={ArrowRight} onClick={() => navigate(nextStep.to)}>
           {t('home.nextStepButton')}
         </PrimaryButton>
@@ -88,7 +88,7 @@ export function HomePage() {
 
       {/* 3. Journey progress strip */}
       <section className="ss-card" style={{ padding: '12px 14px' }}>
-        <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--indigo-700)', marginBottom: 10 }}>
+        <div style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-700)', marginBottom: 10 }}>
           {t('home.journeyTitle')}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, textAlign: 'center' }}>
@@ -106,12 +106,12 @@ export function HomePage() {
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontWeight: 700,
-                  fontSize: '0.84rem',
+                  fontSize: 'var(--fs-caption)',
                 }}
               >
                 {st.done ? <CheckCircle2 size={18} /> : idx + 1}
               </div>
-              <span style={{ fontSize: '0.75rem', fontWeight: st.done ? 700 : 500, lineHeight: 1.2 }}>
+              <span style={{ fontSize: 'var(--fs-caption)', fontWeight: st.done ? 700 : 500, lineHeight: 1.25 }}>
                 {st.label}
               </span>
             </div>
@@ -123,7 +123,7 @@ export function HomePage() {
       {todayData.tasks.length > 0 && (
         <section className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 style={{ fontSize: '1.05rem' }}>{t('today.title')}</h2>
+            <h2 style={{ fontSize: 'var(--fs-h2)' }}>{t('today.title')}</h2>
             {todayData.isMock && <DemoDataChip />}
           </div>
           {todayData.tasks.map((task) => (
@@ -140,7 +140,7 @@ export function HomePage() {
                 border: '1px solid var(--line)',
               }}
             >
-              <span style={{ fontSize: '0.92rem', fontWeight: 600, color: 'var(--indigo-900)' }}>
+              <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 600, color: 'var(--indigo-900)' }}>
                 {task.title}
               </span>
               <button
@@ -160,7 +160,7 @@ export function HomePage() {
 
       {/* 4. Quick actions (icons + words, includes Share QR F4) */}
       <section>
-        <h2 style={{ fontSize: '1.05rem', marginBottom: 10 }}>{t('home.quickActions')}</h2>
+        <h2 style={{ fontSize: 'var(--fs-h2)', marginBottom: 10 }}>{t('home.quickActions')}</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
           <QuickAction icon={Megaphone} label={t('home.qaAd')} onClick={() => navigate('/me/ads')} />
           <QuickAction icon={QrCode} label="Share QR" onClick={() => navigate('/me/share')} />
@@ -172,7 +172,7 @@ export function HomePage() {
       {/* 5. New and Nearby carousel */}
       <section>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-          <h2 style={{ fontSize: '1.08rem' }}>{t('home.newAndNearby')}</h2>
+          <h2 style={{ fontSize: 'var(--fs-h2)' }}>{t('home.newAndNearby')}</h2>
           <DemoDataChip />
         </div>
         <div className="h-scroll">
@@ -190,14 +190,14 @@ export function HomePage() {
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                <span className="ss-chip ss-chip-founding" style={{ minHeight: 26, fontSize: '0.72rem' }}>
+                <span className="ss-chip ss-chip-founding" style={{ minHeight: 26, fontSize: 'var(--fs-caption)' }}>
                   <Award size={13} /> {t('match.foundingSeller')}
                 </span>
-                <span style={{ fontSize: '0.76rem', color: 'var(--ink-500)' }}>{seller.distanceKm} km</span>
+                <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>{seller.distanceKm} km</span>
               </div>
-              <strong style={{ color: 'var(--indigo-900)', fontSize: '1.02rem' }}>{seller.shopName}</strong>
-              <p style={{ fontSize: '0.84rem', color: 'var(--ink-700)', lineHeight: 1.4 }}>{seller.story}</p>
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--indigo-700)' }}>
+              <strong style={{ color: 'var(--indigo-900)', fontSize: 'var(--fs-body)' }}>{seller.shopName}</strong>
+              <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-700)', lineHeight: 'var(--lh-caption)' }}>{seller.story}</p>
+              <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-700)' }}>
                 {seller.priceRange} · {seller.city}
               </span>
             </div>
@@ -217,7 +217,7 @@ export function HomePage() {
           gap: 10,
         }}
       >
-        <p style={{ fontSize: '0.96rem', fontWeight: 600 }}>🪔 {t('home.festivalBanner')}</p>
+        <p style={{ fontSize: 'var(--fs-body)', fontWeight: 600 }}>🪔 {t('home.festivalBanner')}</p>
         <button
           type="button"
           className="ss-btn ss-btn-primary ss-btn-compact"
@@ -227,7 +227,7 @@ export function HomePage() {
         </button>
       </section>
 
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 14, flexWrap: 'wrap', fontSize: '0.86rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 14, flexWrap: 'wrap', fontSize: 'var(--fs-caption)', fontWeight: 500 }}>
         <Link to="/shops" style={{ fontWeight: 700 }}>{t('footer.shops')}</Link>
         <Link to="/how-it-works" style={{ fontWeight: 700 }}>{t('footer.howItWorks')}</Link>
         <Link to="/start/sites" style={{ fontWeight: 700 }}>{t('footer.sites')}</Link>
@@ -267,7 +267,7 @@ function QuickAction({ icon: Icon, label, onClick }) {
       >
         <Icon size={20} />
       </span>
-      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--indigo-900)', lineHeight: 1.2 }}>
+      <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-900)', lineHeight: 1.25 }}>
         {label}
       </span>
     </button>

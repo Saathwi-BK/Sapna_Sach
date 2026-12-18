@@ -83,7 +83,7 @@ export function MeHubPage() {
       <div className="page-pad">
         {/* Role Mode Switcher (PRD Section 2) */}
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--indigo-700)' }}>
+          <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-700)' }}>
             {t('me.roleMode')}
           </span>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
@@ -132,7 +132,7 @@ export function MeHubPage() {
               </span>
               <div style={{ flex: 1 }}>
                 <strong style={{ color: 'var(--indigo-900)' }}>{item.label}</strong>
-                <div style={{ fontSize: '0.84rem', color: 'var(--ink-500)' }}>{item.sub}</div>
+                <div style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>{item.sub}</div>
               </div>
               <ChevronRight size={19} color="var(--ink-500)" />
             </button>
@@ -187,8 +187,8 @@ export function MyShopEditorPage() {
               alignItems: 'center',
               justifyContent: 'center',
               fontFamily: 'var(--font-heading)',
-              fontSize: '2rem',
-              fontWeight: 800,
+              fontSize: 'var(--fs-display)',
+              fontWeight: 700,
               flexShrink: 0,
             }}
           >
@@ -196,7 +196,7 @@ export function MyShopEditorPage() {
           </div>
           <div>
             <h2 style={{ color: palette.accent }}>{shopName}</h2>
-            <p style={{ fontSize: '0.86rem' }}>{city}</p>
+            <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500 }}>{city}</p>
           </div>
         </div>
 
@@ -231,7 +231,7 @@ export function MyShopEditorPage() {
                   }}
                 >
                   <span style={{ width: 14, height: 14, borderRadius: 99, background: p.primary }} />
-                  <span style={{ fontSize: '0.72rem' }}>{p.name.split(' ')[0]}</span>
+                  <span style={{ fontSize: 'var(--fs-caption)' }}>{p.name.split(' ')[0]}</span>
                 </button>
               ))}
             </div>
@@ -336,8 +336,8 @@ export function PublicShopPage() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontFamily: 'var(--font-heading)',
-                fontSize: '1.8rem',
-                fontWeight: 800,
+                fontSize: 'var(--fs-display)',
+                fontWeight: 700,
                 flexShrink: 0,
               }}
             >
@@ -346,14 +346,14 @@ export function PublicShopPage() {
             <div style={{ flex: '1 1 160px', minWidth: 0 }}>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                 {seller.isNew && (
-                  <span className="ss-chip ss-chip-founding" style={{ minHeight: 26, fontSize: '0.72rem' }}>
+                  <span className="ss-chip ss-chip-founding" style={{ minHeight: 26, fontSize: 'var(--fs-caption)' }}>
                     <Award size={13} /> {t('match.foundingSeller')}
                   </span>
                 )}
                 {seller.isDemo && <DemoDataChip />}
               </div>
               <h2 style={{ marginTop: 4 }}>{seller.shopName}</h2>
-              <p style={{ fontSize: '0.86rem', color: 'var(--ink-500)' }}>
+              <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>
                 {seller.name} · {seller.city}
               </p>
             </div>
@@ -362,7 +362,7 @@ export function PublicShopPage() {
           <p>{seller.story}</p>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {(seller.languages || []).map((l) => (
-              <span key={l} className="ss-chip" style={{ minHeight: 28, fontSize: '0.76rem' }}>
+              <span key={l} className="ss-chip" style={{ minHeight: 28, fontSize: 'var(--fs-caption)' }}>
                 Speaks {l.toUpperCase()}
               </span>
             ))}
@@ -370,7 +370,7 @@ export function PublicShopPage() {
         </div>
 
         {/* Listings Grid */}
-        <h2 style={{ fontSize: '1.1rem' }}>Products & Services ({shopListings.length})</h2>
+        <h2 style={{ fontSize: 'var(--fs-h2)' }}>Products & Services ({shopListings.length})</h2>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           {shopListings.map((l) => (
             <ListingCard key={l.id} listing={l} seller={seller} onClick={() => navigate(`/market/listing/${l.id}`)} />
@@ -379,14 +379,14 @@ export function PublicShopPage() {
 
         {/* Reviews & Trust (PRD Section 7.25) */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
-          <h2 style={{ fontSize: '1.1rem' }}>{t('shop.reviews')}</h2>
+          <h2 style={{ fontSize: 'var(--fs-h2)' }}>{t('shop.reviews')}</h2>
           <button type="button" className="ss-chip ss-chip-saffron" onClick={() => setReviewOpen(true)}>
             {t('shop.writeReview')}
           </button>
         </div>
 
         <AIBox title={t('shop.aiReviewSummary')} speakText="Buyers love fresh taste, neat packing, and warm polite communication.">
-          <p style={{ fontSize: '0.92rem' }}>
+          <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500 }}>
             ⭐ <strong>{seller.rating || 4.9}</strong> ({shopReviews.length || seller.reviewCount} reviews) — Buyers love: <em>fresh homemade quality, less sugar option, on-time delivery</em>.
           </p>
         </AIBox>
@@ -399,8 +399,8 @@ export function PublicShopPage() {
                 <Star size={14} fill="#F59E0B" color="#F59E0B" /> {rev.rating}
               </span>
             </div>
-            <p style={{ fontSize: '0.9rem' }}>{rev.text}</p>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', color: 'var(--ink-500)' }}>
+            <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500 }}>{rev.text}</p>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>
               <span>{rev.date}</span>
               {rev.verified && (
                 <span style={{ color: 'var(--success)', fontWeight: 700, display: 'inline-flex', gap: 4 }}>
@@ -411,7 +411,7 @@ export function PublicShopPage() {
           </div>
         ))}
 
-        <div className="ss-card" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: '0.88rem' }}>
+        <div className="ss-card" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 'var(--fs-caption)', fontWeight: 500 }}>
           <Link to="/shops" style={{ fontWeight: 700 }}>{t('footer.shops')}</Link>
           <Link to="/how-it-works" style={{ fontWeight: 700 }}>{t('footer.howItWorks')}</Link>
         </div>
@@ -524,8 +524,8 @@ export function HealthScorePage() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontFamily: 'var(--font-heading)',
-                fontSize: '1.5rem',
-                fontWeight: 800,
+                fontSize: 'var(--fs-h1)',
+                fontWeight: 700,
                 color: 'var(--indigo-900)',
               }}
             >
@@ -534,10 +534,10 @@ export function HealthScorePage() {
           </div>
           <div style={{ flex: 1 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <h2 style={{ fontSize: '1.15rem' }}>Growing steadily!</h2>
+              <h2 style={{ fontSize: 'var(--fs-h2)' }}>Growing steadily!</h2>
               <EstimateChip />
             </div>
-            <p style={{ fontSize: '0.88rem', color: 'var(--ink-500)', marginTop: 4 }}>
+            <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)', marginTop: 4 }}>
               Great start — adding 1 more daylight photo and sharing a festive poster can boost local orders.
             </p>
           </div>
@@ -546,18 +546,18 @@ export function HealthScorePage() {
         <div className="ss-card" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           {factors.map((f) => (
             <div key={f.label} style={{ background: 'var(--cream-50)', padding: 10, borderRadius: 12 }}>
-              <div style={{ fontSize: '0.8rem', color: 'var(--ink-500)' }}>{f.label}</div>
-              <strong style={{ color: 'var(--indigo-900)', fontSize: '1.05rem' }}>{f.pct}%</strong>
+              <div style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>{f.label}</div>
+              <strong style={{ color: 'var(--indigo-900)', fontSize: 'var(--fs-body)' }}>{f.pct}%</strong>
             </div>
           ))}
         </div>
 
         {/* Weekly Tips */}
-        <h2 style={{ fontSize: '1.08rem' }}>{t('health.tipsTitle')}</h2>
+        <h2 style={{ fontSize: 'var(--fs-h2)' }}>{t('health.tipsTitle')}</h2>
         <div className="ss-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
           <div>
             <strong>Share your WhatsApp poster in 2 groups</strong>
-            <p style={{ fontSize: '0.84rem', color: 'var(--ink-500)' }}>Takes 2 minutes, brings first enquiries</p>
+            <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>Takes 2 minutes, brings first enquiries</p>
           </div>
           <PrimaryButton compact onClick={() => navigate('/me/ads')}>
             {t('health.doNow')}
@@ -567,26 +567,26 @@ export function HealthScorePage() {
         {/* Smart Price Helper Calculator (PRD Section 7.23) */}
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 style={{ fontSize: '1.1rem' }}>Smart Price Helper</h2>
+            <h2 style={{ fontSize: 'var(--fs-h2)' }}>Smart Price Helper</h2>
             <EstimateChip />
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
             <div>
-              <label className="ss-label" style={{ fontSize: '0.78rem' }}>Materials (₹)</label>
+              <label className="ss-label" style={{ fontSize: 'var(--fs-caption)' }}>Materials (₹)</label>
               <input type="number" className="ss-input" value={materials} onChange={(e) => setMaterials(e.target.value)} />
             </div>
             <div>
-              <label className="ss-label" style={{ fontSize: '0.78rem' }}>Packing (₹)</label>
+              <label className="ss-label" style={{ fontSize: 'var(--fs-caption)' }}>Packing (₹)</label>
               <input type="number" className="ss-input" value={packaging} onChange={(e) => setPackaging(e.target.value)} />
             </div>
             <div>
-              <label className="ss-label" style={{ fontSize: '0.78rem' }}>Hours</label>
+              <label className="ss-label" style={{ fontSize: 'var(--fs-caption)' }}>Hours</label>
               <input type="number" className="ss-input" value={hours} onChange={(e) => setHours(e.target.value)} />
             </div>
           </div>
           <div className="ss-card" style={{ background: 'var(--info-bg)', borderColor: 'var(--info-border)' }}>
             <strong style={{ color: 'var(--indigo-900)' }}>Suggested fair price: ₹{suggestedPrice}</strong>
-            <p style={{ fontSize: '0.82rem', color: 'var(--ink-500)', marginTop: 2 }}>
+            <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)', marginTop: 2 }}>
               Includes ₹{cost} base cost + time + 30% healthy profit margin. Nearby range: ₹{Math.round(suggestedPrice * 0.9)} – ₹{Math.round(suggestedPrice * 1.15)}.
             </p>
           </div>
@@ -652,7 +652,7 @@ export function HelperPage() {
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                  <strong style={{ fontSize: '0.8rem', color: 'var(--indigo-700)' }}>
+                  <strong style={{ fontSize: 'var(--fs-caption)', color: 'var(--indigo-700)' }}>
                     {m.role === 'user' ? 'You' : t('helper.title')}
                   </strong>
                   {m.role === 'ai' && <InlineSpeak text={m.text} />}

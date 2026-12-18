@@ -95,7 +95,7 @@ export function MarketPage() {
               style={{
                 minHeight: 42,
                 padding: '6px 8px',
-                fontSize: '0.88rem',
+                fontSize: 'var(--fs-caption)',
                 borderRadius: 12,
                 background: tab === id ? 'var(--saffron-500)' : 'transparent',
                 color: tab === id ? 'var(--indigo-900)' : 'var(--ink-500)',
@@ -157,7 +157,7 @@ export function MarketPage() {
                   <strong style={{ color: 'var(--indigo-900)' }}>{need.extracted?.item || 'Buyer need'}</strong>
                   {need.isDemo && <DemoDataChip />}
                 </div>
-                <p style={{ fontSize: '0.92rem' }}>{need.text}</p>
+                <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500 }}>{need.text}</p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   <span className="ss-chip ss-chip-saffron">{need.extracted?.budget}</span>
                   <span className="ss-chip">{need.extracted?.date}</span>
@@ -165,7 +165,7 @@ export function MarketPage() {
                     <MapPin size={13} /> {need.extracted?.city}
                   </span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.82rem', color: 'var(--ink-500)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>
                   <span>{need.buyerName} · {need.createdAt}</span>
                   <span>{need.offerCount} offers</span>
                 </div>
@@ -198,28 +198,28 @@ export function MarketPage() {
                       )}
                       <span>{offer.status}</span>
                     </span>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--ink-500)' }}>{offer.createdAt}</span>
+                    <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>{offer.createdAt}</span>
                   </div>
 
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--indigo-900)' }}>{offer.listingTitle}</h3>
-                    <p style={{ fontSize: '0.88rem', color: 'var(--ink-500)' }}>
+                    <h3 style={{ margin: 0, fontSize: 'var(--fs-body)', color: 'var(--indigo-900)' }}>{offer.listingTitle}</h3>
+                    <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>
                       {offer.fromName} → {offer.toName}
                     </p>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-                    <strong style={{ fontSize: '1.3rem', color: 'var(--indigo-700)' }}>₹{offer.price}</strong>
-                    <span style={{ fontSize: '0.84rem', color: 'var(--ink-500)', textDecoration: 'line-through' }}>
+                    <strong style={{ fontSize: 'var(--fs-h2)', color: 'var(--indigo-700)' }}>₹{offer.price}</strong>
+                    <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)', textDecoration: 'line-through' }}>
                       ₹{offer.listedPrice}
                     </span>
                   </div>
 
-                  {offer.note && <p style={{ fontSize: '0.9rem', fontStyle: 'italic' }}>“{offer.note}”</p>}
+                  {offer.note && <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, fontStyle: 'italic' }}>“{offer.note}”</p>}
 
                   {/* Strict phone masking rule (PRD Section 7.17): phone NEVER in DOM until accepted */}
                   {offer.status !== 'accepted' ? (
-                    <p style={{ fontSize: '0.82rem', color: 'var(--ink-500)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)', display: 'flex', alignItems: 'center', gap: 6 }}>
                       <ShieldCheck size={16} color="#3730A3" /> {t('offer.phoneHidden')}
                     </p>
                   ) : (
@@ -283,13 +283,13 @@ export function MarketPage() {
 
             {/* Phase 2 Escrow Roadmap note (PRD Section 7.18) */}
             <div className="ss-card" style={{ background: 'var(--info-bg)', borderColor: 'var(--info-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: '0.86rem' }}>UPI Escrow Protection (Phase 2 roadmap)</span>
+              <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500 }}>UPI Escrow Protection (Phase 2 roadmap)</span>
               <DemoDataChip simulated />
             </div>
           </div>
         )}
 
-        <div className="ss-card" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: '0.88rem' }}>
+        <div className="ss-card" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 'var(--fs-caption)', fontWeight: 500 }}>
           <Link to="/shops" style={{ fontWeight: 700 }}>{t('footer.shops')}</Link>
           <Link to="/match" style={{ fontWeight: 700 }}>{t('match.title')}</Link>
         </div>
@@ -318,11 +318,11 @@ export function ListingDetailPage() {
           <img src={listing.photoUrl} alt={listing.title} width={480} height={360} fetchPriority="high" style={{ width: '100%', maxHeight: 260, objectFit: 'cover' }} />
           <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-              <h2 style={{ fontSize: '1.3rem' }}>{listing.title}</h2>
+              <h2 style={{ fontSize: 'var(--fs-h2)' }}>{listing.title}</h2>
               <InlineSpeak text={`${listing.title}. ₹${listing.price}. ${listing.description}`} />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <strong style={{ fontSize: '1.45rem', color: 'var(--indigo-700)' }}>₹{listing.price}</strong>
+              <strong style={{ fontSize: 'var(--fs-h1)', color: 'var(--indigo-700)' }}>₹{listing.price}</strong>
               {listing.isDemo && <DemoDataChip />}
             </div>
             <p>{listing.description}</p>
@@ -332,8 +332,8 @@ export function ListingDetailPage() {
         {/* Smart Price Helper glimpse (PRD Section 7.23) */}
         <div className="ss-card" style={{ background: 'var(--cream-50)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <div>
-            <strong style={{ fontSize: '0.92rem' }}>Nearby price range: ₹{Math.round(listing.price * 0.85)} – ₹{Math.round(listing.price * 1.25)}</strong>
-            <div style={{ fontSize: '0.8rem', color: 'var(--ink-500)' }}>Fair price for {listing.city}</div>
+            <strong style={{ fontSize: 'var(--fs-caption)' }}>Nearby price range: ₹{Math.round(listing.price * 0.85)} – ₹{Math.round(listing.price * 1.25)}</strong>
+            <div style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>Fair price for {listing.city}</div>
           </div>
           <EstimateChip />
         </div>
@@ -346,7 +346,7 @@ export function ListingDetailPage() {
           >
             <div>
               <strong style={{ color: 'var(--indigo-900)' }}>{seller.shopName}</strong>
-              <p style={{ fontSize: '0.86rem', color: 'var(--ink-500)' }}>{seller.name} · {seller.city}</p>
+              <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>{seller.name} · {seller.city}</p>
             </div>
             <span className="ss-chip ss-chip-saffron">View shop</span>
           </div>

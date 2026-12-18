@@ -229,7 +229,7 @@ export function ShareShopPage() {
             <p>{myShop?.city}</p>
             <QRCodeSVG value={shopUrl} size={200} fgColor="#1E1B4B" />
             <strong style={{ color: 'var(--indigo-700)' }}>{translate(cardLang, 'shareCard.orderOn')}</strong>
-            <span style={{ fontSize: '0.8rem', color: 'var(--ink-500)', wordBreak: 'break-all' }}>{shopUrl}</span>
+            <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)', wordBreak: 'break-all' }}>{shopUrl}</span>
             <PrimaryButton compact icon={Printer} onClick={() => window.print()}>
               {t('shareCard.printQr')}
             </PrimaryButton>
@@ -412,7 +412,7 @@ export function SavedSellersPage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <h3 style={{ margin: 0, color: 'var(--indigo-900)' }}>{seller.shopName}</h3>
-                  <p style={{ fontSize: '0.86rem', color: 'var(--ink-500)' }}>
+                  <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>
                     {seller.name} · {seller.city}
                   </p>
                 </div>

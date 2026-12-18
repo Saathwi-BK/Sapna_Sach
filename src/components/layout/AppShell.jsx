@@ -25,7 +25,7 @@ export function AppShell({ children, showTabs = true }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <SunSeedLogo size={52} />
           <div>
-            <p className="font-heading" style={{ fontSize: '1.8rem', lineHeight: 1.1, fontWeight: 800, color: 'var(--indigo-900)' }}>{t('app.name')}</p>
+            <p className="font-heading" style={{ fontSize: 'var(--fs-display)', lineHeight: 1.1, fontWeight: 700, color: 'var(--indigo-900)' }}>{t('app.name')}</p>
             <p style={{ color: 'var(--indigo-700)', fontWeight: 600 }}>{t('app.tagline')}</p>
           </div>
         </div>
@@ -34,7 +34,7 @@ export function AppShell({ children, showTabs = true }) {
           <p style={{ fontWeight: 700, color: 'var(--indigo-900)' }}>
             {t('app.pitch')}
           </p>
-          <nav aria-label="Header navigation" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: '0.88rem' }}>
+          <nav aria-label="Header navigation" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 'var(--fs-caption)' }}>
             <Link to="/home" style={{ fontWeight: 700 }}>{t('breadcrumbs.home')}</Link>
             <Link to="/how-it-works" style={{ fontWeight: 700 }}>{t('footer.howItWorks')}</Link>
             <Link to="/shops" style={{ fontWeight: 700 }}>{t('footer.shops')}</Link>
@@ -53,7 +53,7 @@ export function AppShell({ children, showTabs = true }) {
               background: 'var(--warning-bg)',
               color: 'var(--warning)',
               padding: '8px 14px',
-              fontSize: '0.84rem',
+              fontSize: 'var(--fs-caption)',
               fontWeight: 700,
               display: 'flex',
               alignItems: 'center',
@@ -81,7 +81,7 @@ export function AppShell({ children, showTabs = true }) {
               padding: '12px 16px',
               borderRadius: 14,
               fontWeight: 600,
-              fontSize: '0.92rem',
+              fontSize: 'var(--fs-body)',
               boxShadow: '0 8px 20px rgba(30,27,75,0.25)',
             }}
           >

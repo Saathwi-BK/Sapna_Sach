@@ -32,7 +32,8 @@ export function Breadcrumbs({ items = [] }) {
           flexWrap: 'wrap',
           alignItems: 'center',
           gap: 4,
-          fontSize: '0.82rem',
+          fontSize: 'var(--fs-caption)',
+          fontWeight: 500,
           color: 'var(--ink-500)',
         }}
       >

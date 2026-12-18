@@ -57,7 +57,7 @@ export function DemoDataChip({ simulated = false }) {
 export function AIChip({ label }) {
   const { t } = useApp();
   return (
-    <span className="ss-chip ss-chip-indigo" style={{ minHeight: 28, padding: '2px 10px', fontSize: '0.78rem' }}>
+    <span className="ss-chip ss-chip-indigo" style={{ minHeight: 28, padding: '2px 10px', fontSize: 'var(--fs-caption)' }}>
       <Sparkles size={14} />
       <span>{label || t('common.aiTag')}</span>
     </span>
@@ -67,7 +67,7 @@ export function AIChip({ label }) {
 export function EstimateChip({ label }) {
   const { t } = useApp();
   return (
-    <span className="ss-chip ss-chip-warning" style={{ minHeight: 28, padding: '2px 10px', fontSize: '0.78rem' }}>
+    <span className="ss-chip ss-chip-warning" style={{ minHeight: 28, padding: '2px 10px', fontSize: 'var(--fs-caption)' }}>
       <AlertCircle size={14} aria-hidden="true" />
       <span>{label || t('common.estimateTag')}</span>
     </span>
@@ -101,7 +101,7 @@ export function AIBox({ title, children, speakText, onEdit, isEstimate = false }
               type="button"
               onClick={onEdit}
               className="ss-chip"
-              style={{ minHeight: 36, fontSize: '0.8rem' }}
+              style={{ minHeight: 36, fontSize: 'var(--fs-caption)' }}
             >
               {t('common.edit')}
             </button>
@@ -109,7 +109,7 @@ export function AIBox({ title, children, speakText, onEdit, isEstimate = false }
         </div>
       </div>
       {title && (
-        <strong style={{ color: 'var(--indigo-900)', fontFamily: 'var(--font-heading)', fontSize: '1.05rem' }}>
+        <strong style={{ color: 'var(--indigo-900)', fontFamily: 'var(--font-heading)', fontSize: 'var(--fs-body)' }}>
           {title}
         </strong>
       )}
@@ -166,7 +166,7 @@ export function InlineSpeak({ text, langOverride }) {
       }}
     >
       {speaking ? <VolumeX size={17} style={{ flexShrink: 0 }} /> : <Volume2 size={17} style={{ flexShrink: 0 }} />}
-      <span style={{ fontSize: '0.78rem' }}>{speaking ? t('common.stopSpeak') : t('common.speak')}</span>
+      <span style={{ fontSize: 'var(--fs-caption)' }}>{speaking ? t('common.stopSpeak') : t('common.speak')}</span>
     </button>
   );
 }
@@ -203,9 +203,9 @@ export function PageHeader({ title, subtitle, backTo, rightSlot }) {
           </button>
         )}
         <div style={{ minWidth: 0, flex: 1 }}>
-          <h1 style={{ fontSize: '1.35rem', lineHeight: 1.25, wordBreak: 'break-word' }}>{title}</h1>
+          <h1 style={{ fontSize: 'var(--fs-h1)', lineHeight: 'var(--lh-h1)', wordBreak: 'break-word' }}>{title}</h1>
           {subtitle && (
-            <p style={{ fontSize: '0.88rem', color: 'var(--ink-500)', lineHeight: 1.35 }}>{subtitle}</p>
+            <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)', lineHeight: 'var(--lh-caption)' }}>{subtitle}</p>
           )}
         </div>
       </div>
@@ -222,7 +222,7 @@ export function BottomSheet({ open, onClose, title, children }) {
     <div className="ss-sheet-backdrop" onClick={onClose} role="dialog" aria-modal="true">
       <div className="ss-sheet" onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <h2 style={{ fontSize: '1.2rem' }}>{title}</h2>
+          <h2 style={{ fontSize: 'var(--fs-h2)' }}>{title}</h2>
           <button
             type="button"
             onClick={onClose}

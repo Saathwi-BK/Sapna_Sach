@@ -41,9 +41,9 @@ export function WelcomePage() {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <SunSeedLogo size={48} />
-          <h1 style={{ fontSize: '1.85rem', lineHeight: 1.1 }}>{t('app.name')}</h1>
+          <h1 style={{ fontSize: 'var(--fs-display)', lineHeight: 'var(--lh-display)' }}>{t('app.name')}</h1>
         </div>
-        <p style={{ fontWeight: 700, color: 'var(--indigo-700)', fontSize: '1rem' }}>
+        <p style={{ fontWeight: 700, color: 'var(--indigo-700)', fontSize: 'var(--fs-body)' }}>
           {t('app.tagline')}
         </p>
         <ArtisansHeroIllustration compact />
@@ -51,7 +51,7 @@ export function WelcomePage() {
 
       <section aria-labelledby="choose-lang-heading">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-          <h2 id="choose-lang-heading" style={{ fontSize: '1.15rem' }}>
+          <h2 id="choose-lang-heading" style={{ fontSize: 'var(--fs-h2)' }}>
             {t('welcome.chooseLanguage')}
           </h2>
           <InlineSpeak text={`${t('welcome.chooseLanguage')}. ${t('app.tagline')}`} />
@@ -83,14 +83,14 @@ export function WelcomePage() {
                   <div
                     style={{
                       fontFamily: 'var(--font-heading)',
-                      fontSize: '1.25rem',
+                      fontSize: 'var(--fs-h2)',
                       fontWeight: 700,
                       color: 'var(--indigo-900)',
                     }}
                   >
                     {lang.nativeName}
                   </div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--ink-500)' }}>{lang.englishName}</div>
+                  <div style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>{lang.englishName}</div>
                 </div>
                 {selected && (
                   <span
@@ -161,7 +161,7 @@ export function WelcomePage() {
           <span>{t('welcome.continueGoogle')}</span>
         </button>
 
-        <p style={{ textAlign: 'center', fontSize: '0.84rem', color: 'var(--ink-500)' }}>
+        <p style={{ textAlign: 'center', fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>
           {t('welcome.neverPost')}
         </p>
 
@@ -169,13 +169,13 @@ export function WelcomePage() {
           type="button"
           onClick={handleBuyerDemo}
           className="ss-btn ss-btn-secondary"
-          style={{ minHeight: 48, marginTop: 4, fontSize: '0.95rem' }}
+          style={{ minHeight: 48, marginTop: 4, fontSize: 'var(--fs-body)' }}
         >
           <Sparkles size={18} />
           <span>{t('welcome.demoBuyerSwitch')}</span>
         </button>
 
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 14, flexWrap: 'wrap', paddingTop: 6, fontSize: '0.88rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 14, flexWrap: 'wrap', paddingTop: 6, fontSize: 'var(--fs-caption)', fontWeight: 500 }}>
           <Link to="/how-it-works" style={{ fontWeight: 700 }}>{t('footer.howItWorks')}</Link>
           <Link to="/shops" style={{ fontWeight: 700 }}>{t('footer.shops')}</Link>
           <Link to="/start/sites" style={{ fontWeight: 700 }}>{t('footer.sites')}</Link>

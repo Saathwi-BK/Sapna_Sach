@@ -14,8 +14,9 @@ html {
 body {
   margin: 0;
   font-family: var(--font-body);
-  font-size: var(--text-body);
+  font-size: var(--fs-body);
   line-height: var(--lh-body);
+  font-weight: 400;
   color: var(--ink-700);
   background-color: var(--cream-50);
   min-height: 100dvh;
@@ -30,13 +31,13 @@ h1, h2, h3, h4, .font-heading {
 }
 
 h1 {
-  font-size: var(--text-h1);
+  font-size: var(--fs-h1);
   line-height: var(--lh-h1);
   font-weight: 700;
 }
 
 h2 {
-  font-size: var(--text-h2);
+  font-size: var(--fs-h2);
   line-height: var(--lh-h2);
   font-weight: 700;
 }
@@ -165,7 +166,7 @@ a {
   padding: 12px 18px;
   border-radius: var(--radius-btn);
   font-family: var(--font-heading);
-  font-size: 1.0625rem;
+  font-size: var(--fs-body);
   font-weight: 700;
   line-height: 1.25;
   border: none;
@@ -213,7 +214,7 @@ a {
   min-height: 48px;
   width: auto;
   padding: 10px 16px;
-  font-size: 0.95rem;
+  font-size: var(--fs-caption);
 }
 
 .ss-btn-success {
@@ -234,7 +235,7 @@ a {
   padding: 6px 12px;
   min-height: 36px;
   border-radius: var(--radius-pill);
-  font-size: var(--text-caption);
+  font-size: var(--fs-caption);
   font-weight: 600;
   border: 1px solid var(--line);
   background: var(--white);
@@ -281,7 +282,8 @@ button.ss-chip {
   background: var(--surface-muted);
   border-color: var(--ink-300);
   color: var(--ink-700);
-  font-size: 0.75rem;
+  font-size: var(--fs-caption);
+  font-weight: 500;
   min-height: 26px;
   padding: 2px 10px;
 }
@@ -304,7 +306,7 @@ button.ss-chip {
   border: 1.5px solid var(--line);
   background: var(--white);
   color: var(--indigo-900);
-  font-size: 1rem;
+  font-size: var(--fs-body);
   line-height: 1.5;
 }
 
@@ -318,7 +320,7 @@ button.ss-chip {
   font-weight: 700;
   color: var(--indigo-900);
   margin-bottom: 6px;
-  font-size: 0.95rem;
+  font-size: var(--fs-caption);
 }
 
 /* MicButton animation */
@@ -418,7 +420,7 @@ button.ss-chip {
   min-height: 52px;
   text-decoration: none;
   color: var(--ink-500);
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   position: relative;
   border-radius: 14px;
@@ -472,7 +474,7 @@ button.ss-chip {
   box-shadow: 0 6px 18px rgba(30, 27, 75, 0.25);
   font-family: var(--font-heading);
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: var(--fs-caption);
   cursor: pointer;
 }
 

@@ -143,7 +143,7 @@ export function AIProgress({
                   }}
                 />
               )}
-              <span style={{ fontSize: '0.94rem', lineHeight: 1.35 }}>{label}</span>
+              <span style={{ fontSize: 'var(--fs-body)', lineHeight: 1.35 }}>{label}</span>
             </div>
           );
         })}
@@ -151,7 +151,7 @@ export function AIProgress({
 
       {slowWarning && status === 'loading' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%', textAlign: 'center' }}>
-          <p style={{ fontSize: '0.88rem', color: 'var(--warning)', fontWeight: 700 }}>
+          <p style={{ fontSize: 'var(--fs-caption)', color: 'var(--warning)', fontWeight: 700 }}>
             {t('common.aiTakingLong')}
           </p>
           {onRetry && (

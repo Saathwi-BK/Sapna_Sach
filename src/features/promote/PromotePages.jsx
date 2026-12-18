@@ -289,7 +289,7 @@ export function AdMakerPage() {
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-500)' }}>Accent:</span>
+              <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--ink-500)' }}>Accent:</span>
               {['#F59E0B', '#3730A3', '#2B7549', '#D97706'].map((col) => (
                 <button
                   key={col}
@@ -390,14 +390,14 @@ export function FestivalPlannerPage() {
               </span>
               <InlineSpeak text={`${f.name}. ${f.tip}. ${f.offerText}`} />
             </div>
-            <h2 style={{ fontSize: '1.15rem' }}>{f.name}</h2>
-            <p style={{ fontSize: '0.92rem' }}>{f.tip}</p>
+            <h2 style={{ fontSize: 'var(--fs-h2)' }}>{f.name}</h2>
+            <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500 }}>{f.tip}</p>
             <div
               style={{
                 background: 'var(--indigo-50)',
                 padding: 10,
                 borderRadius: 12,
-                fontSize: '0.9rem',
+                fontSize: 'var(--fs-caption)',
                 fontWeight: 600,
                 color: 'var(--indigo-900)',
               }}
@@ -436,7 +436,7 @@ export function SocialSetupPage() {
       <PageHeader title={t('promote.socialTitle')} backTo="/me" />
       <div className="page-pad">
         <div className="ss-card" style={{ background: 'var(--info-bg)', borderColor: 'var(--info-border)' }}>
-          <p style={{ fontSize: '0.92rem', fontWeight: 600, color: 'var(--indigo-900)' }}>
+          <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 600, color: 'var(--indigo-900)' }}>
             {t('promote.socialDisclaimer')}
           </p>
         </div>
@@ -457,7 +457,7 @@ export function SocialSetupPage() {
                 textAlign: 'center',
               }}
             >
-              <span style={{ fontSize: '2.2rem' }}>{g.icon}</span>
+              <span style={{ fontSize: 'var(--fs-display)' }}>{g.icon}</span>
               <strong style={{ color: 'var(--indigo-900)' }}>{g.name}</strong>
             </button>
           ))}
@@ -486,7 +486,7 @@ export function SocialSetupPage() {
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontWeight: 800,
+                    fontWeight: 700,
                     flexShrink: 0,
                   }}
                 >
@@ -497,8 +497,8 @@ export function SocialSetupPage() {
             ))}
 
             <div className="ss-card" style={{ borderColor: 'var(--info-border)', background: 'var(--info-bg)' }}>
-              <strong style={{ fontSize: '0.88rem' }}>Ready-to-paste Bio:</strong>
-              <p style={{ marginTop: 6, whiteSpace: 'pre-line', fontSize: '0.92rem' }}>
+              <strong style={{ fontSize: 'var(--fs-caption)' }}>Ready-to-paste Bio:</strong>
+              <p style={{ marginTop: 6, whiteSpace: 'pre-line', fontSize: 'var(--fs-caption)', fontWeight: 500 }}>
                 {formatBio(activeGuide.bioTemplate)}
               </p>
               <SecondaryButton

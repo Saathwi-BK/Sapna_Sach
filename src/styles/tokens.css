@@ -35,17 +35,17 @@
   --font-heading: 'Baloo 2', 'Noto Sans', system-ui, -apple-system, sans-serif;
   --font-body: 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
 
-  /* Type scale */
-  --text-display: 1.75rem;   /* 28px */
-  --lh-display: 2.25rem;     /* 36px */
-  --text-h1: 1.5rem;         /* 24px */
-  --lh-h1: 2rem;             /* 32px */
-  --text-h2: 1.25rem;        /* 20px */
-  --lh-h2: 1.75rem;          /* 28px */
-  --text-body: 1.0625rem;    /* 17px */
-  --lh-body: 1.7rem;         /* >= 1.6x */
-  --text-caption: 0.875rem;  /* 14px */
-  --lh-caption: 1.25rem;     /* 20px */
+  /* Type scale (strictly 5 sizes, rem-based for a11y 1.25x scaling) */
+  --fs-display: 1.75rem;   /* 28px */
+  --lh-display: 2.25rem;   /* 36px */
+  --fs-h1: 1.5rem;         /* 24px */
+  --lh-h1: 2rem;           /* 32px */
+  --fs-h2: 1.25rem;        /* 20px */
+  --lh-h2: 1.75rem;        /* 28px */
+  --fs-body: 1.0625rem;    /* 17px */
+  --lh-body: 1.7rem;       /* >= 1.6x */
+  --fs-caption: 0.875rem;  /* 14px */
+  --lh-caption: 1.4rem;    /* 1.6x for Indic readability */
 
   /* Spacing (4px grid) */
   --space-1: 4px;

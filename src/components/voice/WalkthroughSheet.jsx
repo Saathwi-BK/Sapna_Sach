@@ -49,7 +49,7 @@ export function WalkthroughSheet({ screenKey }) {
   return (
     <BottomSheet open={open} onClose={dismiss} title={t('walkthrough.title')}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <p style={{ color: 'var(--ink-700)', fontSize: '0.96rem' }}>
+        <p style={{ color: 'var(--ink-700)', fontSize: 'var(--fs-body)' }}>
           {t(`walkthrough.${screenKey}`)}
         </p>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>

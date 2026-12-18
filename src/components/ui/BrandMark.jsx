@@ -40,7 +40,7 @@ export function ArtisansHeroIllustration({ compact = false }) {
         <path d="M18 20C18 10 50 10 50 20Z" fill="#FFFFFF" />
         <rect x="14" y="42" width="40" height="44" rx="16" fill="#F59E0B" />
         <circle cx="34" cy="66" r="10" fill="#FFF8EC" />
-        <text x="34" y="71" fontSize="13" textAnchor="middle">🎂</text>
+        <text x="34" y="71" fontSize="14" textAnchor="middle">🎂</text>
       </g>
 
       {/* Weaver / Saree Maker */}
@@ -57,7 +57,7 @@ export function ArtisansHeroIllustration({ compact = false }) {
         <circle cx="34" cy="24" r="16" fill="#92400E" />
         <rect x="14" y="42" width="40" height="44" rx="16" fill="#16A34A" />
         <circle cx="34" cy="66" r="10" fill="#FFF8EC" />
-        <text x="34" y="71" fontSize="13" textAnchor="middle">🧵</text>
+        <text x="34" y="71" fontSize="14" textAnchor="middle">🧵</text>
       </g>
 
       {/* Carpenter */}
@@ -65,7 +65,7 @@ export function ArtisansHeroIllustration({ compact = false }) {
         <circle cx="34" cy="24" r="16" fill="#78350F" />
         <rect x="14" y="42" width="40" height="48" rx="16" fill="#D97706" />
         <circle cx="34" cy="68" r="10" fill="#FFF8EC" />
-        <text x="34" y="73" fontSize="13" textAnchor="middle">🪚</text>
+        <text x="34" y="73" fontSize="14" textAnchor="middle">🪚</text>
       </g>
     </svg>
   );

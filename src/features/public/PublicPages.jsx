@@ -26,13 +26,13 @@ export function AboutPage() {
       <Breadcrumbs items={crumbs} />
       <div className="page-pad">
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <h2 style={{ fontSize: '1.15rem' }}>{t('app.tagline')}</h2>
+          <h2 style={{ fontSize: 'var(--fs-h2)' }}>{t('app.tagline')}</h2>
           <p>{t('public.aboutIntro')}</p>
           <p>{t('app.pitch')}</p>
         </div>
 
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <h2 style={{ fontSize: '1.1rem' }}>{t('notFound.linksTitle')}</h2>
+          <h2 style={{ fontSize: 'var(--fs-h2)' }}>{t('notFound.linksTitle')}</h2>
           <Link to="/how-it-works" className="ss-btn ss-btn-primary">
             <Sparkles size={18} /> <span>{t('footer.howItWorks')}</span>
           </Link>
@@ -73,7 +73,7 @@ export function HowItWorksPage() {
         ))}
 
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <h2 style={{ fontSize: '1.1rem' }}>{t('home.quickActions')}</h2>
+          <h2 style={{ fontSize: 'var(--fs-h2)' }}>{t('home.quickActions')}</h2>
           <Link to="/start" className="ss-btn ss-btn-primary">
             <Compass size={18} /> <span>{t('start.title')}</span>
           </Link>
@@ -115,11 +115,11 @@ export function ShopsDirectoryPage() {
             style={{ textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', gap: 6 }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <h2 style={{ fontSize: '1.1rem' }}>{seller.shopName}</h2>
+              <h2 style={{ fontSize: 'var(--fs-h2)' }}>{seller.shopName}</h2>
               {seller.isDemo && <DemoDataChip />}
             </div>
-            <p style={{ fontSize: '0.9rem', color: 'var(--ink-700)' }}>{seller.story}</p>
-            <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--indigo-700)' }}>
+            <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-700)' }}>{seller.story}</p>
+            <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-700)' }}>
               {seller.city} · {seller.priceRange}
             </span>
           </Link>
@@ -162,7 +162,7 @@ export function PrivacyPage() {
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <ShieldCheck size={22} color="var(--success)" aria-hidden="true" />
-            <h2 style={{ fontSize: '1.12rem' }}>{t('offer.phoneHidden')}</h2>
+            <h2 style={{ fontSize: 'var(--fs-h2)' }}>{t('offer.phoneHidden')}</h2>
           </div>
           <p>{t('public.privacyBody')}</p>
         </div>
@@ -196,7 +196,7 @@ export function TermsPage() {
       <Breadcrumbs items={crumbs} />
       <div className="page-pad">
         <div className="ss-card">
-          <h2 style={{ fontSize: '1.12rem', marginBottom: 8 }}>{t('common.aiTag')}</h2>
+          <h2 style={{ fontSize: 'var(--fs-h2)', marginBottom: 8 }}>{t('common.aiTag')}</h2>
           <p>{t('public.termsBody')}</p>
         </div>
 
@@ -238,7 +238,7 @@ export function NotFoundPage() {
         </div>
 
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <h2 style={{ fontSize: '1.05rem' }}>{t('notFound.linksTitle')}</h2>
+          <h2 style={{ fontSize: 'var(--fs-h2)' }}>{t('notFound.linksTitle')}</h2>
           <Link to="/shops" style={{ fontWeight: 700 }}>{t('footer.shops')}</Link>
           <Link to="/start" style={{ fontWeight: 700 }}>{t('start.title')}</Link>
           <Link to="/start/sites" style={{ fontWeight: 700 }}>{t('footer.sites')}</Link>

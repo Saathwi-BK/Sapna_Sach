@@ -74,7 +74,7 @@ export function TalkToFindPage() {
       <div className="page-pad">
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-            <h2 style={{ fontSize: '1.2rem' }}>{t('match.prompt')}</h2>
+            <h2 style={{ fontSize: 'var(--fs-h2)' }}>{t('match.prompt')}</h2>
             <InlineSpeak text={t('match.prompt')} />
           </div>
 
@@ -122,7 +122,7 @@ export function TalkToFindPage() {
                   className="ss-chip ss-chip-saffron"
                   style={{ display: 'inline-flex', gap: 6, cursor: 'text' }}
                 >
-                  <span style={{ opacity: 0.7, fontSize: '0.74rem' }}>{k}:</span>
+                  <span style={{ opacity: 0.7, fontSize: 'var(--fs-caption)', fontWeight: 500 }}>{k}:</span>
                   <input
                     value={v}
                     onChange={(e) => setExtracted({ ...extracted, [k]: e.target.value })}
@@ -132,7 +132,7 @@ export function TalkToFindPage() {
                       fontWeight: 700,
                       color: 'var(--indigo-900)',
                       width: Math.max(58, String(v).length * 9),
-                      fontSize: '0.84rem',
+                      fontSize: 'var(--fs-caption)',
                       padding: 0,
                     }}
                   />
@@ -157,7 +157,7 @@ export function TalkToFindPage() {
           </SecondaryButton>
         </div>
 
-        <div className="ss-card" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: '0.88rem' }}>
+        <div className="ss-card" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 'var(--fs-caption)', fontWeight: 500 }}>
           <Link to="/shops" style={{ fontWeight: 700 }}>{t('footer.shops')}</Link>
           <Link to="/market" style={{ fontWeight: 700 }}>{t('market.title')}</Link>
         </div>
@@ -259,9 +259,9 @@ export function EventBundlePage() {
           return (
             <div key={cat.role} className="ss-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
               <div>
-                <span className="ss-chip ss-chip-indigo" style={{ minHeight: 26, fontSize: '0.75rem' }}>{cat.role}</span>
-                <h3 style={{ margin: '6px 0 2px', fontSize: '1.02rem' }}>{activeSeller?.shopName}</h3>
-                <span style={{ fontSize: '0.86rem', color: 'var(--ink-500)' }}>Est. ₹{cat.est.toLocaleString()}</span>
+                <span className="ss-chip ss-chip-indigo" style={{ minHeight: 26, fontSize: 'var(--fs-caption)' }}>{cat.role}</span>
+                <h3 style={{ margin: '6px 0 2px', fontSize: 'var(--fs-body)' }}>{activeSeller?.shopName}</h3>
+                <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>Est. ₹{cat.est.toLocaleString()}</span>
               </div>
               <button
                 type="button"
@@ -326,7 +326,7 @@ export function SupplierMatchPage() {
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 style={{ fontSize: '1.1rem' }}>3 Local Suppliers</h2>
+          <h2 style={{ fontSize: 'var(--fs-h2)' }}>3 Local Suppliers</h2>
           <button
             type="button"
             className={`ss-chip ${compareMode ? 'ss-chip-indigo' : ''}`}
@@ -338,7 +338,7 @@ export function SupplierMatchPage() {
 
         {compareMode ? (
           <div className="ss-card" style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.86rem' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-caption)' }}>
               <thead>
                 <tr style={{ borderBottom: '2px solid var(--line)', textAlign: 'left' }}>
                   <th style={{ padding: 8 }}>Supplier</th>
@@ -387,11 +387,11 @@ export function SupplierMatchPage() {
                     {s.bestValue && <span className="ss-chip ss-chip-saffron">{t('supplier.bestOption')}</span>}
                     <DemoDataChip simulated />
                   </div>
-                  <span style={{ fontSize: '0.82rem', color: 'var(--ink-500)' }}>{s.distanceKm} km</span>
+                  <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>{s.distanceKm} km</span>
                 </div>
                 <h3 style={{ margin: 0, color: 'var(--indigo-900)' }}>{s.name}</h3>
-                <p style={{ fontSize: '0.9rem' }}>{s.whyMatch}</p>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', fontWeight: 700 }}>
+                <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500 }}>{s.whyMatch}</p>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-caption)', fontWeight: 700 }}>
                   <span style={{ color: 'var(--indigo-700)' }}>{s.quoteRange}</span>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                     <Truck size={16} /> {s.deliveryTime}

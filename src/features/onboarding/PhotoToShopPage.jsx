@@ -138,7 +138,7 @@ export function PhotoToShopPage() {
               }}
             >
               <Camera size={40} />
-              <span style={{ fontFamily: 'var(--font-heading)', fontSize: '1.35rem', fontWeight: 800 }}>
+              <span style={{ fontFamily: 'var(--font-heading)', fontSize: 'var(--fs-h1)', fontWeight: 700 }}>
                 {t('shopCreate.takePhoto')}
               </span>
             </button>
@@ -161,7 +161,7 @@ export function PhotoToShopPage() {
               }}
             >
               <Mic size={36} />
-              <span style={{ fontFamily: 'var(--font-heading)', fontSize: '1.25rem', fontWeight: 700 }}>
+              <span style={{ fontFamily: 'var(--font-heading)', fontSize: 'var(--fs-h2)', fontWeight: 700 }}>
                 {t('shopCreate.tellUs')}
               </span>
             </button>
@@ -284,7 +284,7 @@ export function PhotoToShopPage() {
 
         {mode === 'success' && (
           <div className="ss-card" style={{ textAlign: 'center', padding: 24, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center' }}>
-            <div style={{ fontSize: '3.2rem' }}>🎉</div>
+            <div style={{ fontSize: 'var(--fs-display)' }}>🎉</div>
             <h2>{t('shopCreate.successTitle')}</h2>
             <p style={{ color: 'var(--ink-700)' }}>{t('shopCreate.successBody')}</p>
             <span className="ss-chip ss-chip-founding">{t('match.foundingSeller')}</span>

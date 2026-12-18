@@ -117,17 +117,17 @@ export function StartHubPage() {
               </span>
               <div style={{ flex: 1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <h2 style={{ fontSize: '1.1rem' }}>{c.title}</h2>
+                  <h2 style={{ fontSize: 'var(--fs-h2)' }}>{c.title}</h2>
                   {c.progress && <span className="ss-chip ss-chip-indigo" style={{ minHeight: 26 }}>{c.progress}</span>}
                 </div>
-                <p style={{ fontSize: '0.88rem', color: 'var(--ink-500)', marginTop: 2 }}>{c.desc}</p>
+                <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)', marginTop: 2 }}>{c.desc}</p>
               </div>
               <ChevronRight size={20} color="var(--ink-500)" />
             </button>
           );
         })}
 
-        <div className="ss-card" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: '0.88rem' }}>
+        <div className="ss-card" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 'var(--fs-caption)', fontWeight: 500 }}>
           <Link to="/how-it-works" style={{ fontWeight: 700 }}>{t('footer.howItWorks')}</Link>
           <Link to="/shops" style={{ fontWeight: 700 }}>{t('footer.shops')}</Link>
         </div>
@@ -240,7 +240,7 @@ export function QuizPage() {
         {!done ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h2 style={{ fontSize: '1.2rem' }}>{q.title}</h2>
+              <h2 style={{ fontSize: 'var(--fs-h2)' }}>{q.title}</h2>
               <InlineSpeak text={q.title} />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -259,8 +259,8 @@ export function QuizPage() {
                     borderColor: answers[q.key] === opt.id ? 'var(--saffron-500)' : 'var(--line)',
                   }}
                 >
-                  <span style={{ fontSize: '1.8rem' }}>{opt.emoji}</span>
-                  <strong style={{ color: 'var(--indigo-900)', fontSize: '1.05rem' }}>{opt.label}</strong>
+                  <span style={{ fontSize: 'var(--fs-display)' }}>{opt.emoji}</span>
+                  <strong style={{ color: 'var(--indigo-900)', fontSize: 'var(--fs-body)' }}>{opt.label}</strong>
                 </button>
               ))}
             </div>
@@ -280,9 +280,9 @@ export function QuizPage() {
                   </span>
                   <InlineSpeak text={`${idea.name}. ${idea.fit}`} />
                 </div>
-                <h3 style={{ margin: 0, color: 'var(--indigo-900)', fontSize: '1.1rem' }}>{idea.name}</h3>
-                <p style={{ fontSize: '0.92rem' }}>{idea.fit}</p>
-                <span style={{ fontSize: '0.82rem', color: 'var(--indigo-700)', fontWeight: 700 }}>
+                <h3 style={{ margin: 0, color: 'var(--indigo-900)', fontSize: 'var(--fs-h2)' }}>{idea.name}</h3>
+                <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500 }}>{idea.fit}</p>
+                <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--indigo-700)', fontWeight: 700 }}>
                   Effort: {idea.effort}
                 </span>
               </div>
@@ -417,7 +417,7 @@ export function AreaScanPage() {
       <div className="page-pad">
         {step === 'ask' ? (
           <div className="ss-card" style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 14, padding: 24 }}>
-            <div style={{ fontSize: '3rem' }}>🗺️</div>
+            <div style={{ fontSize: 'var(--fs-display)' }}>🗺️</div>
             <h2>{t('area.permTitle')}</h2>
             <p style={{ color: 'var(--ink-700)' }}>{t('area.permBody')}</p>
             <PrimaryButton icon={Compass} onClick={requestLocation}>
@@ -440,7 +440,7 @@ export function AreaScanPage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {/* Radius chips */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-              <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>{t('area.radius')}:</span>
+              <span style={{ fontWeight: 700, fontSize: 'var(--fs-caption)' }}>{t('area.radius')}:</span>
               <div style={{ display: 'flex', gap: 8 }}>
                 {[500, 1000, 2000].map((r) => (
                   <button
@@ -458,7 +458,7 @@ export function AreaScanPage() {
             {/* Map + legend */}
             <div className="ss-card" style={{ padding: 10 }}>
               <div ref={mapContainerRef} style={{ height: 230, width: '100%', borderRadius: 14 }} />
-              <div style={{ display: 'flex', gap: 14, marginTop: 10, fontSize: '0.82rem', justifyContent: 'center' }}>
+              <div style={{ display: 'flex', gap: 14, marginTop: 10, fontSize: 'var(--fs-caption)', fontWeight: 500, justifyContent: 'center' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   <span style={{ width: 12, height: 12, borderRadius: 99, background: '#F59E0B', border: '1.5px solid #1E1B4B' }} />
                   Customer hubs
@@ -482,10 +482,10 @@ export function AreaScanPage() {
               isEstimate
               speakText={`${t('area.summary', { customers: estCustomers, competitors: estCompetitors })}. ${t('area.disclaimer')}`}
             >
-              <p style={{ fontSize: '0.92rem' }}>
+              <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500 }}>
                 Good opportunity in <strong>{areaText}</strong>: apartment clusters nearby have strong weekend family demand and only {estCompetitors} direct home sellers within {radiusM < 1000 ? `${radiusM} m` : `${radiusM / 1000} km`}.
               </p>
-              <p style={{ fontSize: '0.82rem', color: 'var(--warning)', marginTop: 6, fontWeight: 600 }}>
+              <p style={{ fontSize: 'var(--fs-caption)', color: 'var(--warning)', marginTop: 6, fontWeight: 600 }}>
                 {t('area.disclaimer')}
               </p>
             </AIBox>
@@ -504,7 +504,7 @@ export function AreaScanPage() {
                     justifyContent: 'space-between',
                     padding: '8px 0',
                     borderTop: '1px solid var(--line)',
-                    fontSize: '0.9rem',
+                    fontSize: 'var(--fs-caption)',
                   }}
                 >
                   <span>{n.name}</span>
@@ -572,7 +572,7 @@ export function StartPlanPage() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontWeight: 800,
+                fontWeight: 700,
                 color: 'var(--indigo-900)',
               }}
             >
@@ -580,8 +580,8 @@ export function StartPlanPage() {
             </div>
           </div>
           <div style={{ flex: '1 1 150px', minWidth: 0 }}>
-            <h2 style={{ fontSize: '1.1rem' }}>{t('plan.progress', { done: doneCount, total: totalPlanSteps })}</h2>
-            <p style={{ fontSize: '0.86rem', color: 'var(--ink-700)', marginTop: 2 }}>{t('plan.estCost')}</p>
+            <h2 style={{ fontSize: 'var(--fs-h2)' }}>{t('plan.progress', { done: doneCount, total: totalPlanSteps })}</h2>
+            <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-700)', marginTop: 2 }}>{t('plan.estCost')}</p>
           </div>
           <InlineSpeak text={`${t('plan.progress', { done: doneCount, total: totalPlanSteps })}. ${t('plan.estCost')}`} />
         </div>
@@ -635,20 +635,20 @@ export function StartPlanPage() {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontWeight: 800,
+                      fontWeight: 700,
                       flexShrink: 0,
                     }}
                   >
                     {isDone ? <CheckCircle2 size={20} /> : index + 1}
                   </span>
                   <div style={{ flex: 1 }}>
-                    <h3 style={{ margin: 0, fontSize: '1.02rem', color: 'var(--indigo-900)' }}>{step.title}</h3>
-                    <p style={{ fontSize: '0.86rem', color: 'var(--ink-500)', marginTop: 3 }}>{step.why}</p>
+                    <h3 style={{ margin: 0, fontSize: 'var(--fs-body)', color: 'var(--indigo-900)' }}>{step.title}</h3>
+                    <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)', marginTop: 3 }}>{step.why}</p>
                     <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-                      <span className="ss-chip" style={{ minHeight: 26, fontSize: '0.75rem' }}>{step.cost}</span>
-                      <span className="ss-chip" style={{ minHeight: 26, fontSize: '0.75rem' }}>{step.time}</span>
+                      <span className="ss-chip" style={{ minHeight: 26, fontSize: 'var(--fs-caption)' }}>{step.cost}</span>
+                      <span className="ss-chip" style={{ minHeight: 26, fontSize: 'var(--fs-caption)' }}>{step.time}</span>
                       {step.trustedSiteIds.length > 0 && (
-                        <span className="ss-chip ss-chip-indigo" style={{ minHeight: 26, fontSize: '0.75rem' }}>
+                        <span className="ss-chip ss-chip-indigo" style={{ minHeight: 26, fontSize: 'var(--fs-caption)' }}>
                           Official link
                         </span>
                       )}
@@ -711,7 +711,7 @@ export function StartPlanPage() {
             <div className="ss-card" style={{ background: 'var(--cream-50)', display: 'flex', flexDirection: 'column', gap: 8 }}>
               <strong>Checklist:</strong>
               {activeStep.subtasks.map((sub, i) => (
-                <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: '0.92rem' }}>
+                <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 'var(--fs-caption)', fontWeight: 500 }}>
                   <CheckCircle2 size={17} color="#3730A3" style={{ marginTop: 3, flexShrink: 0 }} />
                   <span>{sub}</span>
                 </div>
@@ -763,14 +763,14 @@ export function TrustedSitesPage() {
       <div className="page-pad">
         {groups.map((grp) => (
           <section key={grp} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <h2 style={{ fontSize: '1.1rem', color: 'var(--indigo-700)' }}>{grp}</h2>
+            <h2 style={{ fontSize: 'var(--fs-h2)', color: 'var(--indigo-700)' }}>{grp}</h2>
             {TRUSTED_SITES.filter((s) => s.group === grp).map((site) => (
               <TrustedLinkCard key={site.id} site={site} />
             ))}
           </section>
         ))}
 
-        <div className="ss-card" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: '0.88rem' }}>
+        <div className="ss-card" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 'var(--fs-caption)', fontWeight: 500 }}>
           <Link to="/start" style={{ fontWeight: 700 }}>{t('start.title')}</Link>
           <Link to="/about" style={{ fontWeight: 700 }}>{t('footer.about')}</Link>
           <Link to="/shops" style={{ fontWeight: 700 }}>{t('footer.shops')}</Link>

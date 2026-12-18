@@ -22,7 +22,8 @@ export function SiteFooter() {
         padding: '16px 16px 24px',
         borderTop: '1px solid var(--line)',
         background: 'rgba(255, 255, 255, 0.65)',
-        fontSize: '0.84rem',
+        fontSize: 'var(--fs-caption)',
+        fontWeight: 500,
       }}
     >
       <nav aria-label="Footer navigation" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 14px', justifyContent: 'center' }}>
@@ -36,7 +37,7 @@ export function SiteFooter() {
           </Link>
         ))}
       </nav>
-      <p style={{ textAlign: 'center', color: 'var(--ink-500)', marginTop: 8, fontSize: '0.78rem' }}>
+      <p style={{ textAlign: 'center', color: 'var(--ink-500)', marginTop: 8, fontSize: 'var(--fs-caption)', fontWeight: 500 }}>
         {t('app.name')} — {t('app.tagline')}
       </p>
     </footer>

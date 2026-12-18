@@ -68,21 +68,21 @@ export function ListingCard({ listing, seller, onClick }) {
         )}
       </div>
       <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
-        <h3 style={{ fontSize: '0.98rem', lineHeight: 1.35, color: 'var(--indigo-900)', margin: 0 }}>
+        <h3 style={{ fontSize: 'var(--fs-body)', lineHeight: 1.35, color: 'var(--indigo-900)', margin: 0 }}>
           {listing.title}
         </h3>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-          <strong style={{ color: 'var(--indigo-700)', fontSize: '1.05rem' }}>₹{listing.price}</strong>
-          <span style={{ fontSize: '0.78rem', color: 'var(--ink-500)', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+          <strong style={{ color: 'var(--indigo-700)', fontSize: 'var(--fs-body)' }}>₹{listing.price}</strong>
+          <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
             <MapPin size={13} /> {listing.city}
           </span>
         </div>
         {seller && (
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4, marginTop: 'auto', paddingTop: 4 }}>
-            <span style={{ fontSize: '0.78rem', color: 'var(--ink-700)', fontWeight: 600 }}>
+            <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-700)', fontWeight: 600 }}>
               {seller.shopName}
             </span>
-            <span className="ss-chip" style={{ minHeight: 24, padding: '1px 8px', fontSize: '0.7rem' }}>
+            <span className="ss-chip" style={{ minHeight: 24, padding: '1px 8px', fontSize: 'var(--fs-caption)' }}>
               {(seller.languages || ['en']).map((l) => l.toUpperCase()).join(' · ')}
             </span>
           </div>
@@ -116,14 +116,14 @@ export function SellerMatchCard({
     >
       {isNewAndNearby && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-          <span className="ss-chip ss-chip-founding" style={{ minHeight: 28, fontSize: '0.76rem' }}>
+          <span className="ss-chip ss-chip-founding" style={{ minHeight: 28, fontSize: 'var(--fs-caption)' }}>
             <Award size={14} /> {t('match.foundingSeller')}
           </span>
-          <span className="ss-chip ss-chip-saffron" style={{ minHeight: 28, fontSize: '0.76rem' }}>
+          <span className="ss-chip ss-chip-saffron" style={{ minHeight: 28, fontSize: 'var(--fs-caption)' }}>
             {t('match.newNearYou')}
           </span>
           {seller.foundingUntilDays > 0 && (
-            <span style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--warning)' }}>
+            <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--warning)' }}>
               {t('match.launchWindow', { days: seller.foundingUntilDays })}
             </span>
           )}
@@ -143,8 +143,8 @@ export function SellerMatchCard({
             alignItems: 'center',
             justifyContent: 'center',
             fontFamily: 'var(--font-heading)',
-            fontWeight: 800,
-            fontSize: '1.45rem',
+            fontWeight: 700,
+            fontSize: 'var(--fs-h1)',
             flexShrink: 0,
             cursor: 'pointer',
           }}
@@ -155,16 +155,16 @@ export function SellerMatchCard({
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             <h3
               onClick={onViewShop}
-              style={{ margin: 0, fontSize: '1.08rem', color: 'var(--indigo-900)', cursor: 'pointer' }}
+              style={{ margin: 0, fontSize: 'var(--fs-body)', color: 'var(--indigo-900)', cursor: 'pointer' }}
             >
               {seller.shopName}
             </h3>
             {seller.isDemo && <DemoDataChip />}
           </div>
-          <p style={{ fontSize: '0.86rem', color: 'var(--ink-500)' }}>
+          <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>
             {seller.name} · {seller.city} ({seller.distanceKm} km)
           </p>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 2, fontSize: '0.84rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 2, fontSize: 'var(--fs-caption)', fontWeight: 500 }}>
             <strong style={{ color: 'var(--indigo-700)' }}>{seller.priceRange}</strong>
             {seller.rating > 0 && (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: 'var(--warning)', fontWeight: 700 }}>
@@ -195,11 +195,11 @@ export function SellerMatchCard({
           gap: 6,
         }}
       >
-        <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--indigo-700)', textTransform: 'uppercase' }}>
+        <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-700)', textTransform: 'uppercase' }}>
           {t('match.whyMatch')}
         </span>
         {(seller.whyReasons || []).slice(0, 2).map((reason, i) => (
-          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.9rem' }}>
+          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-caption)', fontWeight: 500 }}>
             <CheckCircle2 size={16} color="var(--success)" style={{ flexShrink: 0 }} />
             <span>{reason}</span>
           </div>
@@ -236,20 +236,20 @@ export function TrustedLinkCard({ site }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <ShieldCheck size={20} color="var(--success)" style={{ flexShrink: 0 }} />
-          <strong style={{ color: 'var(--indigo-900)', fontSize: '1rem' }}>{site.name}</strong>
+          <strong style={{ color: 'var(--indigo-900)', fontSize: 'var(--fs-body)' }}>{site.name}</strong>
         </div>
         <InlineSpeak text={`${site.name}. ${site.purpose}`} />
       </div>
-      <p style={{ fontSize: '0.9rem', color: 'var(--ink-700)' }}>{site.purpose}</p>
+      <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-700)' }}>{site.purpose}</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
         {site.bestFor.map((b) => (
-          <span key={b} className="ss-chip ss-chip-saffron" style={{ minHeight: 28, fontSize: '0.76rem' }}>
+          <span key={b} className="ss-chip ss-chip-saffron" style={{ minHeight: 28, fontSize: 'var(--fs-caption)' }}>
             {b}
           </span>
         ))}
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
-        <span style={{ fontSize: '0.78rem', color: 'var(--ink-500)' }}>
+        <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>
           {t('plan.checkedOn', { date: site.checkedOn })} · {t('common.verifyHint')}
         </span>
         <a
@@ -285,7 +285,7 @@ export function OfferSheet({ open, onClose, target, onSubmit }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div className="ss-card" style={{ background: 'var(--cream-50)' }}>
           <strong style={{ color: 'var(--indigo-900)' }}>{target?.title}</strong>
-          <p style={{ fontSize: '0.9rem', color: 'var(--ink-500)', marginTop: 4 }}>
+          <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)', marginTop: 4 }}>
             {t('offer.listedPrice', { price: basePrice })}
           </p>
         </div>
@@ -305,7 +305,7 @@ export function OfferSheet({ open, onClose, target, onSubmit }) {
             <input
               type="number"
               className="ss-input"
-              style={{ textAlign: 'center', fontWeight: 800, fontSize: '1.25rem' }}
+              style={{ textAlign: 'center', fontWeight: 700, fontSize: 'var(--fs-h2)' }}
               value={price}
               onChange={(e) => setPrice(Number(e.target.value) || 0)}
             />
@@ -332,7 +332,7 @@ export function OfferSheet({ open, onClose, target, onSubmit }) {
           />
         </div>
 
-        <p style={{ fontSize: '0.82rem', color: 'var(--ink-500)', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)', display: 'flex', alignItems: 'center', gap: 6 }}>
           <ShieldCheck size={16} color="#3730A3" /> {t('offer.phoneHidden')}
         </p>
 

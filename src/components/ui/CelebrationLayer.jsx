@@ -49,6 +49,7 @@ export function CelebrationLayer() {
     <div
       role="status"
       aria-live="polite"
+      className="ss-overlap-group"
       style={{
         position: 'absolute',
         top: 64,

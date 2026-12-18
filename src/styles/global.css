@@ -73,13 +73,23 @@ select {
   font-family: inherit;
 }
 
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible {
+:focus-visible {
   outline: 3px solid var(--indigo-700);
-  outline-offset: 2px;
+  outline-offset: 3px;
+  border-radius: inherit;
+}
+
+.ss-btn-primary:focus-visible,
+.ss-chip-saffron:focus-visible,
+.ss-chip-founding:focus-visible,
+.ss-tab-center:focus-visible,
+.ss-helper-fab:focus-visible,
+.ss-btn-success:focus-visible,
+.ss-on-dark:focus-visible,
+.ss-on-dark :focus-visible {
+  outline: 3px solid var(--indigo-700);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--white);
 }
 
 img,
@@ -638,6 +648,53 @@ a.ss-chip {
 .ss-mid-trunc-tail {
   flex: none;
   white-space: nowrap;
+}
+
+/* Group opacity compositing for overlapping layers (Item 9) */
+.ss-overlap-group {
+  isolation: isolate;
+  transition: opacity var(--dur-med) var(--ease-out);
+}
+
+/* Hang highlight pattern for lists, menu rows & nav links (Item 10) */
+.ss-hang-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-inline: var(--hl-pad);
+}
+
+.ss-hang-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  width: calc(100% + var(--hl-pad) * 2);
+  margin-inline: calc(var(--hl-pad) * -1);
+  padding-inline: var(--hl-pad);
+  padding-block: var(--space-2);
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+
+.ss-hang-row:hover {
+  background: var(--surface-muted);
+}
+
+.ss-hang-row.is-selected {
+  background: var(--saffron-100);
+  border-color: var(--warning-border);
+}
+
+.ss-hang-row.is-success {
+  background: var(--success-bg);
+  border-color: var(--success-border);
 }
 
 /* Slashed zeros for codes, IDs, OTPs & order numbers (Item 8) */

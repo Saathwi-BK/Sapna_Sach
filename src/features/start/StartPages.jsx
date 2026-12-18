@@ -613,8 +613,9 @@ export function StartPlanPage() {
                 DEMO_START_PLAN.slice(0, index).every((s) => state.completedPlanSteps.includes(s.id));
 
               return (
-                <div
+                <button
                   key={step.id}
+                  type="button"
                   onClick={() => setActiveStep(step)}
                   className="ss-card ss-card-interactive"
                   style={{
@@ -623,6 +624,8 @@ export function StartPlanPage() {
                     display: 'flex',
                     gap: 12,
                     alignItems: 'flex-start',
+                    width: '100%',
+                    textAlign: 'left',
                   }}
                 >
                   <span
@@ -655,14 +658,14 @@ export function StartPlanPage() {
                     </div>
                   </div>
                   <ChevronRight size={20} color="var(--ink-500)" />
-                </div>
+                </button>
               );
             })}
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {[1, 2, 3, 4].map((wk) => (
-              <div key={wk} className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div key={wk} className="ss-card ss-hang-list" style={{ gap: 'var(--space-2)' }}>
                 <h3 style={{ margin: 0, color: 'var(--indigo-700)' }}>Week {wk}</h3>
                 {DEMO_START_PLAN.filter((s) => s.week === wk).map((s) => {
                   const isDone = state.completedPlanSteps.includes(s.id);
@@ -671,19 +674,9 @@ export function StartPlanPage() {
                       key={s.id}
                       type="button"
                       onClick={() => handleToggleDone(s.id)}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 10,
-                        padding: '10px 8px',
-                        borderRadius: 12,
-                        border: '1px solid var(--line)',
-                        background: isDone ? 'var(--success-bg)' : 'var(--cream-50)',
-                        textAlign: 'left',
-                        cursor: 'pointer',
-                      }}
+                      className={`ss-hang-row ${isDone ? 'is-success' : ''}`}
                     >
-                      <CheckCircle2 size={20} color={isDone ? 'var(--success)' : 'var(--ink-300)'} />
+                      <CheckCircle2 size={20} color={isDone ? 'var(--success)' : 'var(--ink-300)'} style={{ flexShrink: 0 }} />
                       <span style={{ fontWeight: 600, color: 'var(--indigo-900)' }}>{s.title}</span>
                     </button>
                   );

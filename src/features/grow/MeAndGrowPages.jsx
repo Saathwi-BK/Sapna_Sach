@@ -105,39 +105,41 @@ export function MeHubPage() {
           </div>
         </div>
 
-        {links.map((item) => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.to}
-              type="button"
-              onClick={() => navigate(item.to)}
-              className="ss-card ss-card-interactive"
-              style={{ display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left' }}
-            >
-              <span
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 14,
-                  background: 'var(--saffron-100)',
-                  color: 'var(--indigo-900)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
+        <div className="ss-card ss-hang-list" style={{ paddingBlock: 'var(--space-2)' }}>
+          {links.map((item, idx) => {
+            const Icon = item.icon;
+            const isSelected = idx === 0;
+            return (
+              <button
+                key={item.to}
+                type="button"
+                onClick={() => navigate(item.to)}
+                className={`ss-hang-row ${isSelected ? 'is-selected' : ''}`}
               >
-                <Icon size={20} />
-              </span>
-              <div style={{ flex: 1 }}>
-                <strong style={{ color: 'var(--indigo-900)' }}>{item.label}</strong>
-                <div style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>{item.sub}</div>
-              </div>
-              <ChevronRight size={19} color="var(--ink-500)" />
-            </button>
-          );
-        })}
+                <span
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 14,
+                    background: 'var(--saffron-100)',
+                    color: 'var(--indigo-900)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Icon size={20} />
+                </span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <strong style={{ color: 'var(--indigo-900)' }}>{item.label}</strong>
+                  <div style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>{item.sub}</div>
+                </div>
+                <ChevronRight size={19} color="var(--ink-500)" style={{ flexShrink: 0 }} />
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

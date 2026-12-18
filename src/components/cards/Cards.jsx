@@ -23,20 +23,34 @@ export function ListingCard({ listing, seller, onClick }) {
   return (
     <article
       className="ss-card ss-card-interactive"
-      onClick={onClick}
       style={{ padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
     >
-      <div style={{ position: 'relative', aspectRatio: '4 / 3', background: '#FEF3C7' }}>
-        <img
-          src={listing.photoUrl}
-          alt={listing.title}
-          width={400}
-          height={300}
-          loading="lazy"
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-        />
+      <div className="ss-overlap-group" style={{ position: 'relative', aspectRatio: '4 / 3', background: '#FEF3C7' }}>
+        <button
+          type="button"
+          onClick={onClick}
+          aria-label={listing.title}
+          style={{
+            display: 'block',
+            width: '100%',
+            height: '100%',
+            padding: 0,
+            border: 'none',
+            background: 'transparent',
+            cursor: 'pointer',
+          }}
+        >
+          <img
+            src={listing.photoUrl}
+            alt={listing.title}
+            width={400}
+            height={300}
+            loading="lazy"
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        </button>
         {listing.isDemo && (
-          <div style={{ position: 'absolute', top: 8, left: 8 }}>
+          <div style={{ position: 'absolute', top: 8, left: 8, pointerEvents: 'none' }}>
             <DemoDataChip />
           </div>
         )}
@@ -44,10 +58,7 @@ export function ListingCard({ listing, seller, onClick }) {
           <button
             type="button"
             aria-label={isSaved ? 'Remove from saved' : 'Save seller'}
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleSavedSeller(seller.id);
-            }}
+            onClick={() => toggleSavedSeller(seller.id)}
             style={{
               position: 'absolute',
               top: 6,
@@ -67,18 +78,33 @@ export function ListingCard({ listing, seller, onClick }) {
           </button>
         )}
       </div>
-      <div style={{ padding: 'var(--card-pad)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', flex: 1 }}>
+      <button
+        type="button"
+        onClick={onClick}
+        style={{
+          padding: 'var(--card-pad)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--space-2)',
+          flex: 1,
+          border: 'none',
+          background: 'transparent',
+          textAlign: 'left',
+          cursor: 'pointer',
+          width: '100%',
+        }}
+      >
         <h3 style={{ fontSize: 'var(--fs-body)', lineHeight: 1.35, color: 'var(--indigo-900)', margin: 0 }}>
           {listing.title}
         </h3>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, width: '100%' }}>
           <strong style={{ color: 'var(--indigo-700)', fontSize: 'var(--fs-body)' }}>₹{listing.price}</strong>
           <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
             <MapPin size={13} /> {listing.city}
           </span>
         </div>
         {seller && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4, marginTop: 'auto', paddingTop: 4 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4, marginTop: 'auto', paddingTop: 4, width: '100%' }}>
             <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-700)', fontWeight: 600 }}>
               {seller.shopName}
             </span>
@@ -87,7 +113,7 @@ export function ListingCard({ listing, seller, onClick }) {
             </span>
           </div>
         )}
-      </div>
+      </button>
     </article>
   );
 }
@@ -131,12 +157,15 @@ export function SellerMatchCard({
       )}
 
       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-        <div
+        <button
+          type="button"
           onClick={onViewShop}
+          aria-label={seller.shopName}
           style={{
             width: 56,
             height: 56,
             borderRadius: 16,
+            border: 'none',
             background: seller.brandColors?.primary || '#F59E0B',
             color: '#1E1B4B',
             display: 'flex',
@@ -150,14 +179,26 @@ export function SellerMatchCard({
           }}
         >
           {seller.shopName?.charAt(0) || 'S'}
-        </div>
+        </button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <h3
-              onClick={onViewShop}
-              style={{ margin: 0, fontSize: 'var(--fs-body)', color: 'var(--indigo-900)', cursor: 'pointer' }}
-            >
-              {seller.shopName}
+            <h3 style={{ margin: 0, fontSize: 'var(--fs-body)', color: 'var(--indigo-900)' }}>
+              <button
+                type="button"
+                onClick={onViewShop}
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  padding: 0,
+                  margin: 0,
+                  font: 'inherit',
+                  color: 'inherit',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                }}
+              >
+                {seller.shopName}
+              </button>
             </h3>
             {seller.isDemo && <DemoDataChip />}
           </div>

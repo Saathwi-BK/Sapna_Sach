@@ -179,8 +179,9 @@ export function HomePage() {
         </div>
         <div className="h-scroll">
           {newNearbySellers.map((seller) => (
-            <div
+            <button
               key={seller.id}
+              type="button"
               className="ss-card ss-card-interactive"
               onClick={() => navigate(`/shop/${seller.slug || seller.id}`)}
               style={{
@@ -189,27 +190,28 @@ export function HomePage() {
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 8,
+                textAlign: 'left',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, width: '100%' }}>
                 <span className="ss-chip ss-chip-founding" style={{ minHeight: 26, fontSize: 'var(--fs-caption)' }}>
                   <Award size={13} /> {t('match.foundingSeller')}
                 </span>
                 <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>{seller.distanceKm} km</span>
               </div>
               <strong style={{ color: 'var(--indigo-900)', fontSize: 'var(--fs-body)' }}>{seller.shopName}</strong>
-              <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-700)', lineHeight: 'var(--lh-caption)' }}>{seller.story}</p>
+              <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-700)', lineHeight: 'var(--lh-caption)', whiteSpace: 'normal' }}>{seller.story}</p>
               <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-700)' }}>
                 {seller.priceRange} · {seller.city}
               </span>
-            </div>
+            </button>
           ))}
         </div>
       </section>
 
       {/* 6. Seasonal / festival banner */}
       <section
-        className="ss-card"
+        className="ss-card ss-on-dark"
         style={{
           background: 'var(--indigo-700)',
           color: 'var(--white)',

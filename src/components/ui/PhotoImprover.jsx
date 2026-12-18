@@ -82,6 +82,7 @@ export function PhotoImprover({ originalUrl, valueUrl, onChange }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {/* Before / After Comparison Box */}
       <div
+        className="ss-overlap-group"
         style={{
           position: 'relative',
           width: '100%',

@@ -357,23 +357,15 @@ export function CataloguePdfPage() {
           </div>
         </div>
 
-        <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="ss-card ss-hang-list" style={{ gap: 'var(--space-2)' }}>
           <strong>{t('catalogue.selectProducts')} ({selectedIds.length})</strong>
           {state.listings.map((item) => {
             const checked = selectedIds.includes(item.id);
             return (
               <label
                 key={item.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 10,
-                  padding: '8px 10px',
-                  borderRadius: 12,
-                  background: checked ? 'var(--saffron-100)' : 'var(--cream-50)',
-                  cursor: 'pointer',
-                }}
+                className={`ss-hang-row ${checked ? 'is-selected' : ''}`}
+                style={{ justifyContent: 'space-between' }}
               >
                 <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <input type="checkbox" checked={checked} onChange={() => toggleId(item.id)} />

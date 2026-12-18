@@ -34,12 +34,23 @@ export function AppShell({ children, showTabs = true }) {
           <p style={{ fontWeight: 700, color: 'var(--indigo-900)' }}>
             {t('app.pitch')}
           </p>
-          <nav aria-label="Header navigation" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 'var(--fs-caption)' }}>
-            <Link to="/home" style={{ fontWeight: 700 }}>{t('breadcrumbs.home')}</Link>
-            <Link to="/how-it-works" style={{ fontWeight: 700 }}>{t('footer.howItWorks')}</Link>
-            <Link to="/shops" style={{ fontWeight: 700 }}>{t('footer.shops')}</Link>
-            <Link to="/start/sites" style={{ fontWeight: 700 }}>{t('footer.sites')}</Link>
-            <Link to="/about" style={{ fontWeight: 700 }}>{t('footer.about')}</Link>
+          <nav aria-label="Header navigation" className="ss-hang-list" style={{ fontSize: 'var(--fs-caption)' }}>
+            {[
+              ['/home', t('breadcrumbs.home')],
+              ['/how-it-works', t('footer.howItWorks')],
+              ['/shops', t('footer.shops')],
+              ['/start/sites', t('footer.sites')],
+              ['/about', t('footer.about')],
+            ].map(([to, label]) => (
+              <NavLink
+                key={to}
+                to={to}
+                className={({ isActive }) => `ss-hang-row ${isActive ? 'is-selected' : ''}`}
+                style={{ fontWeight: 700, minHeight: 40 }}
+              >
+                {label}
+              </NavLink>
+            ))}
           </nav>
         </div>
       </aside>

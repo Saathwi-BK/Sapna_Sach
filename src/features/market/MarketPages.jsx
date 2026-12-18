@@ -339,17 +339,18 @@ export function ListingDetailPage() {
         </div>
 
         {seller && (
-          <div
+          <button
+            type="button"
             className="ss-card ss-card-interactive"
             onClick={() => navigate(`/shop/${seller.slug || seller.id}`)}
-            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', textAlign: 'left' }}
           >
             <div>
               <strong style={{ color: 'var(--indigo-900)' }}>{seller.shopName}</strong>
               <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>{seller.name} · {seller.city}</p>
             </div>
             <span className="ss-chip ss-chip-saffron">View shop</span>
-          </div>
+          </button>
         )}
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>

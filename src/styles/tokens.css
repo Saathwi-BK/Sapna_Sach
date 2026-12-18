@@ -69,6 +69,7 @@
   --grid-gutter: var(--space-3);
   --btn-pad-x: var(--space-4);
   --btn-pad-compact-x: var(--space-3);
+  --hl-pad: var(--space-2);
 
   /* Radii */
   --radius-btn: 16px;

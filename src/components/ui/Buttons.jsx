@@ -203,11 +203,39 @@ export function PageHeader({ title, subtitle, backTo, rightSlot }) {
 
 export function BottomSheet({ open, onClose, title, children }) {
   const { t } = useApp();
+  const sheetRef = React.useRef(null);
+  const prevFocusRef = React.useRef(null);
+
+  React.useEffect(() => {
+    if (!open) return undefined;
+    prevFocusRef.current = document.activeElement;
+    const focusTimer = setTimeout(() => sheetRef.current?.focus(), 10);
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose?.();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      clearTimeout(focusTimer);
+      window.removeEventListener('keydown', onKeyDown);
+      if (prevFocusRef.current && typeof prevFocusRef.current.focus === 'function') {
+        prevFocusRef.current.focus();
+      }
+    };
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (
-    <div className="ss-sheet-backdrop" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="ss-sheet" onClick={(e) => e.stopPropagation()}>
+    <div className="ss-sheet-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
+      <div
+        ref={sheetRef}
+        tabIndex={-1}
+        className="ss-sheet"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <h2 style={{ fontSize: 'var(--fs-h2)' }}>{title}</h2>
           <button

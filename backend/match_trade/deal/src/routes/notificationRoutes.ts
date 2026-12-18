@@ -5,6 +5,7 @@ import {
   type AuthenticatedUser,
 } from "../services/dealService";
 import type { NotificationService } from "../services/notificationService";
+import { z } from "zod";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -71,17 +72,14 @@ export function createNotificationRouter(service: NotificationService) {
         });
         return;
       }
-      if (
-        typeof request.body !== "object" ||
-        request.body === null ||
-        Array.isArray(request.body) ||
-        typeof request.body.endpoint !== "string" ||
-        typeof request.body.keys !== "object" ||
-        request.body.keys === null ||
-        Array.isArray(request.body.keys) ||
-        typeof request.body.keys.p256dh !== "string" ||
-        typeof request.body.keys.auth !== "string"
-      ) {
+      const input = z.object({
+        endpoint: z.string().url(),
+        keys: z.object({
+          p256dh: z.string().min(1).max(512),
+          auth: z.string().min(1).max(512),
+        }),
+      }).safeParse(request.body);
+      if (!input.success) {
         response.status(400).json({
           error: "INVALID_SUBSCRIPTION",
           message: "A secure push endpoint and keys are required",
@@ -91,9 +89,9 @@ export function createNotificationRouter(service: NotificationService) {
       const subscription = await service.subscribe(
         getAuthenticatedUser(request),
         {
-          endpoint: request.body.endpoint,
-          p256dh: request.body.keys.p256dh,
-          auth: request.body.keys.auth,
+          endpoint: input.data.endpoint,
+          p256dh: input.data.keys.p256dh,
+          auth: input.data.keys.auth,
           idempotencyKey,
         },
       );

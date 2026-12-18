@@ -5,6 +5,7 @@ import {
   type AuthenticatedUser,
 } from "../services/dealService";
 import type { TrustService } from "../services/trustService";
+import { z } from "zod";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -73,15 +74,12 @@ export function createTrustRouter(service: TrustService) {
         });
         return;
       }
-      if (
-        typeof request.body !== "object" ||
-        request.body === null ||
-        Array.isArray(request.body) ||
-        typeof request.body.dealId !== "string" ||
-        !uuidPattern.test(request.body.dealId) ||
-        typeof request.body.shopId !== "string" ||
-        typeof request.body.text !== "string"
-      ) {
+      const input = z.object({
+        dealId: z.string().uuid(),
+        shopId: z.string().trim().min(1).max(128),
+        text: z.string().trim().min(1).max(1000),
+      }).safeParse(request.body);
+      if (!input.success) {
         response.status(400).json({
           error: "INVALID_REVIEW",
           message: "dealId, shopId, and text are required",
@@ -90,9 +88,9 @@ export function createTrustRouter(service: TrustService) {
       }
       const review = await service.createReview(
         getAuthenticatedUser(request),
-        request.body.dealId,
-        request.body.shopId,
-        request.body.text,
+        input.data.dealId,
+        input.data.shopId,
+        input.data.text,
         idempotencyKey,
       );
       response.status(201).json({
@@ -154,14 +152,11 @@ export function createTrustRouter(service: TrustService) {
         });
         return;
       }
-      if (
-        typeof request.body !== "object" ||
-        request.body === null ||
-        Array.isArray(request.body) ||
-        typeof request.body.dealId !== "string" ||
-        !uuidPattern.test(request.body.dealId) ||
-        typeof request.body.score !== "number"
-      ) {
+      const input = z.object({
+        dealId: z.string().uuid(),
+        score: z.number().int().min(1).max(5),
+      }).safeParse(request.body);
+      if (!input.success) {
         response.status(400).json({
           error: "INVALID_RATING",
           message: "dealId and numeric score are required",
@@ -170,8 +165,8 @@ export function createTrustRouter(service: TrustService) {
       }
       const rating = await service.createRating(
         getAuthenticatedUser(request),
-        request.body.dealId,
-        request.body.score,
+        input.data.dealId,
+        input.data.score,
         idempotencyKey,
       );
       response.status(201).json({

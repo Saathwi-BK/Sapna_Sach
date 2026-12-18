@@ -28,6 +28,7 @@ import type { SalesService } from "./services/salesService";
 import type { B2BService } from "./services/b2bService";
 import type { AnalyticsService } from "./services/analyticsService";
 import { safetyTips } from "./services/safetyService";
+import { createRateLimiter } from "./middleware/rateLimit";
 
 export function createApp(
   dealService: DealService = createPrismaDealService(),
@@ -55,7 +56,7 @@ export function createApp(
       response.append("Vary", "Origin");
       response.setHeader(
         "Access-Control-Allow-Methods",
-        "GET, POST, PUT, OPTIONS",
+        "GET, POST, PUT, PATCH, DELETE, OPTIONS",
       );
       response.setHeader(
         "Access-Control-Allow-Headers",
@@ -70,6 +71,7 @@ export function createApp(
   });
 
   app.use(express.json({ limit: "32kb" }));
+  app.use(createRateLimiter());
 
   app.get("/api/trade/deal/health", (_request, response) => {
     response.status(200).json({ ok: true });
@@ -88,6 +90,13 @@ export function createApp(
   app.use("/api/trade/deal", createSalesRouter(salesService));
   app.use("/api/trade/deal", createB2BRouter(b2bService));
   app.use("/api/trade/deal", createAnalyticsRouter(analyticsService));
+
+  app.use((_request, response) => {
+    response.status(404).json({
+      error: "NOT_FOUND",
+      message: "The requested endpoint was not found",
+    });
+  });
 
   app.use(
     (
@@ -117,17 +126,23 @@ export function createApp(
         return;
       }
 
-      if (process.env.NODE_ENV === "test" && error instanceof Error) {
-        console.error(
-          "Deal API request failed (test stack)",
-          error.stack?.split("\n").slice(1).join("\n") ?? "No stack frames available",
-        );
-      } else {
-        console.error(
-          "Deal API request failed",
-          error instanceof Error ? error.name : "UnknownError",
-        );
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "status" in error &&
+        error.status === 413
+      ) {
+        response.status(413).json({
+          error: "PAYLOAD_TOO_LARGE",
+          message: "Request body must not exceed 32 KB",
+        });
+        return;
       }
+
+      console.error(
+        "Deal API request failed",
+        error instanceof Error ? error.name : "UnknownError",
+      );
       response.status(500).json({
         error: "INTERNAL_SERVER_ERROR",
         message: "The request could not be completed",

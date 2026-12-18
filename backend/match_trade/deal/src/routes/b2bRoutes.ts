@@ -124,12 +124,18 @@ export function createB2BRouter(service: B2BService) {
     "/b2b/requests/:id/shortlist",
     asyncRoute(async (request, response) => {
       const requestId = uuidSchema.safeParse(request.params.id);
-      if (!requestId.success) {
-        response.status(400).json({ error: "INVALID_REQUEST_ID", message: "Request ID must be a UUID" });
+      const pagination = paginationSchema.safeParse(request.query);
+      if (!requestId.success || !pagination.success) {
+        response.status(400).json({ error: "INVALID_REQUEST_ID", message: "Request ID and pagination values must be valid" });
         return;
       }
       response.status(200).json(
-        await service.shortlist(getActor(request), requestId.data),
+        await service.shortlist(
+          getActor(request),
+          requestId.data,
+          pagination.data.limit,
+          pagination.data.cursor,
+        ),
       );
     }),
   );

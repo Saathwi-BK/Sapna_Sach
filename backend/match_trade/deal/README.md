@@ -108,3 +108,65 @@ npm test
 npm run build
 npm start
 ```
+
+Seed demo deal data after the schema has been applied:
+
+```powershell
+npm run db:seed
+```
+
+The seed uses demo user/shop IDs because the `users` and `shops` tables are
+owned by other parts of the project and are intentionally not modified here.
+The complete OpenAPI 3.1 document is at `docs/openapi.yaml`.
+
+## Endpoint list
+
+All routes below are under `/api/trade/deal`. Protected routes use
+`Authorization: Bearer <userId>:buyer|seller|admin`.
+
+| Method | Path | Access / purpose |
+| --- | --- | --- |
+| GET | `/health` | Service health |
+| GET | `/safety-tips` | Public, translation-ready safety tips |
+| POST | `/offers` | Buyer creates an offer; requires `Idempotency-Key` |
+| GET | `/offers/:id` | Offer participants read offer and safety warning |
+| POST | `/offers/:id/accept` | Seller accepts; requires key and returns authorized contact |
+| POST | `/offers/:id/reject` | Seller rejects |
+| GET | `/offers/:id/contact` | Accepted-deal participants; audited |
+| POST | `/chats` | Create participant chat; requires key |
+| GET | `/chats/:id` | Participant-only paginated messages and consented translation |
+| POST | `/chats/:id/messages` | Send message; requires key |
+| PUT | `/chats/:id/translation-consent` | Set reader translation consent |
+| POST | `/translate` | Translate privacy-masked text |
+| POST | `/deals/:id/done` | Participant completion confirmation |
+| POST | `/reviews` | Submit a review; requires key |
+| GET | `/reviews/:shopId` | Paginated reviews |
+| POST | `/ratings` | Submit a rating; requires key |
+| GET | `/trust/:shopId` | Trust summary |
+| GET | `/notifications` | Paginated current-user notifications |
+| POST | `/notifications/subscribe` | Save push subscription; requires key |
+| POST | `/reports` | Submit report; requires key |
+| GET | `/admin/reports` | Admin-only paginated report queue |
+| PATCH | `/admin/reports/:id` | Admin updates report status |
+| GET | `/admin/flags` | Admin-only paginated behaviour flags |
+| POST | `/disputes` | Deal participant opens dispute; requires key |
+| GET | `/disputes/:id` | Participant/admin reads paginated dispute |
+| POST | `/disputes/:id/messages` | Participant/admin writes message; requires key |
+| PATCH | `/admin/disputes/:id` | Admin resolves dispute |
+| GET | `/seller-faq` | Seller's paginated FAQ |
+| POST | `/seller-faq` | Seller creates FAQ; requires key |
+| PATCH | `/seller-faq/:id` | Seller updates FAQ |
+| DELETE | `/seller-faq/:id` | Seller deletes FAQ |
+| POST | `/sales-agent/:chatId` | FAQ-grounded reply and order draft; requires key |
+| POST | `/b2b/requests` | Buyer creates request; requires key |
+| GET | `/b2b/requests` | Paginated open requests |
+| POST | `/b2b/requests/:id/quotes` | Seller submits quote; requires key |
+| GET | `/b2b/requests/:id/quotes` | Paginated quotes for authorized parties |
+| GET | `/b2b/requests/:id/shortlist` | Request owner reads ranked, paginated shortlist |
+| POST | `/b2b/quotes/:id/accept` | Buyer accepts quote; requires key and returns authorized contact |
+| GET | `/analytics/weekly` | Current user's weekly analytics |
+| GET | `/impact` | Completed deals and commission estimate |
+
+JSON body validation uses Zod. API errors use `{ "error": "CODE", "message": "Short explanation" }`;
+requests are rate-limited per client IP and paginated lists accept `limit` and
+`cursor` (limit defaults to 20 and is capped at 50).

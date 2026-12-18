@@ -6,6 +6,7 @@ import type {
 } from "../services/dealService";
 import { DealServiceError } from "../services/dealService";
 import { authenticate } from "../middleware/auth";
+import { z } from "zod";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -26,26 +27,13 @@ function getAuthenticatedUser(request: Request): AuthenticatedUser {
 }
 
 function parseCreateOfferInput(body: unknown): CreateOfferInput | null {
-  if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    return null;
-  }
-
-  const input = body as Record<string, unknown>;
-  if (
-    typeof input.sellerUserId !== "string" ||
-    typeof input.productName !== "string" ||
-    typeof input.price !== "number" ||
-    (input.currency !== undefined && typeof input.currency !== "string")
-  ) {
-    return null;
-  }
-
-  return {
-    sellerUserId: input.sellerUserId,
-    productName: input.productName,
-    price: input.price,
-    currency: input.currency as string | undefined,
-  };
+  const parsed = z.object({
+    sellerUserId: z.string().trim().min(1),
+    productName: z.string().trim().min(1).max(160),
+    price: z.number().finite().positive(),
+    currency: z.string().regex(/^[A-Z]{3}$/).optional(),
+  }).safeParse(body);
+  return parsed.success ? parsed.data : null;
 }
 
 export function createDealRouter(dealService: DealService) {

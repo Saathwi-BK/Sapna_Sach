@@ -5,6 +5,7 @@ import {
   type AuthenticatedUser,
 } from "../services/dealService";
 import type { ChatService, CreateChatInput } from "../services/chatService";
+import { z } from "zod";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -25,22 +26,12 @@ function getAuthenticatedUser(request: Request): AuthenticatedUser {
 }
 
 function parseCreateChatInput(body: unknown): CreateChatInput | null {
-  if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    return null;
-  }
-  const input = body as Record<string, unknown>;
-  if (
-    typeof input.participantUserId !== "string" ||
-    (input.offerId !== undefined && typeof input.offerId !== "string") ||
-    (input.needId !== undefined && typeof input.needId !== "string")
-  ) {
-    return null;
-  }
-  return {
-    participantUserId: input.participantUserId,
-    offerId: input.offerId as string | undefined,
-    needId: input.needId as string | undefined,
-  };
+  const parsed = z.object({
+    participantUserId: z.string().trim().min(1),
+    offerId: z.string().uuid().optional(),
+    needId: z.string().uuid().optional(),
+  }).safeParse(body);
+  return parsed.success ? parsed.data : null;
 }
 
 function parseLimit(value: unknown): number | null {
@@ -110,12 +101,10 @@ export function createChatRouter(chatService: ChatService) {
         });
         return;
       }
-      if (
-        typeof request.body !== "object" ||
-        request.body === null ||
-        Array.isArray(request.body) ||
-        typeof request.body.text !== "string"
-      ) {
+      const input = z.object({
+        text: z.string().trim().min(1).max(2000),
+      }).safeParse(request.body);
+      if (!input.success) {
         response.status(400).json({
           error: "INVALID_MESSAGE",
           message: "Message text is required",
@@ -134,7 +123,7 @@ export function createChatRouter(chatService: ChatService) {
       const message = await chatService.sendMessage(
         chatId,
         getAuthenticatedUser(request),
-        request.body.text,
+        input.data.text,
         idempotencyKey,
       );
       response.status(201).json({
@@ -220,12 +209,8 @@ export function createChatRouter(chatService: ChatService) {
         });
         return;
       }
-      if (
-        typeof request.body !== "object" ||
-        request.body === null ||
-        Array.isArray(request.body) ||
-        typeof request.body.granted !== "boolean"
-      ) {
+      const input = z.object({ granted: z.boolean() }).safeParse(request.body);
+      if (!input.success) {
         response.status(400).json({
           error: "INVALID_CONSENT",
           message: "granted must be a boolean",
@@ -236,36 +221,30 @@ export function createChatRouter(chatService: ChatService) {
       await chatService.setTranslationConsent(
         chatId,
         getAuthenticatedUser(request),
-        request.body.granted,
+        input.data.granted,
       );
-      response.status(200).json({ chatId, granted: request.body.granted });
+      response.status(200).json({ chatId, granted: input.data.granted });
     }),
   );
 
   router.post(
     "/translate",
     asyncRoute(async (request, response) => {
-      if (
-        typeof request.body !== "object" ||
-        request.body === null ||
-        Array.isArray(request.body) ||
-        typeof request.body.text !== "string" ||
-        typeof request.body.toLang !== "string" ||
-        (request.body.fromLang !== undefined &&
-          typeof request.body.fromLang !== "string")
-      ) {
+      const input = z.object({
+        text: z.string().trim().min(1).max(2000),
+        fromLang: z.string().optional(),
+        toLang: z.string(),
+      }).safeParse(request.body);
+      if (!input.success) {
         response.status(400).json({
           error: "INVALID_TRANSLATION",
           message: "text and toLang are required",
         });
         return;
       }
-      const text = request.body.text.trim();
-      const toLang = request.body.toLang.trim();
-      const fromLang =
-        typeof request.body.fromLang === "string"
-          ? request.body.fromLang.trim()
-          : "auto";
+      const text = input.data.text;
+      const toLang = input.data.toLang.trim();
+      const fromLang = input.data.fromLang?.trim() ?? "auto";
       if (
         !text ||
         text.length > 2000 ||

@@ -99,7 +99,12 @@ export interface B2BService {
     idempotencyKey: string;
   }): Promise<QuoteRecord>;
   listQuotes(actor: AuthenticatedUser, requestId: string, limit: number, cursor?: string): Promise<{ items: QuoteRecord[]; nextCursor: string | null }>;
-  shortlist(actor: AuthenticatedUser, requestId: string): Promise<QuoteShortlistEntry[]>;
+  shortlist(
+    actor: AuthenticatedUser,
+    requestId: string,
+    limit: number,
+    cursor?: string,
+  ): Promise<{ items: QuoteShortlistEntry[]; nextCursor: string | null }>;
   acceptQuote(actor: AuthenticatedUser, quoteId: string, idempotencyKey: string): Promise<{ dealId: string; contactPhone: string }>;
 }
 
@@ -281,13 +286,13 @@ export function createB2BService(
       return pageResult;
     },
 
-    async shortlist(actor, requestId) {
+    async shortlist(actor, requestId, limit, cursor) {
       const request = await repository.findRequest(requestId);
       if (!request) throw new DealServiceError(404, "B2B_REQUEST_NOT_FOUND", "B2B request not found");
       if (actor.userId !== request.requesterUserId) {
         throw new DealServiceError(403, "FORBIDDEN", "Only the request owner can view the quote shortlist");
       }
-      const quotesPage = await repository.listQuotes(requestId, 50);
+      const quotesPage = await repository.listQuotes(requestId, limit, cursor);
       const enriched = await Promise.all(quotesPage.items.map(async (quote) => {
         const [stats, verificationLevel] = await Promise.all([
           repository.getSupplierStats(quote.supplierShopId),
@@ -303,10 +308,17 @@ export function createB2BService(
           verificationLevel: verificationLevel ?? "UNVERIFIED",
         };
       }));
-      return shortlistQuotes(
+      const items = shortlistQuotes(
         { neededBy: request.neededBy, budget: request.budget === null ? null : Number(request.budget) },
         enriched,
       );
+      return {
+        items,
+        nextCursor:
+          quotesPage.hasMore && quotesPage.items.length > 0
+            ? quotesPage.items[quotesPage.items.length - 1].id
+            : null,
+      };
     },
 
     async acceptQuote(actor, quoteId, idempotencyKey) {

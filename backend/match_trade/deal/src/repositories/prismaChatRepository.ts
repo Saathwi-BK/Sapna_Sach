@@ -15,9 +15,16 @@ import type {
 } from "../services/safetyService";
 import { parseRiskReasons } from "../services/safetyService";
 import { recordUserBehaviour } from "./prismaBehaviourTracker";
+import {
+  createSharedTableAdaptersFromEnv,
+  type SharedTableAdapters,
+} from "./sharedTableAdapters";
 
 export class PrismaChatRepository implements ChatRepository {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly sharedTables?: SharedTableAdapters,
+  ) {}
 
   async findOfferContext(offerId: string) {
     return this.prisma.dealOffer.findUnique({
@@ -28,6 +35,14 @@ export class PrismaChatRepository implements ChatRepository {
         status: true,
       },
     });
+  }
+
+  async findNeedOwner(
+    needId: string,
+  ): Promise<{ userId: string } | null | undefined> {
+    if (!this.sharedTables) return undefined;
+    const need = await this.sharedTables.findNeedById(needId);
+    return need ? { userId: need.userId } : null;
   }
 
   async createChat(
@@ -189,7 +204,7 @@ export class PrismaChatRepository implements ChatRepository {
 export function createPrismaChatService() {
   const prisma = new PrismaClient();
   return createChatService(
-    new PrismaChatRepository(prisma),
+    new PrismaChatRepository(prisma, createSharedTableAdaptersFromEnv(prisma)),
     undefined,
     createShopStatsService(new PrismaShopStatsRepository(prisma)),
     createNotificationService(new PrismaNotificationRepository(prisma)),

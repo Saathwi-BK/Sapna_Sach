@@ -20,6 +20,8 @@ npm run dev
 Set `PORT` (defaults to `3000`) in `.env` if needed. `DATABASE_URL` is reserved for the PostgreSQL connection used by Prisma.
 Set `CORS_ORIGINS` to a comma-separated allowlist of frontend origins, for
 example `https://shop.example,https://admin.example`.
+Shared Part 2 / Half A tables remain stubbed unless `USE_SHARED_TABLES=true`;
+see [docs/shared-contract.md](./docs/shared-contract.md) for the read-only schema contract.
 Set `TRANSLATION_PROVIDER=google` and `GOOGLE_TRANSLATE_API_KEY` to enable Google
 Translate; `GOOGLE_TRANSLATE_API_URL` can override its endpoint. Without a key,
 translation returns the original, privacy-masked text with an explicit error.

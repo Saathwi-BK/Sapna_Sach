@@ -44,6 +44,9 @@ export interface ChatRepository {
     sellerUserId: string;
     status: "PENDING" | "ACCEPTED" | "REJECTED";
   } | null>;
+  findNeedOwner?(
+    needId: string,
+  ): Promise<{ userId: string } | null | undefined>;
   createChat(input: Omit<ChatRecord, "id" | "createdAt">): Promise<ChatRecord>;
   findChatByIdempotencyKey(
     userId: string,
@@ -290,6 +293,22 @@ export function createChatService(
             403,
             "FORBIDDEN",
             "Offer chats are limited to the offer participants",
+          );
+        }
+      }
+      if (needId && repository.findNeedOwner) {
+        const need = await repository.findNeedOwner(needId);
+        if (need === null) {
+          throw new DealServiceError(404, "NEED_NOT_FOUND", "Need not found");
+        }
+        if (
+          need &&
+          ![actor.userId, participantUserId].includes(need.userId)
+        ) {
+          throw new DealServiceError(
+            403,
+            "FORBIDDEN",
+            "Need chats are limited to the need owner and their chosen participant",
           );
         }
       }

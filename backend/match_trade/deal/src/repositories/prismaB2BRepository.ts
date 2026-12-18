@@ -7,6 +7,7 @@ import {
 } from "../services/b2bService";
 import { getContactPhone } from "../services/contactPhone";
 import { createShopsVerificationStub } from "../services/shopsStub";
+import { createSharedTableAdaptersFromEnv } from "./sharedTableAdapters";
 
 function toRequestRecord(request: {
   id: string;
@@ -186,10 +187,13 @@ export class PrismaB2BRepository implements B2BRepository {
 
 export function createPrismaB2BService() {
   const prisma = new PrismaClient();
-  const verification = createShopsVerificationStub();
+  const sharedTables = createSharedTableAdaptersFromEnv(prisma);
+  const verification = sharedTables
+    ? { getVerificationLevel: sharedTables.getVerificationLevel.bind(sharedTables) }
+    : createShopsVerificationStub();
   return createB2BService(
     new PrismaB2BRepository(prisma),
-    getContactPhone,
+    sharedTables?.getContactPhone.bind(sharedTables) ?? getContactPhone,
     (shopId) => verification.getVerificationLevel(shopId),
   );
 }

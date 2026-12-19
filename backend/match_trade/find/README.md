@@ -73,7 +73,10 @@ AI functions are in `src/ai/`: `extractNeed`, `scoreMatches`, `splitEventRequest
 4. Need, listing and group ids are UUIDs; user and shop ids are text (uuid strings).
 
 ## Not done yet
-- Push delivery (Firebase Cloud Messaging): notifications are stored and read via `GET /notifications`.
 - Image upload: listings store HTTPS image URLs; the upload itself is Part 2's flow.
 - Embeddings (pgvector) for matching: planned for later.
-- The LLM call in `src/llm.ts` has not been run against the live API (no key was available when this was written); without a key the rule-based path is used.
+- Request understanding uses Gemini (`GEMINI_API_KEY`, same key as Part 2) or Claude (`ANTHROPIC_API_KEY`); without a key the rule-based path is used.
+
+## Push notifications
+Every notification is saved in `find_notifications` and also written to Part 2's `build_notifications`.
+Part 2 sends it as a phone/browser alert to users who turned push on. There is one push system for the app.

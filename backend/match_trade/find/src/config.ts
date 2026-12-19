@@ -8,6 +8,9 @@ export const config = {
   jwtIssuer: 'sapna-sach',
   stubMode: bool(process.env.STUB_MODE),
   runJobs: bool(process.env.RUN_JOBS),
+  /** Same Gemini key as Part 2. Used first when set. */
+  geminiApiKey: process.env.GEMINI_API_KEY ?? '',
+  geminiModel: process.env.GEMINI_MODEL ?? 'gemini-flash-latest',
   anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? '',
   llmModel: process.env.LLM_MODEL ?? 'claude-sonnet-5-5',
   /** Hard cap so the app shows a few good matches, not a catalogue (feature 68). */

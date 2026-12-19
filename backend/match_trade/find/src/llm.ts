@@ -18,6 +18,7 @@ export type LlmNeedResult = z.infer<typeof LlmNeed>;
  * The text passed in must already be masked by maskPersonalData.
  */
 export async function extractNeedWithLlm(maskedText: string, today: string): Promise<LlmNeedResult | null> {
+  if (config.geminiApiKey) return extractWithGemini(maskedText, today);
   if (!config.anthropicApiKey) return null;
   const categories = Object.keys(CATEGORY_KEYWORDS);
   try {
@@ -58,6 +59,48 @@ export async function extractNeedWithLlm(maskedText: string, today: string): Pro
     const body = (await res.json()) as { content?: Array<{ type: string; input?: unknown }> };
     const tool = body.content?.find((c) => c.type === 'tool_use');
     const parsed = LlmNeed.safeParse(tool?.input);
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Same job with Gemini (the key the rest of the team uses). Returns null on any problem. */
+async function extractWithGemini(maskedText: string, today: string): Promise<LlmNeedResult | null> {
+  const categories = [...Object.keys(CATEGORY_KEYWORDS), 'other'];
+  const nullable = (type: string, description?: string) => ({ type, nullable: true, ...(description ? { description } : {}) });
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.geminiModel)}:generateContent`;
+    const res = await fetch(url, {
+      method: 'POST',
+      signal: AbortSignal.timeout(20000),
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': config.geminiApiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: `Record the buyer's need. Today is ${today}. Use null when a value is not stated; never guess.` }] },
+        contents: [{ role: 'user', parts: [{ text: maskedText }] }],
+        generationConfig: {
+          temperature: 0,
+          thinkingConfig: { thinkingBudget: 0 }, // a short form-filling job: answer fast
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              category: { type: 'STRING', enum: categories },
+              budget: nullable('NUMBER', 'Rupees'),
+              area: nullable('STRING'),
+              neededBy: nullable('STRING', 'YYYY-MM-DD'),
+              quantity: nullable('INTEGER'),
+              occasion: nullable('STRING'),
+            },
+            required: ['category', 'budget', 'area', 'neededBy', 'quantity', 'occasion'],
+          },
+        },
+      }),
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+    const text = body.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
+    const parsed = LlmNeed.safeParse(JSON.parse(text));
     return parsed.success ? parsed.data : null;
   } catch {
     return null;

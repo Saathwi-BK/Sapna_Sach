@@ -3,7 +3,9 @@ const bool = (v: string | undefined): boolean => v === 'true' || v === '1';
 export const config = {
   port: Number(process.env.PORT ?? 4100),
   databaseUrl: process.env.DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5432/sapna_sach',
-  jwtSecret: process.env.JWT_SECRET ?? '',
+  // Same value as Part 2's AUTH_JWT_SECRET. JWT_SECRET still works for old local setups.
+  jwtSecret: process.env.AUTH_JWT_SECRET ?? process.env.JWT_SECRET ?? '',
+  jwtIssuer: 'sapna-sach',
   stubMode: bool(process.env.STUB_MODE),
   runJobs: bool(process.env.RUN_JOBS),
   anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? '',
@@ -15,6 +17,6 @@ export const config = {
 
 export function assertConfig(): void {
   if (!config.stubMode && config.jwtSecret.length < 8) {
-    throw new Error('JWT_SECRET must be set (same secret Part 1/2 use to sign the login token).');
+    throw new Error('AUTH_JWT_SECRET must be set (the same secret Part 2 uses to sign the login token).');
   }
 }

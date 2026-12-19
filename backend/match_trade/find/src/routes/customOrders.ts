@@ -67,13 +67,13 @@ customOrdersRouter.get(
       res.json({ orders: rows });
       return;
     }
-    const seller = requireSeller(req);
+    const seller = await requireSeller(req);
     if (q.lat === undefined || q.lng === undefined) throw new HttpError(400, 'lat_lng_required');
     const rows = await query(
       `SELECT o.id, o.category, o.summary, o.budget::float8 AS budget, o.created_at AS "createdAt"
          FROM find_custom_orders o
         WHERE o.status = 'open' AND ST_DWithin(o.geog, ${pointSql('$1', '$2')}, $3)
-          AND o.category = (SELECT category FROM shops WHERE id = $4)
+          AND o.category = (SELECT category FROM find_shops WHERE id = $4)
         ORDER BY o.created_at DESC LIMIT $5`,
       [q.lat, q.lng, q.radiusKm * 1000, seller.shopId, q.limit],
     );
@@ -93,7 +93,7 @@ customOrdersRouter.get(
     if (!order) throw new HttpError(404, 'not_found');
     const mine = order.buyer_id === user.id;
     const responses = mine
-      ? await query(`SELECT r.id, r.shop_id AS "shopId", s.name, r.message, r.quote::float8 AS quote, r.created_at AS "createdAt" FROM find_custom_order_responses r JOIN shops s ON s.id = r.shop_id WHERE r.order_id = $1 ORDER BY r.created_at`, [id])
+      ? await query(`SELECT r.id, r.shop_id AS "shopId", s.name, r.message, r.quote::float8 AS quote, r.created_at AS "createdAt" FROM find_custom_order_responses r JOIN find_shops s ON s.id = r.shop_id WHERE r.order_id = $1 ORDER BY r.created_at`, [id])
       : [];
     const { buyer_id: _b, ...pub } = order as Record<string, unknown> & { buyer_id: string };
     res.json({ order: pub, responses, mine });
@@ -105,7 +105,7 @@ const respondBody = z.object({ message: z.string().min(2).max(800), quote: z.num
 customOrdersRouter.post(
   '/custom-orders/:id/responses',
   asyncHandler(async (req, res) => {
-    const seller = requireSeller(req);
+    const seller = await requireSeller(req);
     const id = z.string().uuid().parse(req.params.id);
     const b = respondBody.parse(req.body);
     const order = await queryOne<{ buyer_id: string; status: string }>(`SELECT buyer_id, status FROM find_custom_orders WHERE id = $1`, [id]);

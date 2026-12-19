@@ -17,7 +17,7 @@ async function pins(latV: number, lngV: number, radiusM: number, where: string, 
   const rows = await query<{ shop_id: string; name: string; category: string; created_at: Date; dist: number; plat: number; plng: number }>(
     `SELECT s.id AS shop_id, s.name, s.category, s.created_at, ST_Distance(l.geog, ${pointSql('$1', '$2')}) AS dist,
             ST_Y(l.geog::geometry) AS plat, ST_X(l.geog::geometry) AS plng
-       FROM shops s JOIN find_shop_locations l ON l.shop_id = s.id
+       FROM find_shops s JOIN find_shop_locations l ON l.shop_id = s.id
       WHERE ST_DWithin(l.geog, ${pointSql('$1', '$2')}, $3) AND s.kind = 'retail' ${where}
       ORDER BY dist LIMIT ${limit}`,
     [latV, lngV, radiusM, ...params],
@@ -67,9 +67,9 @@ nearbyRouter.get(
 nearbyRouter.get(
   '/map/competitors',
   asyncHandler(async (req, res) => {
-    const seller = requireSeller(req);
+    const seller = await requireSeller(req);
     const q = geoQuery.parse(req.query);
-    const own = await queryOne<{ category: string }>(`SELECT category FROM shops WHERE id = $1`, [seller.shopId]);
+    const own = await queryOne<{ category: string }>(`SELECT category FROM find_shops WHERE id = $1`, [seller.shopId]);
     const category = q.category ?? own?.category;
     if (!category) throw new HttpError(400, 'category_required');
     const list = await pins(q.lat, q.lng, q.radiusKm * 1000, `AND s.category = $4 AND s.id <> $5`, [category, seller.shopId], q.limit);
@@ -104,7 +104,7 @@ nearbyRouter.get(
     const rows = await query<{ shop_id: string; name: string; category: string; created_at: Date; dist: number; imps: number }>(
       `SELECT s.id AS shop_id, s.name, s.category, s.created_at, ST_Distance(l.geog, ${pointSql('$1', '$2')}) AS dist,
               coalesce(e.impressions, 0) AS imps
-         FROM shops s JOIN find_shop_locations l ON l.shop_id = s.id
+         FROM find_shops s JOIN find_shop_locations l ON l.shop_id = s.id
          LEFT JOIN find_exposure e ON e.shop_id = s.id AND e.week_start = $4::date
         WHERE ST_DWithin(l.geog, ${pointSql('$1', '$2')}, $3) AND s.kind = 'retail'
           AND s.created_at > now() - interval '30 days' AND ($5::text IS NULL OR s.category = $5)
@@ -138,9 +138,9 @@ nearbyRouter.get(
 nearbyRouter.get(
   '/nearby/suppliers',
   asyncHandler(async (req, res) => {
-    const seller = requireSeller(req);
+    const seller = await requireSeller(req);
     const q = geoQuery.extend({ buys: z.string().max(80).optional() }).parse(req.query);
-    const own = await queryOne<{ category: string }>(`SELECT category FROM shops WHERE id = $1`, [seller.shopId]);
+    const own = await queryOne<{ category: string }>(`SELECT category FROM find_shops WHERE id = $1`, [seller.shopId]);
     const wanted = suggestSuppliers(own?.category ?? null, q.buys);
     if (wanted.length === 0) {
       res.json({ suppliers: [], suggestedCategories: [], note: 'Tell us what you buy (for example: flour, boxes) to find suppliers.' });
@@ -199,7 +199,7 @@ nearbyRouter.get(
     const radiusM = q.radiusKm * 1000;
     const shops = await queryOne<{ competitors: string; new_month: string }>(
       `SELECT count(*) AS competitors, count(*) FILTER (WHERE s.created_at > now() - interval '30 days') AS new_month
-         FROM shops s JOIN find_shop_locations l ON l.shop_id = s.id
+         FROM find_shops s JOIN find_shop_locations l ON l.shop_id = s.id
         WHERE s.kind = 'retail' AND ST_DWithin(l.geog, ${pointSql('$1', '$2')}, $3) AND ($4::text IS NULL OR s.category = $4)`,
       [q.lat, q.lng, radiusM, q.category ?? null],
     );
@@ -214,7 +214,7 @@ nearbyRouter.get(
          SELECT n.category, count(*) AS needs FROM find_needs n JOIN find_need_meta m ON m.need_id = n.id
           WHERE n.created_at > now() - interval '30 days' AND ST_DWithin(m.geog, ${pointSql('$1', '$2')}, $3) GROUP BY n.category),
        sell_c AS (
-         SELECT s.category, count(*) AS sellers FROM shops s JOIN find_shop_locations l ON l.shop_id = s.id
+         SELECT s.category, count(*) AS sellers FROM find_shops s JOIN find_shop_locations l ON l.shop_id = s.id
           WHERE s.kind = 'retail' AND ST_DWithin(l.geog, ${pointSql('$1', '$2')}, $3) GROUP BY s.category)
        SELECT need_c.category, need_c.needs, coalesce(sell_c.sellers, 0) AS sellers
          FROM need_c LEFT JOIN sell_c USING (category)

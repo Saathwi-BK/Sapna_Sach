@@ -64,7 +64,7 @@ personalRouter.post(
   asyncHandler(async (req, res) => {
     const user = currentUser(req);
     const b = z.object({ shopId: z.string().min(1).max(64) }).parse(req.body);
-    const shop = await queryOne(`SELECT id FROM shops WHERE id = $1`, [b.shopId]);
+    const shop = await queryOne(`SELECT id FROM find_shops WHERE id = $1`, [b.shopId]);
     if (!shop) throw new HttpError(404, 'shop_not_found');
     await query(`INSERT INTO find_favourites (user_id, shop_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [user.id, b.shopId]);
     res.status(201).json({ favourite: { shopId: b.shopId } });
@@ -79,7 +79,7 @@ personalRouter.get(
     const rows = await query(
       `SELECT f.shop_id AS "shopId", s.name, s.category,
               (SELECT max(d.created_at) FROM deal_deals d WHERE d.buyer_id = $1 AND d.seller_id = s.owner_id AND d.status = 'done') AS "lastDealAt"
-         FROM find_favourites f JOIN shops s ON s.id = f.shop_id
+         FROM find_favourites f JOIN find_shops s ON s.id = f.shop_id
         WHERE f.user_id = $1 ORDER BY f.created_at DESC`,
       [user.id],
     );
@@ -104,7 +104,7 @@ personalRouter.get(
     const shopId = z.string().min(1).parse(req.params.shopId);
     const deal = await queryOne<{ price: string | null; category: string | null; details: string | null; created_at: Date }>(
       `SELECT d.price, coalesce(n.category, l.category) AS category, coalesce(n.details, l.title) AS details, d.created_at
-         FROM deal_deals d JOIN shops s ON s.owner_id = d.seller_id
+         FROM deal_deals d JOIN find_shops s ON s.owner_id = d.seller_id
          LEFT JOIN find_needs n ON n.id = d.need_id
          LEFT JOIN find_listings l ON l.id = d.listing_id
         WHERE d.buyer_id = $1 AND s.id = $2 AND d.status = 'done'

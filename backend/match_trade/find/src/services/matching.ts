@@ -31,7 +31,7 @@ export async function findCandidates(
             (SELECT min(price) FROM find_listings fl WHERE fl.shop_id = s.id AND fl.status = 'active') AS price_min,
             (SELECT max(price) FROM find_listings fl WHERE fl.shop_id = s.id AND fl.status = 'active') AS price_max,
             (SELECT coalesce(array_agg(lower(title)), '{}') FROM find_listings fl WHERE fl.shop_id = s.id AND fl.status = 'active') AS titles
-       FROM shops s
+       FROM find_shops s
        JOIN find_shop_locations l ON l.shop_id = s.id
       WHERE ST_DWithin(l.geog, ${pointSql('$1', '$2')}, $3)
         AND s.kind = $4

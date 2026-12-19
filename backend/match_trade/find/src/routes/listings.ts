@@ -22,7 +22,7 @@ const createBody = z.object({
 listingsRouter.post(
   '/listings',
   asyncHandler(async (req, res) => {
-    const seller = requireSeller(req);
+    const seller = await requireSeller(req);
     const b = createBody.parse(req.body);
     const title = maskPersonalData(b.title).text;
     const description = maskPersonalData(b.description).text;
@@ -76,7 +76,7 @@ listingsRouter.get(
               lm.description, lm.image_urls AS "imageUrls"
               ${geo ? `, round(ST_Distance(loc.geog, ${pointSql('$1', '$2')}) / 100) * 100 AS "approxDistanceM"` : ''}
          FROM find_listings fl
-         JOIN shops s ON s.id = fl.shop_id
+         JOIN find_shops s ON s.id = fl.shop_id
          LEFT JOIN find_listing_meta lm ON lm.listing_id = fl.id
          LEFT JOIN find_shop_locations loc ON loc.shop_id = fl.shop_id
         WHERE fl.status = 'active'
@@ -103,7 +103,7 @@ const patchBody = z.object({
 listingsRouter.patch(
   '/listings/:id',
   asyncHandler(async (req, res) => {
-    const seller = requireSeller(req);
+    const seller = await requireSeller(req);
     const id = z.string().uuid().parse(req.params.id);
     const b = patchBody.parse(req.body);
     const row = await queryOne(
@@ -122,7 +122,7 @@ listingsRouter.patch(
 listingsRouter.delete(
   '/listings/:id',
   asyncHandler(async (req, res) => {
-    const seller = requireSeller(req);
+    const seller = await requireSeller(req);
     const id = z.string().uuid().parse(req.params.id);
     const row = await queryOne(`DELETE FROM find_listings WHERE id = $1 AND seller_id = $2 RETURNING id`, [id, seller.id]);
     if (!row) throw new HttpError(404, 'not_found');
@@ -136,7 +136,7 @@ const locBody = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min
 listingsRouter.put(
   '/shop-location',
   asyncHandler(async (req, res) => {
-    const seller = requireSeller(req);
+    const seller = await requireSeller(req);
     const b = locBody.parse(req.body);
     await query(
       `INSERT INTO find_shop_locations (shop_id, geog) VALUES ($1, ${pointSql('$2', '$3')})

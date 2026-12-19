@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { closeDb, query } from '../src/db.js';
 
@@ -12,6 +13,9 @@ const rnd = (): number => {
   return seedState / 4294967296;
 };
 const pick = <T>(a: T[]): T => a[Math.floor(rnd() * a.length)] as T;
+/** Stable uuid from a name, so seeding twice gives the same ids (Part 2 uses uuid ids). */
+const uid = (name: string): string =>
+  createHash('md5').update(name).digest('hex').replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12})$/, '$1-$2-4$3-8$4-$5');
 
 const AREAS = [
   { name: 'Jayanagar', lat: 12.9250, lng: 77.5938 },
@@ -35,16 +39,21 @@ for (const area of AREAS) {
   for (let i = 0; i < 20; i++) {
     const kind = KINDS[i % KINDS.length]!;
     n++;
-    const id = `shop_${100 + n}`;
-    const owner = `seller_${100 + n}`;
+    const id = uid(`shop_${100 + n}`);
+    const owner = uid(`seller_${100 + n}`);
     const shopLat = area.lat + (rnd() - 0.5) * 0.03;
     const shopLng = area.lng + (rnd() - 0.5) * 0.03;
     const ageDays = rnd() < 0.2 ? Math.floor(rnd() * 25) : 40 + Math.floor(rnd() * 600); // about 1 in 5 is new
     await query(
-      `INSERT INTO shops (id, owner_id, name, category, kind, languages, tags, created_at)
-       VALUES ($1,$2,$3,$4,'retail',$5,$6, now() - ($7 || ' days')::interval)
+      `INSERT INTO shops (id, "ownerId", name, category, languages, status, "createdAt")
+       VALUES ($1,$2,$3,$4,$5,'published', now() - ($6 || ' days')::interval)
        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, category = EXCLUDED.category`,
-      [id, owner, `${pick(kind.names)} ${area.name}`, kind.category, rnd() < 0.5 ? ['en', 'kn'] : ['en', 'hi'], kind.tags, String(ageDays)],
+      [id, owner, `${pick(kind.names)} ${area.name}`, kind.category, rnd() < 0.5 ? ['en', 'kn'] : ['en', 'hi'], String(ageDays)],
+    );
+    await query(
+      `INSERT INTO find_shop_profiles (shop_id, kind, tags) VALUES ($1,'retail',$2)
+       ON CONFLICT (shop_id) DO UPDATE SET tags = EXCLUDED.tags, updated_at = now()`,
+      [id, kind.tags],
     );
     await query(
       `INSERT INTO find_shop_locations (shop_id, geog) VALUES ($1, ST_SetSRID(ST_MakePoint($3, $2), 4326)::geography)
@@ -60,11 +69,12 @@ for (const area of AREAS) {
 }
 // A few suppliers for the "nearby suppliers" screen.
 for (const [i, area] of AREAS.entries()) {
-  const id = `sup_${i + 1}`;
+  const id = uid(`sup_${i + 1}`);
   await query(
-    `INSERT INTO shops (id, owner_id, name, category, kind) VALUES ($1,$2,$3,$4,'supplier') ON CONFLICT (id) DO NOTHING`,
-    [id, `supplier_${i + 1}`, `${area.name} Wholesale`, i % 2 === 0 ? 'wholesale-food' : 'packaging'],
+    `INSERT INTO shops (id, "ownerId", name, category, status) VALUES ($1,$2,$3,$4,'published') ON CONFLICT (id) DO NOTHING`,
+    [id, uid(`supplier_${i + 1}`), `${area.name} Wholesale`, i % 2 === 0 ? 'wholesale-food' : 'packaging'],
   );
+  await query(`INSERT INTO find_shop_profiles (shop_id, kind) VALUES ($1,'supplier') ON CONFLICT (shop_id) DO NOTHING`, [id]);
   await query(
     `INSERT INTO find_shop_locations (shop_id, geog) VALUES ($1, ST_SetSRID(ST_MakePoint($3, $2), 4326)::geography) ON CONFLICT (shop_id) DO NOTHING`,
     [id, area.lat, area.lng],
@@ -72,14 +82,15 @@ for (const [i, area] of AREAS.entries()) {
 }
 console.log(`Seeded ${shopIds.length} shops across ${AREAS.length} areas.`);
 
-const secret = process.env.JWT_SECRET;
+const secret = process.env.AUTH_JWT_SECRET ?? process.env.JWT_SECRET;
 if (secret) {
-  const tok = (sub: string, role: string, shopId?: string): string => jwt.sign({ sub, role, ...(shopId ? { shopId } : {}) }, secret, { algorithm: 'HS256', expiresIn: '30d' });
+  // Part 2 token format: role "user" or "admin"; a seller is a user who owns a shop.
+  const tok = (sub: string): string => jwt.sign({ role: 'user' }, secret, { algorithm: 'HS256', subject: sub, issuer: 'sapna-sach', expiresIn: '30d' });
   const first = shopIds[0]!;
   console.log('\nTest accounts (Bearer tokens, valid 30 days):');
-  console.log('buyer  buyer_test      ', tok('buyer_test', 'buyer'));
-  console.log('seller', first.owner, tok(first.owner, 'seller', first.id));
+  console.log('buyer  (no shop)', tok(uid('buyer_test')));
+  console.log('seller (owns', first.id + ')', tok(first.owner));
 } else {
-  console.log('Set JWT_SECRET to also print test tokens.');
+  console.log('Set AUTH_JWT_SECRET to also print test tokens.');
 }
 await closeDb();

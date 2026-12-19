@@ -113,7 +113,7 @@ needsRouter.get(
       return;
     }
     // Sellers browse open requests near their shop. The buyer's identity is not returned.
-    requireSeller(req);
+    await requireSeller(req);
     if (q.lat === undefined || q.lng === undefined) throw new HttpError(400, 'lat_lng_required');
     const rows = await query(
       `SELECT n.id, n.category, n.budget, n.area, n.needed_by AS "neededBy", n.details, n.created_at AS "createdAt"
@@ -227,7 +227,7 @@ needsRouter.get(
 
     const rows = await query(
       `SELECT mt.shop_id AS "shopId", s.name, s.category, mt.score::float8 AS score, mt.reasons
-         FROM find_matches mt JOIN shops s ON s.id = mt.shop_id
+         FROM find_matches mt JOIN find_shops s ON s.id = mt.shop_id
         WHERE mt.need_id = $1 ORDER BY mt.score DESC LIMIT $2`,
       [needId, q.limit],
     );

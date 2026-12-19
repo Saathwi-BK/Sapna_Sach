@@ -11,9 +11,9 @@ Matching is rule-based first (as planned). An LLM is used only for `extractNeed`
 ```bash
 cd backend/match_trade/find
 npm install
-cp .env.example .env          # then set DATABASE_URL and JWT_SECRET (export them, or use your own env loader)
+cp .env.example .env          # then set DATABASE_URL and AUTH_JWT_SECRET (export them, or use your own env loader)
 npm run migrate:dev           # local only: also creates stand-in shops and deal_deals tables
-npm run seed                  # 60 sample sellers in 3 areas, ~150 listings; prints test tokens if JWT_SECRET is set
+npm run seed                  # 60 sample sellers in 3 areas, ~150 listings; prints test tokens if AUTH_JWT_SECRET is set
 npm run dev                   # http://localhost:4100/api/trade/find/health
 ```
 
@@ -22,8 +22,11 @@ npm run dev                   # http://localhost:4100/api/trade/find/health
 Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` (all run in CI on a PostGIS database).
 
 ## Login
-Send `Authorization: Bearer <token>`. HS256 token signed with `JWT_SECRET`, claims: `sub` (user id), `role` (`buyer`, `seller`, `admin`), `shopId` (sellers).
-Make a test token: `JWT_SECRET=... npm run token -- seller_101 seller shop_101`.
+Send `Authorization: Bearer <token>`. This is **Part 2's login token** (`backend/shared/src/auth.ts`):
+HS256 signed with `AUTH_JWT_SECRET` (same value as Part 2), issuer `sapna-sach`, claims `sub` (user id) and
+`role` (`user` or `admin`). There is no buyer/seller role and no `shopId` in the token: a user is a **seller**
+when they own a published shop (`shops."ownerId"` = `sub`), found by `requireSeller`.
+Make a test token: `AUTH_JWT_SECRET=... npm run token -- <user uuid> [user|admin]`.
 
 ## Endpoints
 | Feature | Endpoint |
@@ -54,11 +57,20 @@ AI functions are in `src/ai/`: `extractNeed`, `scoreMatches`, `splitEventRequest
 - **No payments (71):** group buying only records people and quantities.
 - **Match, not catalogue (68):** match endpoints return at most 5 results (default 3).
 
-## Assumptions to confirm with the team (Part 2 and Half B)
-1. `shops` has: `id`, `owner_id`, `name`, `category`, `kind` (`retail` or `supplier`), `languages text[]`, `tags text[]`, `created_at`. `dev/001_stubs_for_local_dev.sql` shows the exact shape. If Part 2 differs, change the queries in `src/services/matching.ts` and `src/routes/*.ts`.
-2. `deal_deals` has: `id`, `need_id`, `listing_id`, `buyer_id`, `seller_id` (the seller's **user** id, matching `shops.owner_id`), `price`, `status`, `created_at`.
-3. User ids and shop ids are text. Need, listing and group ids are UUIDs.
-4. The login token claims listed above.
+## Shared tables (checked 19 Dec 2026)
+1. **Part 2 `shops`** (agreed): uuid ids, camelCase columns (`"ownerId"`, `"createdAt"`, `status`, ...).
+   Half A reads it only through the view **`find_shops`** (migration 002), which shows **published** shops
+   with the column names Half A's queries use. Half A's own extras (`kind` retail/supplier, `tags`) are in
+   `find_shop_profiles`. Run Part 2's migrations before Half A's.
+2. **Half B `deal_deals`: NOT agreed yet.** Half A reads `need_id`, `listing_id`, `buyer_id`, `seller_id`,
+   `status`. Half B's real table has `buyer_user_id`, `seller_user_id`, `accepted_at`, `done_at`, `offer_id`,
+   `quote_id` and no link to a need or listing. Half A and Half B must agree how a deal points to a need,
+   then change `OPEN_NEED_SQL` (`src/services/geo.ts`), `src/routes/personal.ts` and `src/routes/nearby.ts`.
+   Until then `dev/` creates a stand-in table for local work only.
+3. **Location:** `PUT /shop-location` stores the shop point rounded to about 100 m in `find_shop_locations`.
+   Part 2 (feature 47) already stores an approximate point in `shops."approxLat"/"approxLng"` (about 1.1 km).
+   The team should pick one, so a seller does not set a location twice.
+4. Need, listing and group ids are UUIDs; user and shop ids are text (uuid strings).
 
 ## Not done yet
 - Push delivery (Firebase Cloud Messaging): notifications are stored and read via `GET /notifications`.

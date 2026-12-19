@@ -1,4 +1,6 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { LIVE, build, currentPosition, deal, find, hasSession, signOutLive } from '../lib/api';
+import { loadLiveState } from '../lib/liveSync';
 import { ensureLocaleLoaded, loadScriptFont, translate } from '../lib/i18n';
 import { generateUniqueSlug } from '../lib/slug';
 import {
@@ -96,6 +98,7 @@ export function AppProvider({ children }) {
     return DEFAULT_STATE;
   });
 
+  const [liveLoading, setLiveLoading] = useState(false);
   const [isOffline, setIsOffline] = useState(
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
@@ -139,6 +142,38 @@ export function AppProvider({ children }) {
       window.removeEventListener('offline', onOffline);
     };
   }, []);
+
+  // ---- Live mode: real backends (Part 2, Half A, Half B) ----
+  const isLiveUser = LIVE && Boolean(state.user?.isLive) && hasSession();
+
+  const refreshLive = useCallback(async () => {
+    if (!LIVE || !hasSession()) return;
+    setLiveLoading(true);
+    try {
+      const live = await loadLiveState();
+      setState((prev) => ({ ...prev, ...live, user: live.user ? { ...prev.user, ...live.user } : prev.user }));
+    } finally {
+      setLiveLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (LIVE && hasSession()) refreshLive();
+  }, [refreshLive]);
+
+  /** Runs a backend call for an action the screen has already shown; reports failures plainly. */
+  const liveDo = async (fn, { refresh = true } = {}) => {
+    if (!isLiveUser) return null;
+    try {
+      const out = await fn();
+      if (refresh) refreshLive();
+      return out;
+    } catch (e) {
+      showToast(e?.message || 'Could not save. Please try again.', 'error');
+      if (refresh) refreshLive();
+      return null;
+    }
+  };
 
   const showToast = (message, tone = 'info') => {
     setToast({ id: Date.now(), message, tone });
@@ -284,6 +319,22 @@ export function AppProvider({ children }) {
       };
     });
 
+    liveDo(async () => {
+      const PART2_LANGS = ['en', 'hi', 'kn', 'ta', 'te', 'ml', 'mr', 'bn', 'gu', 'pa'];
+      const languages = Array.from(new Set([state.lang, 'en'])).filter((l) => PART2_LANGS.includes(l));
+      const category = String(draft.category || 'other').slice(0, 40);
+      await build.put('/shop', {
+        name: shopName.slice(0, 80),
+        category,
+        description: String(draft.description || draft.story || '').slice(0, 1000),
+        languages,
+        status: 'published',
+      });
+      const price = Number(draft.price) || 0;
+      // Part 2 keeps the shop page's items; Half A's copy is what buyers find nearby.
+      await build.post('/shop/listings', { title: String(draft.title).slice(0, 100), category, price });
+      await find.post('/listings', { title: String(draft.title).slice(0, 120), price, category });
+    });
     return { sellerId, slug, listingId: newListing.id };
   };
 
@@ -321,6 +372,10 @@ export function AppProvider({ children }) {
       ...prev,
       needs: [{ id: `need-${Date.now()}`, offerCount: 0, createdAt: 'Just now', isDemo: false, ...need }, ...prev.needs],
     }));
+    liveDo(async () => {
+      const pos = await currentPosition();
+      return find.post('/needs', { text: need.text, lat: pos.lat, lng: pos.lng });
+    });
   };
 
   const createOffer = (offer) => {
@@ -334,10 +389,25 @@ export function AppProvider({ children }) {
       ...prev,
       offers: [newOffer, ...prev.offers],
     }));
+    liveDo(() => {
+      // Half B names the seller by user id; Half A gave it to us as seller.userId.
+      const seller = state.sellers.find((x) => x.id === offer.toId);
+      const sellerUserId = offer.toUserId || seller?.userId;
+      if (!sellerUserId) throw new Error('This seller cannot take offers yet.');
+      return deal.post('/offers', {
+        sellerUserId,
+        productName: String(offer.listingTitle || 'Order').slice(0, 160),
+        price: Math.round(Number(offer.price) * 100) / 100,
+        ...(offer.needId ? { needId: offer.needId } : {}),
+      });
+    });
     return newOffer;
   };
 
   const updateOfferStatus = (offerId, status, counterPrice) => {
+    if (status === 'accepted' || status === 'rejected' || status === 'declined') {
+      liveDo(() => deal.post(`/offers/${offerId}/${status === 'accepted' ? 'accept' : 'reject'}`));
+    }
     setState((prev) => {
       const targetOffer = prev.offers.find((o) => o.id === offerId);
       let nextOrders = prev.orders || [];
@@ -375,6 +445,11 @@ export function AppProvider({ children }) {
   };
 
   const toggleSavedSeller = (sellerId) => {
+    const wasSaved = (state.savedSellers || []).includes(sellerId);
+    liveDo(
+      () => (wasSaved ? find.del(`/favourites/${sellerId}`) : find.post('/favourites', { shopId: sellerId })),
+      { refresh: false }
+    );
     setState((prev) => {
       const current = prev.savedSellers || [];
       const exists = current.includes(sellerId);
@@ -386,6 +461,9 @@ export function AppProvider({ children }) {
   };
 
   const advanceOrderStatus = (orderId, nextStatus) => {
+    // Half B tracks one step: each side says the deal is done; it is done when both have.
+    const liveOrder = (state.orders || []).find((o) => o.id === orderId);
+    if (liveOrder?.dealId) liveDo(() => deal.post(`/deals/${liveOrder.dealId}/done`, { done: true }));
     const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     setState((prev) => {
       const ord = (prev.orders || []).find((o) => o.id === orderId);
@@ -491,6 +569,13 @@ export function AppProvider({ children }) {
   };
 
   const addReview = (review) => {
+    const order = (state.orders || []).find((o) => o.id === review.orderId);
+    if (order?.dealId) {
+      liveDo(async () => {
+        await deal.post('/reviews', { dealId: order.dealId, shopId: order.sellerUserId, text: review.text });
+        await deal.post('/ratings', { dealId: order.dealId, score: Number(review.rating) || 5 });
+      });
+    }
     setState((prev) => ({
       ...prev,
       reviews: [{ id: `rev-${Date.now()}`, date: 'Today', verified: true, ...review }, ...prev.reviews],
@@ -508,6 +593,7 @@ export function AppProvider({ children }) {
   };
 
   const signOut = () => {
+    if (LIVE) signOutLive();
     setState((prev) => ({ ...prev, user: null }));
   };
 
@@ -531,6 +617,10 @@ export function AppProvider({ children }) {
     dismissInstallPrompt,
     signInDemo,
     signOut,
+    refreshLive,
+    liveLoading,
+    isLive: LIVE,
+    isLiveUser,
     updateUser,
     createShopAndListing,
     updateSellerProfile,

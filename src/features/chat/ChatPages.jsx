@@ -23,8 +23,9 @@ import {
 } from '../../components/ui/Buttons';
 import { OfferSheet } from '../../components/cards/Cards';
 import { Seo } from '../../components/seo/Seo';
+import { LiveChatListPage, LiveChatThreadPage } from './LiveChat';
 
-export function ChatListPage() {
+function DemoChatListPage() {
   const { state, t } = useApp();
   const navigate = useNavigate();
 
@@ -78,7 +79,7 @@ export function ChatListPage() {
   );
 }
 
-export function ChatThreadPage() {
+function DemoChatThreadPage() {
   const { threadId } = useParams();
   const { state, appendMessage, takeOverThread, createOffer, showToast, t } = useApp();
   const navigate = useNavigate();
@@ -448,4 +449,15 @@ export function ChatThreadPage() {
       />
     </div>
   );
+}
+
+// Connected and signed in: real chats from Half B. Otherwise the demo chats.
+export function ChatListPage() {
+  const { isLiveUser } = useApp();
+  return isLiveUser ? <LiveChatListPage /> : <DemoChatListPage />;
+}
+
+export function ChatThreadPage() {
+  const { isLiveUser } = useApp();
+  return isLiveUser ? <LiveChatThreadPage /> : <DemoChatThreadPage />;
 }

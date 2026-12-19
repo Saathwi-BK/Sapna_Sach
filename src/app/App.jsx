@@ -125,6 +125,36 @@ const PrivacyPage = lazy(() =>
 const TermsPage = lazy(() =>
   import('../features/public/PublicPages').then((m) => ({ default: m.TermsPage }))
 );
+const MentorsPage = lazy(() =>
+  import('../features/more/MorePages').then((m) => ({ default: m.MentorsPage }))
+);
+const GrowthCoachPage = lazy(() =>
+  import('../features/more/MorePages').then((m) => ({ default: m.GrowthCoachPage }))
+);
+const WorkProofPage = lazy(() =>
+  import('../features/more/MorePages').then((m) => ({ default: m.WorkProofPage }))
+);
+const SpotlightPage = lazy(() =>
+  import('../features/more/MorePages').then((m) => ({ default: m.SpotlightPage }))
+);
+const GroupBuyPage = lazy(() =>
+  import('../features/more/MorePages').then((m) => ({ default: m.GroupBuyPage }))
+);
+const DisputesPage = lazy(() =>
+  import('../features/more/MorePages').then((m) => ({ default: m.DisputesPage }))
+);
+const DisputeDetailPage = lazy(() =>
+  import('../features/more/MorePages').then((m) => ({ default: m.DisputeDetailPage }))
+);
+const ImpactPage = lazy(() =>
+  import('../features/more/MorePages').then((m) => ({ default: m.ImpactPage }))
+);
+const ReportPage = lazy(() =>
+  import('../features/more/MorePages').then((m) => ({ default: m.ReportPage }))
+);
+const SignInPage = lazy(() =>
+  import('../features/onboarding/SignInPage').then((m) => ({ default: m.SignInPage }))
+);
 const NotFoundPage = lazy(() =>
   import('../features/public/PublicPages').then((m) => ({ default: m.NotFoundPage }))
 );
@@ -152,6 +182,16 @@ function AppRoutes() {
             element={state.user ? <HomePage /> : <WelcomePage />}
           />
           <Route path="/welcome" element={<WelcomePage />} />
+          <Route path="/signin" element={<SignInPage />} />
+          <Route path="/me/mentors" element={<MentorsPage />} />
+          <Route path="/me/coach" element={<GrowthCoachPage />} />
+          <Route path="/me/verify" element={<WorkProofPage />} />
+          <Route path="/spotlight" element={<SpotlightPage />} />
+          <Route path="/group-buys" element={<GroupBuyPage />} />
+          <Route path="/disputes" element={<DisputesPage />} />
+          <Route path="/disputes/:id" element={<DisputeDetailPage />} />
+          <Route path="/impact" element={<ImpactPage />} />
+          <Route path="/report" element={<ReportPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/shops" element={<ShopsDirectoryPage />} />

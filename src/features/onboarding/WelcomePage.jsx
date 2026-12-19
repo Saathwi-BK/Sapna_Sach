@@ -9,7 +9,7 @@ import { InlineSpeak } from '../../components/ui/Buttons';
 import { Seo, buildWebAppSchema } from '../../components/seo/Seo';
 
 export function WelcomePage() {
-  const { state, setLang, toggleA11y, signInDemo, t } = useApp();
+  const { state, setLang, toggleA11y, signInDemo, t, isLive } = useApp();
   const { speak } = useVoice(state.lang);
   const navigate = useNavigate();
 
@@ -20,12 +20,15 @@ export function WelcomePage() {
     speak(spoken, code);
   };
 
+  // Connected to the real backends: real sign-in (Part 2) instead of the demo people.
   const handleGoogleSignIn = () => {
+    if (isLive) return navigate('/signin?next=/onboarding/profile');
     signInDemo('seller');
     navigate('/onboarding/profile');
   };
 
   const handleBuyerDemo = () => {
+    if (isLive) return navigate('/signin?next=/match');
     signInDemo('buyer');
     navigate('/match');
   };

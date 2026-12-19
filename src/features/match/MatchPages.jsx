@@ -8,15 +8,18 @@ import {
   Sparkles,
   Truck,
 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { DEMO_SUPPLIERS } from '../../data/demoData';
 import { extractBuyerNeed } from '../../lib/aiEngine';
+import { currentPosition, deal, find } from '../../lib/api';
+import { mapSeller } from '../../lib/liveSync';
 import { Breadcrumbs, buildBreadcrumbJsonLd } from '../../components/seo/Breadcrumbs';
 import { Seo } from '../../components/seo/Seo';
 import {
   AIBox,
   DemoDataChip,
+  EmptyState,
   EstimateChip,
   InlineSpeak,
   PageHeader,
@@ -29,8 +32,31 @@ import { AIProgress } from '../../components/ui/AIProgress';
 import { WalkthroughSheet } from '../../components/voice/WalkthroughSheet';
 
 export function TalkToFindPage() {
-  const { state, t } = useApp();
+  const { state, t, isLiveUser, showToast } = useApp();
   const navigate = useNavigate();
+  const [finding, setFinding] = useState(false);
+  const [question, setQuestion] = useState('');
+
+  // Live: Half A's matching agent (features 17, 18, 68) finds up to 5 real nearby sellers.
+  const handleFind = async () => {
+    if (!isLiveUser) return navigate('/match/results', { state: { extracted } });
+    setFinding(true);
+    setQuestion('');
+    try {
+      const pos = await currentPosition();
+      const words = Object.values(extracted || {}).filter(Boolean).join(', ');
+      const out = await find.post('/talk-to-find', { text: `${query}. ${words}`.slice(0, 1000), lat: pos.lat, lng: pos.lng });
+      if (!out.matches?.length && out.clarifyingQuestion) {
+        setQuestion(out.clarifyingQuestion);
+        return;
+      }
+      navigate('/match/results', { state: { extracted, liveMatches: out.matches || [], needId: out.need?.id } });
+    } catch (e) {
+      showToast(e?.message || 'Could not search right now.', 'error');
+    } finally {
+      setFinding(false);
+    }
+  };
 
   const [query, setQuery] = useState('Eggless cake for 20 people, Saturday, Chennai');
   const [extracting, setExtracting] = useState(false);
@@ -139,12 +165,14 @@ export function TalkToFindPage() {
                 </label>
               ))}
             </div>
-            <PrimaryButton
-              icon={Sparkles}
-              onClick={() => navigate('/match/results', { state: { extracted } })}
-            >
+            <PrimaryButton icon={Sparkles} loading={finding} onClick={handleFind}>
               {t('match.findBtn')}
             </PrimaryButton>
+            {question && (
+              <p role="status" className="ss-card" style={{ fontWeight: 600 }}>
+                {question}
+              </p>
+            )}
           </AIBox>
         )}
 
@@ -167,16 +195,36 @@ export function TalkToFindPage() {
 }
 
 export function MatchResultsPage() {
-  const { state, ensureThreadForSeller, createOffer, showToast, t } = useApp();
+  const { state, ensureThreadForSeller, createOffer, showToast, t, isLiveUser } = useApp();
   const navigate = useNavigate();
+  const location = useLocation();
   const [offerSeller, setOfferSeller] = useState(null);
+  const liveMatches = location.state?.liveMatches;
+  const needId = location.state?.needId;
 
   // Max 3 sellers + 1 New & Nearby (PRD Section 7.13)
   const newNearby = state.sellers.find((s) => s.isNew) || state.sellers[0];
   const regularTop = state.sellers.filter((s) => s.id !== newNearby?.id).slice(0, 2);
-  const results = [newNearby, ...regularTop].filter(Boolean).slice(0, 3);
+  const results = liveMatches
+    ? liveMatches.map((m) => ({
+        ...mapSeller(m),
+        priceRange: m.priceFrom ? `from ₹${m.priceFrom}` : '',
+        whyReasons: m.why || [],
+      }))
+    : [newNearby, ...regularTop].filter(Boolean).slice(0, 3);
 
-  const handleChat = (seller) => {
+  const handleChat = async (seller) => {
+    if (isLiveUser) {
+      // Half B opens a chat about a request (or an offer). The search just saved this request.
+      if (!needId || !seller.userId) return showToast('Send an offer first; the chat opens with it.');
+      try {
+        const chat = await deal.post('/chats', { participantUserId: seller.userId, needId });
+        navigate(`/chat/${chat.id}`);
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+      return;
+    }
     const threadId = ensureThreadForSeller(seller);
     navigate(`/chat/${threadId}`);
   };
@@ -186,6 +234,9 @@ export function MatchResultsPage() {
       <Seo title={`${t('match.resultsTitle')} | Sapne Sach`} canonicalPath="/match/results" noindex />
       <PageHeader title={t('match.resultsTitle')} backTo="/match" />
       <div className="page-pad">
+        {liveMatches && results.length === 0 && (
+          <EmptyState message="No sellers nearby match this yet. Your request is saved on the Wanted board, and sellers will be told." actionLabel="See the Wanted board" onAction={() => navigate('/market?tab=wanted')} />
+        )}
         {results.map((seller, idx) => (
           <SellerMatchCard
             key={seller.id}
@@ -217,7 +268,9 @@ export function MatchResultsPage() {
             fromId: state.user?.id || 'buyer-ramesh',
             fromName: state.user?.name || 'Ramesh Verma',
             toId: offerSeller.id,
+            toUserId: offerSeller.userId,
             toName: offerSeller.shopName,
+            needId,
             price,
             note,
           });

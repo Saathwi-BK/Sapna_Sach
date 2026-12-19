@@ -25,6 +25,8 @@ import {
 } from 'lucide-react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { useLive } from '../../hooks/useLive';
+import { build } from '../../lib/api';
 import { TRUSTED_SITES } from '../../data/demoData';
 import { LANGUAGES } from '../../lib/i18n';
 import { generateUniqueSlug } from '../../lib/slug';
@@ -72,6 +74,13 @@ export function MeHubPage() {
     { icon: Users, label: t('me.socialSetup'), sub: 'WhatsApp, Google Maps, Instagram', to: '/me/social-setup' },
     { icon: MessageSquare, label: t('chat.title'), sub: `${state.threads.length} active conversation(s)`, to: '/chat' },
     { icon: HeartPulse, label: t('me.healthScore'), sub: 'Score, tips & Smart Price Helper', to: '/me/health' },
+    { icon: Users, label: 'Mentors', sub: 'Get help from a verified mentor', to: '/me/mentors' },
+    { icon: HeartPulse, label: 'Growth coach', sub: 'Two small goals each week', to: '/me/coach' },
+    { icon: Users, label: 'Prove your work', sub: 'Get a verified badge with the camera', to: '/me/verify' },
+    { icon: Heart, label: 'Spotlight', sub: 'Stories from women and rural sellers', to: '/spotlight' },
+    { icon: Package, label: 'Buy together', sub: 'Group buying with neighbours', to: '/group-buys' },
+    { icon: Package, label: 'Problem with an order', sub: 'Dispute helper', to: '/disputes' },
+    { icon: HeartPulse, label: 'My impact', sub: 'Deals done and money kept', to: '/impact' },
     { icon: SettingsIcon, label: t('me.settings'), sub: 'Language, voice help & celebrations', to: '/settings' },
   ];
 
@@ -315,6 +324,11 @@ export function PublicShopPage() {
       <Breadcrumbs items={shopCrumbs} />
 
       <div className="page-pad">
+        {!seller.isDemo && (
+          <a href={`/report?type=shop&id=${encodeURIComponent(seller.userId || seller.id)}`} style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-500)', alignSelf: 'flex-end' }}>
+            Report this shop
+          </a>
+        )}
         {/* Hero Cover */}
         <div
           className="ss-card"
@@ -489,13 +503,18 @@ export function HealthScorePage() {
   const cost = Number(materials) + Number(packaging) + Number(hours) * 80;
   const suggestedPrice = Math.round(cost * 1.3);
 
-  const score = state.user?.hasShop ? 78 : 54;
-  const factors = [
-    { label: 'Profile & Story', pct: state.user?.skill ? 90 : 50 },
-    { label: 'Product Photos', pct: state.user?.hasShop ? 85 : 30 },
-    { label: 'Quick Replies', pct: 80 },
-    { label: 'Orders & Reviews', pct: 60 },
-  ];
+  // Live: Part 2's health score (feature 33), from fixed rules and Part 3's shop stats.
+  const liveScore = useLive(() => build.get('/health-score'), []);
+  const PART_LABELS = { profile: 'Profile & Shop', response_time: 'Quick Replies', reviews: 'Orders & Reviews' };
+  const score = liveScore.data?.score ?? (state.user?.hasShop ? 78 : 54);
+  const factors = liveScore.data?.parts
+    ? liveScore.data.parts.map((p) => ({ label: PART_LABELS[p.key] || p.key, pct: p.max ? Math.round((p.points / p.max) * 100) : 0 }))
+    : [
+        { label: 'Profile & Story', pct: state.user?.skill ? 90 : 50 },
+        { label: 'Product Photos', pct: state.user?.hasShop ? 85 : 30 },
+        { label: 'Quick Replies', pct: 80 },
+        { label: 'Orders & Reviews', pct: 60 },
+      ];
 
   return (
     <div>
@@ -553,6 +572,12 @@ export function HealthScorePage() {
             </div>
           ))}
         </div>
+
+        {liveScore.live && (
+          <PrimaryButton compact onClick={() => navigate('/me/coach')}>
+            Get my weekly goals from the growth coach
+          </PrimaryButton>
+        )}
 
         {/* Weekly Tips */}
         <h2 style={{ fontSize: 'var(--fs-h2)' }}>{t('health.tipsTitle')}</h2>

@@ -4,6 +4,8 @@
  * otherwise returns realistic mocked data flagged with `isMock: true`.
  */
 
+import { LIVE, build, hasSession } from './api';
+
 const API_BASE = import.meta.env?.VITE_API_BASE_URL || '';
 
 async function tryFetchJson(path, options = {}, timeoutMs = 2800) {
@@ -72,9 +74,14 @@ export async function fetchSuggestedReplies({
 }
 
 export async function fetchTodayTasks({ hasShop, unreadCount = 1 }) {
-  const remote = await tryFetchJson('/api/today');
-  if (remote?.tasks?.length) {
-    return { tasks: remote.tasks.slice(0, 3), isMock: false };
+  // Live: Part 2's Today card (GET /api/build/today).
+  if (LIVE && hasSession()) {
+    try {
+      const today = await build.get('/today');
+      return { tasks: (today?.tasks || []).slice(0, 3), isMock: false };
+    } catch {
+      // fall back to the sample tasks below
+    }
   }
 
   const tasks = [

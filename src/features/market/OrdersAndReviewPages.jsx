@@ -162,6 +162,12 @@ export function OrderDetailPage() {
           </PrimaryButton>
         )}
 
+        {order.dealId && (
+          <SecondaryButton onClick={() => navigate(`/disputes?deal=${order.dealId}`)}>
+            Problem with this order?
+          </SecondaryButton>
+        )}
+
         {order.status === 'Delivered' && (
           <>
             <PrimaryButton icon={Star} onClick={() => navigate(`/review/${order.id}`)}>
@@ -177,6 +183,7 @@ export function OrderDetailPage() {
                   fromId: order.buyerId,
                   fromName: order.buyerName,
                   toId: order.sellerId,
+                  toUserId: order.sellerUserId,
                   toName: order.sellerName,
                   price: order.price,
                   note: 'Order again',

@@ -1,0 +1,751 @@
+openapi: 3.1.0
+info:
+  title: Sapna Sach Trade and Trust API
+  version: 0.1.0
+  description: >
+    Deal, chat, safety, moderation, dispute, seller FAQ, B2B, trust, and
+    analytics endpoints. Phone contact is returned only after offer or quote
+    acceptance and only to a deal participant. All routes except health,
+    readiness, and safety tips require authentication. Stub tokens use
+    userId:buyer|seller|both|admin; JWT mode uses a signed bearer token with
+    the same roles.
+servers:
+  - url: /api/trade/deal
+security:
+  - bearerAuth: []
+tags:
+  - name: Health
+  - name: Offers
+  - name: Chat
+  - name: Trust
+  - name: Notifications
+  - name: Safety and reports
+  - name: Disputes
+  - name: Sales agent
+  - name: B2B
+  - name: Analytics
+paths:
+  /health:
+    get:
+      tags: [Health]
+      security: []
+      responses:
+        "200":
+          description: Service is healthy
+  /ready:
+    get:
+      tags: [Health]
+      operationId: checkReadiness
+      security: []
+      responses:
+        "200":
+          description: The service and database are ready
+        "503":
+          description: The database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /safety-tips:
+    get:
+      tags: [Health]
+      security: []
+      responses:
+        "200":
+          description: Translation-ready safety tips
+  /offers:
+    post:
+      tags: [Offers]
+      operationId: createOffer
+      description: Buyer creates an offer. Contact details remain hidden.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOffer"
+      responses:
+        "201":
+          description: Offer created with an optional safety warning
+        "400":
+          $ref: "#/components/responses/ApiError"
+  /offers/{id}:
+    get:
+      tags: [Offers]
+      parameters:
+        - $ref: "#/components/parameters/UuidPath"
+      responses:
+        "200":
+          description: Offer visible to its participants
+        "403":
+          $ref: "#/components/responses/ApiError"
+  /offers/{id}/accept:
+    post:
+      tags: [Offers]
+      description: Seller accepts; returns the buyer's phone and writes an audit entry.
+      parameters:
+        - $ref: "#/components/parameters/UuidPath"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Accepted deal and authorized contact number
+  /offers/{id}/reject:
+    post:
+      tags: [Offers]
+      parameters:
+        - $ref: "#/components/parameters/UuidPath"
+      responses:
+        "200":
+          description: Offer rejected
+  /offers/{id}/contact:
+    get:
+      tags: [Offers]
+      description: Participant-only contact lookup after offer acceptance; audited.
+      parameters:
+        - $ref: "#/components/parameters/UuidPath"
+      responses:
+        "200":
+          description: Authorized participant contact
+        "409":
+          $ref: "#/components/responses/ApiError"
+  /chats:
+    post:
+      tags: [Chat]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateChat"
+      responses:
+        "201":
+          description: Chat created
+  /chats/{id}:
+    get:
+      tags: [Chat]
+      parameters:
+        - $ref: "#/components/parameters/UuidPath"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - name: toLang
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Participant-only paginated chat with consented translations
+  /chats/{id}/messages:
+    post:
+      tags: [Chat]
+      parameters:
+        - $ref: "#/components/parameters/UuidPath"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Message"
+      responses:
+        "201":
+          description: Message created with risk level and warning
+  /chats/{id}/translation-consent:
+    put:
+      tags: [Chat]
+      parameters:
+        - $ref: "#/components/parameters/UuidPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [granted]
+              properties:
+                granted:
+                  type: boolean
+      responses:
+        "200":
+          description: Translation consent updated
+  /translate:
+    post:
+      tags: [Chat]
+      description: Translates masked text; translation is opt-in in chat views.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text, toLang]
+              properties:
+                text:
+                  type: string
+                  maxLength: 2000
+                fromLang:
+                  type: string
+                  default: auto
+                toLang:
+                  type: string
+      responses:
+        "200":
+          description: Translation result
+  /deals/{id}/done:
+    post:
+      tags: [Trust]
+      parameters:
+        - $ref: "#/components/parameters/UuidPath"
+      responses:
+        "200":
+          description: Participant completion confirmation
+  /reviews:
+    post:
+      tags: [Trust]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dealId, shopId, text]
+              properties:
+                dealId:
+                  type: string
+                  format: uuid
+                shopId:
+                  type: string
+                text:
+                  type: string
+                  maxLength: 1000
+      responses:
+        "201":
+          description: Review created
+  /reviews/{shopId}:
+    get:
+      tags: [Trust]
+      parameters:
+        - name: shopId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Paginated shop reviews
+  /ratings:
+    post:
+      tags: [Trust]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dealId, score]
+              properties:
+                dealId:
+                  type: string
+                  format: uuid
+                score:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+      responses:
+        "201":
+          description: Rating created
+  /trust/{shopId}:
+    get:
+      tags: [Trust]
+      parameters:
+        - name: shopId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Shop trust summary
+  /notifications:
+    get:
+      tags: [Notifications]
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Paginated notifications for the signed-in user
+  /notifications/subscribe:
+    post:
+      tags: [Notifications]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint, keys]
+              properties:
+                endpoint:
+                  type: string
+                  format: uri
+                keys:
+                  type: object
+                  required: [p256dh, auth]
+                  properties:
+                    p256dh:
+                      type: string
+                    auth:
+                      type: string
+      responses:
+        "201":
+          description: Push subscription saved
+  /reports:
+    post:
+      tags: [Safety and reports]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReport"
+      responses:
+        "201":
+          description: Report submitted
+  /admin/reports:
+    get:
+      tags: [Safety and reports]
+      description: Admin-only paginated report queue.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Paginated reports
+        "403":
+          $ref: "#/components/responses/ApiError"
+  /admin/reports/{id}:
+    patch:
+      tags: [Safety and reports]
+      description: Admin-only report status update.
+      parameters:
+        - $ref: "#/components/parameters/UuidPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [OPEN, IN_REVIEW, RESOLVED, REJECTED]
+      responses:
+        "200":
+          description: Report updated
+  /admin/flags:
+    get:
+      tags: [Safety and reports]
+      description: Admin-only paginated behaviour-flag review queue.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Paginated active flags
+  /disputes:
+    post:
+      tags: [Disputes]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dealId, reason]
+              properties:
+                dealId:
+                  type: string
+                  format: uuid
+                reason:
+                  type: string
+                  maxLength: 2000
+      responses:
+        "201":
+          description: Dispute opened by a deal participant
+  /disputes/{id}:
+    get:
+      tags: [Disputes]
+      parameters:
+        - $ref: "#/components/parameters/UuidPath"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Dispute, paginated messages, and suggested non-payment solutions
+  /disputes/{id}/messages:
+    post:
+      tags: [Disputes]
+      parameters:
+        - $ref: "#/components/parameters/UuidPath"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Message"
+      responses:
+        "201":
+          description: Dispute message saved
+  /admin/disputes/{id}:
+    patch:
+      tags: [Disputes]
+      description: Admin-only dispute resolution.
+      parameters:
+        - $ref: "#/components/parameters/UuidPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  const: RESOLVED
+      responses:
+        "200":
+          description: Dispute resolved
+  /seller-faq:
+    get:
+      tags: [Sales agent]
+      description: Seller-only paginated FAQ list.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Paginated seller FAQ entries
+    post:
+      tags: [Sales agent]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SellerFaq"
+      responses:
+        "201":
+          description: FAQ created
+  /seller-faq/{id}:
+    patch:
+      tags: [Sales agent]
+      parameters:
+        - $ref: "#/components/parameters/UuidPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SellerFaqUpdate"
+      responses:
+        "200":
+          description: FAQ updated
+    delete:
+      tags: [Sales agent]
+      parameters:
+        - $ref: "#/components/parameters/UuidPath"
+      responses:
+        "204":
+          description: FAQ deleted
+  /sales-agent/{chatId}:
+    post:
+      tags: [Sales agent]
+      parameters:
+        - name: chatId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message:
+                  type: string
+                  maxLength: 2000
+                language:
+                  type: string
+                  default: en
+      responses:
+        "200":
+          description: FAQ-grounded reply and order-draft details
+  /b2b/requests:
+    get:
+      tags: [B2B]
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Paginated open B2B requests
+    post:
+      tags: [B2B]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/B2BRequest"
+      responses:
+        "201":
+          description: B2B request created
+  /b2b/requests/{id}/quotes:
+    get:
+      tags: [B2B]
+      parameters:
+        - $ref: "#/components/parameters/UuidPath"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Paginated quotes visible to request owner and quoting suppliers
+    post:
+      tags: [B2B]
+      parameters:
+        - $ref: "#/components/parameters/UuidPath"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateQuote"
+      responses:
+        "201":
+          description: Quote created without sharing contact details
+  /b2b/requests/{id}/shortlist:
+    get:
+      tags: [B2B]
+      parameters:
+        - $ref: "#/components/parameters/UuidPath"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Ranked paginated quotes with price, delivery, trust, and response explanations
+  /b2b/quotes/{id}/accept:
+    post:
+      tags: [B2B]
+      description: Accepting creates a deal, records the phone-share audit, and returns supplier contact.
+      parameters:
+        - $ref: "#/components/parameters/UuidPath"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Accepted quote and authorized supplier contact
+  /analytics/weekly:
+    get:
+      tags: [Analytics]
+      responses:
+        "200":
+          description: Offers sent/received, acceptance rate, completed deals, response time, and reviews
+  /impact:
+    get:
+      tags: [Analytics]
+      responses:
+        "200":
+          description: Completed deals and commission saved, explicitly labelled as an estimate
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT or stub userId:role
+      description: >
+        AUTH_MODE=stub accepts userId:buyer, userId:seller, userId:both, or
+        userId:admin. AUTH_MODE=jwt accepts an HS256 JWT with sub and role.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+    UuidPath:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+    Cursor:
+      name: cursor
+      in: query
+      schema:
+        type: string
+        format: uuid
+  responses:
+    ApiError:
+      description: Error in the consistent API error format
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+  schemas:
+    ApiError:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+    CreateOffer:
+      type: object
+      required: [sellerUserId, productName, price]
+      properties:
+        sellerUserId:
+          type: string
+        productName:
+          type: string
+          maxLength: 160
+        price:
+          type: number
+          exclusiveMinimum: 0
+        currency:
+          type: string
+          pattern: "^[A-Z]{3}$"
+    CreateChat:
+      type: object
+      required: [participantUserId]
+      description: Provide offerId or needId as context.
+      anyOf:
+        - required: [offerId]
+        - required: [needId]
+      properties:
+        participantUserId:
+          type: string
+        offerId:
+          type: string
+          format: uuid
+        needId:
+          type: string
+          format: uuid
+    Message:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    CreateReport:
+      type: object
+      required: [targetType, targetId, reason]
+      properties:
+        targetType:
+          type: string
+          enum: [shop, user, listing, need, chat, message]
+        targetId:
+          type: string
+          maxLength: 128
+        reason:
+          type: string
+          maxLength: 80
+        details:
+          type: string
+          maxLength: 2000
+    SellerFaq:
+      type: object
+      required: [shopId, question, answer, language]
+      properties:
+        shopId:
+          type: string
+        question:
+          type: string
+          maxLength: 500
+        answer:
+          type: string
+          maxLength: 2000
+        language:
+          type: string
+    SellerFaqUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        question:
+          type: string
+        answer:
+          type: string
+        language:
+          type: string
+    B2BRequest:
+      type: object
+      required: [category, item, quantity, neededBy, area]
+      properties:
+        category:
+          type: string
+        item:
+          type: string
+        quantity:
+          type: string
+        neededBy:
+          type: string
+        area:
+          type: string
+        budget:
+          type: number
+          minimum: 0
+    CreateQuote:
+      type: object
+      required: [supplierShopId, price, deliveryDate]
+      properties:
+        supplierShopId:
+          type: string
+        price:
+          type: number
+          exclusiveMinimum: 0
+        deliveryDate:
+          type: string
+        notes:
+          type: string
+          maxLength: 1000

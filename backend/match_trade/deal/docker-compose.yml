@@ -1,0 +1,56 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: deal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: deal
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U deal -d deal"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  deal:
+    build:
+      context: .
+    init: true
+    environment:
+      PORT: "3000"
+      DATABASE_URL: postgresql://deal:${POSTGRES_PASSWORD}@db:5432/deal?schema=public
+      AUTH_MODE: ${AUTH_MODE:-stub}
+      JWT_SECRET: ${JWT_SECRET:-}
+      JWT_ISSUER: ${JWT_ISSUER:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      USE_SHARED_TABLES: ${USE_SHARED_TABLES:-false}
+      TRANSLATION_PROVIDER: ${TRANSLATION_PROVIDER:-disabled}
+      GOOGLE_TRANSLATE_API_KEY: ${GOOGLE_TRANSLATE_API_KEY:-}
+      GOOGLE_TRANSLATE_API_URL: ${GOOGLE_TRANSLATE_API_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      COMMISSION_SAVED_PERCENT: ${COMMISSION_SAVED_PERCENT:-10}
+    command: ["sh", "-c", "npm run db:migrate && npm start"]
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/trade/deal/ready').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    stop_grace_period: 30s

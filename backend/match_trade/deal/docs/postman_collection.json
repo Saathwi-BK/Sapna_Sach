@@ -1,0 +1,522 @@
+{
+  "info": {
+    "_postman_id": "80eac27d-e430-49d5-9fa3-b046d80c79dd",
+    "name": "Sapna Sach Deal API",
+    "description": "All documented Deal API operations. Set authToken to a stub token or JWT for the role required by the request.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{authToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/trade/deal" },
+    { "key": "authToken", "value": "demo-buyer:buyer" },
+    { "key": "offerId", "value": "11111111-1111-4111-8111-111111111111" },
+    { "key": "chatId", "value": "22222222-2222-4222-8222-222222222222" },
+    { "key": "dealId", "value": "33333333-3333-4333-8333-333333333333" },
+    { "key": "shopId", "value": "demo-shop" },
+    { "key": "requestId", "value": "44444444-4444-4444-8444-444444444444" },
+    { "key": "quoteId", "value": "55555555-5555-4555-8555-555555555555" },
+    { "key": "disputeId", "value": "66666666-6666-4666-8666-666666666666" },
+    { "key": "faqId", "value": "77777777-7777-4777-8777-777777777777" },
+    { "key": "reportId", "value": "88888888-8888-4888-8888-888888888888" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Liveness",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Readiness",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/ready"
+          }
+        },
+        {
+          "name": "Safety tips",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/safety-tips"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Offers",
+      "item": [
+        {
+          "name": "Create offer (buyer)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sellerUserId\": \"demo-seller\",\n  \"productName\": \"Handmade basket\",\n  \"price\": 250,\n  \"currency\": \"INR\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/offers"
+          }
+        },
+        {
+          "name": "Get offer",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/offers/{{offerId}}"
+          }
+        },
+        {
+          "name": "Accept offer (seller; contact is disclosed only after acceptance)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Idempotency-Key", "value": "{{$guid}}" }],
+            "url": "{{baseUrl}}/offers/{{offerId}}/accept"
+          }
+        },
+        {
+          "name": "Reject offer (seller)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/offers/{{offerId}}/reject"
+          }
+        },
+        {
+          "name": "Get accepted offer contact (participant only)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/offers/{{offerId}}/contact"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat and translation",
+      "item": [
+        {
+          "name": "Create chat",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"participantUserId\": \"demo-seller\",\n  \"offerId\": \"{{offerId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/chats"
+          }
+        },
+        {
+          "name": "Get chat messages",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/chats/{{chatId}}?limit=20"
+          }
+        },
+        {
+          "name": "Send chat message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Hello, is this item available?\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/chats/{{chatId}}/messages"
+          }
+        },
+        {
+          "name": "Set translation consent",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"granted\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/chats/{{chatId}}/translation-consent"
+          }
+        },
+        {
+          "name": "Translate text",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Namaste\",\n  \"fromLang\": \"auto\",\n  \"toLang\": \"en\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/translate"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Trust and reviews",
+      "item": [
+        {
+          "name": "Confirm deal done",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/deals/{{dealId}}/done"
+          }
+        },
+        {
+          "name": "Create review",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dealId\": \"{{dealId}}\",\n  \"shopId\": \"{{shopId}}\",\n  \"text\": \"Clear communication and a smooth exchange.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/reviews"
+          }
+        },
+        {
+          "name": "List shop reviews",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reviews/{{shopId}}?limit=20"
+          }
+        },
+        {
+          "name": "Create rating",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dealId\": \"{{dealId}}\",\n  \"score\": 5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/ratings"
+          }
+        },
+        {
+          "name": "Get shop trust",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/trust/{{shopId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "List notifications",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/notifications?limit=20"
+          }
+        },
+        {
+          "name": "Subscribe to web push",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"endpoint\": \"https://push.example.test/subscription\",\n  \"keys\": {\n    \"p256dh\": \"replace-with-browser-key\",\n    \"auth\": \"replace-with-browser-auth\"\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/notifications/subscribe"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports and administration",
+      "item": [
+        {
+          "name": "Submit report",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetType\": \"shop\",\n  \"targetId\": \"{{shopId}}\",\n  \"reason\": \"suspicious_activity\",\n  \"details\": \"Please review this listing.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/reports"
+          }
+        },
+        {
+          "name": "List reports (admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/reports?limit=20"
+          }
+        },
+        {
+          "name": "Update report (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_REVIEW\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/admin/reports/{{reportId}}"
+          }
+        },
+        {
+          "name": "List active flags (admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/flags?limit=20"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Disputes",
+      "item": [
+        {
+          "name": "Open dispute",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dealId\": \"{{dealId}}\",\n  \"reason\": \"The item was not as described.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/disputes"
+          }
+        },
+        {
+          "name": "Get dispute",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/disputes/{{disputeId}}?limit=20"
+          }
+        },
+        {
+          "name": "Send dispute message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Here are the details needed to resolve this.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/disputes/{{disputeId}}/messages"
+          }
+        },
+        {
+          "name": "Resolve dispute (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"RESOLVED\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/admin/disputes/{{disputeId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller FAQ and sales agent",
+      "item": [
+        {
+          "name": "Create seller FAQ",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shopId\": \"{{shopId}}\",\n  \"question\": \"What materials are used?\",\n  \"answer\": \"This product is made by hand using locally sourced materials.\",\n  \"language\": \"en\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/seller-faq"
+          }
+        },
+        {
+          "name": "List seller FAQs",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/seller-faq?limit=20"
+          }
+        },
+        {
+          "name": "Update seller FAQ",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answer\": \"Handmade with locally sourced materials.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/seller-faq/{{faqId}}"
+          }
+        },
+        {
+          "name": "Delete seller FAQ",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/seller-faq/{{faqId}}"
+          }
+        },
+        {
+          "name": "Ask sales agent",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Can this be customized?\",\n  \"language\": \"en\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/sales-agent/{{chatId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "B2B",
+      "item": [
+        {
+          "name": "List open requests",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/b2b/requests?limit=20"
+          }
+        },
+        {
+          "name": "Create request (buyer)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"packaging\",\n  \"item\": \"recycled paper bags\",\n  \"quantity\": \"500 pieces\",\n  \"neededBy\": \"2026-12-31\",\n  \"area\": \"Bengaluru\",\n  \"budget\": 5000\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/b2b/requests"
+          }
+        },
+        {
+          "name": "Create quote (seller)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplierShopId\": \"{{shopId}}\",\n  \"price\": 4200,\n  \"deliveryDate\": \"2026-12-25\",\n  \"notes\": \"Delivery included.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/b2b/requests/{{requestId}}/quotes"
+          }
+        },
+        {
+          "name": "List request quotes",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/b2b/requests/{{requestId}}/quotes?limit=20"
+          }
+        },
+        {
+          "name": "Get quote shortlist",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/b2b/requests/{{requestId}}/shortlist?limit=20"
+          }
+        },
+        {
+          "name": "Accept quote (buyer; contact disclosed only after acceptance)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Idempotency-Key", "value": "{{$guid}}" }],
+            "url": "{{baseUrl}}/b2b/quotes/{{quoteId}}/accept"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Analytics",
+      "item": [
+        {
+          "name": "Weekly analytics",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/analytics/weekly"
+          }
+        },
+        {
+          "name": "Impact estimate",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/impact"
+          }
+        }
+      ]
+    }
+  ]
+}

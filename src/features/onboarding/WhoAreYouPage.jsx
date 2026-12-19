@@ -13,30 +13,30 @@ export const STAGES = [
   {
     key: 'beginner',
     icon: Lightbulb,
-    title: 'I want to start something',
-    sub: 'I have a skill or an idea but no business yet. Help me begin.',
+    title: 'ui.who.beginner',
+    sub: 'ui.who.beginnerSub',
   },
   {
     key: 'selling',
     icon: Store,
-    title: 'I already sell',
-    sub: 'I make or sell things already (from home or a shop). Help me grow.',
+    title: 'ui.who.selling',
+    sub: 'ui.who.sellingSub',
   },
   {
     key: 'buyer',
     icon: ShoppingBag,
-    title: 'I want to buy',
-    sub: 'I am looking for local sellers near me.',
+    title: 'ui.who.buyer',
+    sub: 'ui.who.buyerSub',
   },
 ];
 
 export function WhoAreYouPage() {
-  const { state, saveProfile, showToast } = useApp();
+  const { state, saveProfile, showToast, t } = useApp();
   const navigate = useNavigate();
   const [stage, setStage] = useState(state.user?.stage || '');
   const [name, setName] = useState(state.user?.name && !state.user.name.includes('@') ? state.user.name : '');
   const [busy, setBusy] = useState(false);
-  const question = 'Who are you? Choose one. You can change it later in My profile.';
+  const question = t('ui.who.question');
 
   const go = async () => {
     if (!stage) return;
@@ -46,7 +46,7 @@ export function WhoAreYouPage() {
       if (stage === 'buyer') navigate('/home', { replace: true });
       else navigate(`/onboarding/profile?stage=${stage}`, { replace: true });
     } catch (e) {
-      showToast(e?.message || 'Could not save. Please try again.');
+      showToast(e?.message || t('ui.common.saveError'));
     } finally {
       setBusy(false);
     }
@@ -54,20 +54,20 @@ export function WhoAreYouPage() {
 
   return (
     <div>
-      <Seo title="Who are you? | Sapne Sach" canonicalPath="/onboarding/who" noindex />
-      <PageHeader title="Welcome!" subtitle="Tell us a little about you" />
+      <Seo title={`${t('ui.who.title')} | Sapne Sach`} canonicalPath="/onboarding/who" noindex />
+      <PageHeader title={t('ui.who.welcome')} subtitle={t('ui.who.tellUs')} />
       <div className="page-pad" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <label className="ss-label" htmlFor="who-name">Your name</label>
-          <input id="who-name" className="ss-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="For example: Meena" maxLength={80} autoComplete="name" />
+          <label className="ss-label" htmlFor="who-name">{t('ui.signin.yourName')}</label>
+          <input id="who-name" className="ss-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('ui.who.namePh')} maxLength={80} autoComplete="name" />
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-          <h2 style={{ fontSize: 'var(--fs-h2)' }}>Who are you?</h2>
+          <h2 style={{ fontSize: 'var(--fs-h2)' }}>{t('ui.who.title')}</h2>
           <InlineSpeak text={question} />
         </div>
 
-        <div role="radiogroup" aria-label="Who are you?" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div role="radiogroup" aria-label={t('ui.who.title')} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {STAGES.map(({ key, icon: Icon, title, sub }) => {
             const selected = stage === key;
             return (
@@ -92,8 +92,8 @@ export function WhoAreYouPage() {
                   <Icon size={26} />
                 </span>
                 <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <strong style={{ fontSize: 'var(--fs-h3, 18px)', color: 'var(--indigo-900)' }}>{title}</strong>
-                  <span style={{ fontSize: 'var(--fs-small)', color: 'var(--ink-700)' }}>{sub}</span>
+                  <strong style={{ fontSize: 'var(--fs-h3, 18px)', color: 'var(--indigo-900)' }}>{t(title)}</strong>
+                  <span style={{ fontSize: 'var(--fs-small)', color: 'var(--ink-700)' }}>{t(sub)}</span>
                 </span>
               </button>
             );
@@ -101,7 +101,7 @@ export function WhoAreYouPage() {
         </div>
 
         <PrimaryButton onClick={go} disabled={!stage} loading={busy}>
-          Continue
+          {t('ui.common.continue')}
         </PrimaryButton>
       </div>
     </div>

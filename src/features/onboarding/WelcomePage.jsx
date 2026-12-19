@@ -143,8 +143,8 @@ export function WelcomePage() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
         {/* Two ways to sign in, both served by Part 2: mobile number (6-digit code) or email ID. */}
         {[
-          ['phone', Phone, 'Continue with mobile number'],
-          ['email', Mail, 'Continue with email ID'],
+          ['phone', Phone, t('ui.welcome.mobile')],
+          ['email', Mail, t('ui.welcome.email')],
         ].map(([mode, Icon, label]) => (
           <button
             key={mode}

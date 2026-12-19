@@ -67,27 +67,27 @@ export function MeHubPage() {
 
   const links = [
     noShopYet
-      ? { icon: Store, label: t('me.myShop'), sub: 'No shop yet. Tap to start one.', to: '/start' }
+      ? { icon: Store, label: t('me.myShop'), sub: t('ui.me.noShopYet'), to: '/start' }
       : { icon: Store, label: t('me.myShop'), sub: myShop?.shopName, to: `/shop/${myShop?.slug || myShop?.id || 'lakshmi-home-bakes'}` },
-    { icon: Users, label: 'Near me', sub: 'Buyers, shops and festivals around you', to: '/near-me' },
+    { icon: Users, label: t('ui.near.title'), sub: t('ui.near.sub'), to: '/near-me' },
     { icon: QrCode, label: t('shareCard.title'), sub: t('shareCard.subtitle'), to: '/me/share' },
-    { icon: FileText, label: t('catalogue.title'), sub: 'A4 PDF price list + QR', to: '/me/catalogue' },
-    { icon: Package, label: t('orders.title'), sub: `${(state.orders || []).length} order(s) tracked`, to: '/orders' },
-    { icon: Heart, label: t('saved.title'), sub: `${(state.savedSellers || []).length} saved seller(s)`, to: '/me/saved' },
-    { icon: Palette, label: t('me.brandKit'), sub: 'Name, colours, story & share link', to: '/me/shop' },
-    { icon: Megaphone, label: t('me.adMaker'), sub: '6-template posters, WhatsApp, Reel', to: '/me/ads' },
-    { icon: Calendar, label: t('me.festivalPlanner'), sub: 'Upcoming festival offer ideas', to: '/me/ads/festival' },
-    { icon: Users, label: t('me.socialSetup'), sub: 'WhatsApp, Google Maps, Instagram', to: '/me/social-setup' },
-    { icon: MessageSquare, label: t('chat.title'), sub: `${state.threads.length} active conversation(s)`, to: '/chat' },
-    { icon: HeartPulse, label: t('me.healthScore'), sub: 'Score, tips & Smart Price Helper', to: '/me/health' },
-    { icon: Users, label: 'Mentors', sub: 'Get help from a verified mentor', to: '/me/mentors' },
-    { icon: HeartPulse, label: 'Growth coach', sub: 'Two small goals each week', to: '/me/coach' },
-    { icon: Users, label: 'Prove your work', sub: 'Get a verified badge with the camera', to: '/me/verify' },
-    { icon: Heart, label: 'Spotlight', sub: 'Stories from women and rural sellers', to: '/spotlight' },
-    { icon: Package, label: 'Buy together', sub: 'Group buying with neighbours', to: '/group-buys' },
-    { icon: Package, label: 'Problem with an order', sub: 'Dispute helper', to: '/disputes' },
-    { icon: HeartPulse, label: 'My impact', sub: 'Deals done and money kept', to: '/impact' },
-    { icon: SettingsIcon, label: t('me.settings'), sub: 'Language, voice help & celebrations', to: '/settings' },
+    { icon: FileText, label: t('catalogue.title'), sub: t('ui.mehub.catalogueSub'), to: '/me/catalogue' },
+    { icon: Package, label: t('orders.title'), sub: t('ui.mehub.ordersSub', { n: (state.orders || []).length }), to: '/orders' },
+    { icon: Heart, label: t('saved.title'), sub: t('ui.mehub.savedSub', { n: (state.savedSellers || []).length }), to: '/me/saved' },
+    { icon: Palette, label: t('me.brandKit'), sub: t('ui.mehub.brandSub'), to: '/me/shop' },
+    { icon: Megaphone, label: t('me.adMaker'), sub: t('ui.mehub.adsSub'), to: '/me/ads' },
+    { icon: Calendar, label: t('me.festivalPlanner'), sub: t('ui.mehub.festivalSub'), to: '/me/ads/festival' },
+    { icon: Users, label: t('me.socialSetup'), sub: t('ui.mehub.socialSub'), to: '/me/social-setup' },
+    { icon: MessageSquare, label: t('chat.title'), sub: t('ui.mehub.chatSub', { n: state.threads.length }), to: '/chat' },
+    { icon: HeartPulse, label: t('me.healthScore'), sub: t('ui.mehub.healthSub'), to: '/me/health' },
+    { icon: Users, label: t('ui.mehub.mentors'), sub: t('ui.mehub.mentorsSub'), to: '/me/mentors' },
+    { icon: HeartPulse, label: t('ui.mehub.coach'), sub: t('ui.mehub.coachSub'), to: '/me/coach' },
+    { icon: Users, label: t('ui.mehub.verify'), sub: t('ui.mehub.verifySub'), to: '/me/verify' },
+    { icon: Heart, label: t('ui.mehub.spotlight'), sub: t('ui.mehub.spotlightSub'), to: '/spotlight' },
+    { icon: Package, label: t('ui.mehub.groupBuy'), sub: t('ui.mehub.groupBuySub'), to: '/group-buys' },
+    { icon: Package, label: t('ui.mehub.dispute'), sub: t('ui.mehub.disputeSub'), to: '/disputes' },
+    { icon: HeartPulse, label: t('ui.mehub.impact'), sub: t('ui.mehub.impactSub'), to: '/impact' },
+    { icon: SettingsIcon, label: t('me.settings'), sub: t('ui.mehub.settingsSub'), to: '/settings' },
   ];
 
   return (
@@ -809,18 +809,18 @@ export function SettingsPage() {
 /** Settings: choose the reading voice and speed for the current language (saved on this device). */
 /** Sign in / sign out, always at the top of the Me page. */
 export function AccountCard() {
-  const { state, isLiveUser, signOut } = useApp();
+  const { state, isLiveUser, signOut, t } = useApp();
   const navigate = useNavigate();
   const u = state.user;
   if (isLiveUser) {
     return (
       <div className="ss-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
         <div>
-          <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-700)' }}>Signed in as</span>
-          <div style={{ fontWeight: 800 }}>{u?.name || 'You'}</div>
+          <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-700)' }}>{t('ui.acc.signedInAs')}</span>
+          <div style={{ fontWeight: 800 }}>{u?.name || t('ui.acc.you')}</div>
         </div>
         <button type="button" className="ss-btn ss-btn-secondary" style={{ width: 'auto', minWidth: 120 }} onClick={() => navigate('/me/profile')}>
-          My profile
+          {t('ui.acc.myProfile')}
         </button>
         <button
           type="button"
@@ -831,21 +831,21 @@ export function AccountCard() {
             navigate('/welcome');
           }}
         >
-          Sign out
+          {t('ui.acc.signOut')}
         </button>
       </div>
     );
   }
   return (
     <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <strong>You are not signed in</strong>
-      <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-500)' }}>Sign in or create an account to save your shop, offers and orders.</span>
+      <strong>{t('ui.acc.notSignedIn')}</strong>
+      <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-500)' }}>{t('ui.acc.signInHint')}</span>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button type="button" className="ss-btn ss-btn-primary" style={{ width: 'auto', flex: 1 }} onClick={() => navigate('/signin?mode=email&next=/me')}>
-          Sign in
+          {t('ui.signin.title')}
         </button>
         <button type="button" className="ss-btn ss-btn-secondary" style={{ width: 'auto', flex: 1 }} onClick={() => navigate('/signin?mode=email&next=/onboarding/profile')}>
-          Create account
+          {t('ui.signin.createAccount')}
         </button>
       </div>
     </div>
@@ -853,6 +853,7 @@ export function AccountCard() {
 }
 
 function VoicePicker({ lang }) {
+  const { t } = useApp();
   const [voices, setVoices] = useState(() => voicesFor(lang));
   const [pref, setPref] = useState(() => getVoicePref(lang));
 
@@ -880,25 +881,25 @@ function VoicePicker({ lang }) {
   const name = getLanguageMeta(lang)?.englishName || lang;
   return (
     <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <h2>Reading voice ({name})</h2>
+      <h2>{t('ui.voice.title', { name })}</h2>
       {voices.length === 0 ? (
         <p style={{ color: 'var(--ink-500)' }}>
-          This device has no {name} voice. You can add one in your phone or computer's speech settings.
+          {t('ui.voice.none', { name })}
         </p>
       ) : (
         <>
-          <label className="ss-label" htmlFor="voice-pick">Voice</label>
+          <label className="ss-label" htmlFor="voice-pick">{t('ui.voice.voice')}</label>
           <select id="voice-pick" className="ss-select ss-input" value={pref.voice} onChange={(e) => update({ voice: e.target.value })}>
-            <option value="">Automatic (Indian voice if available)</option>
+            <option value="">{t('ui.voice.auto')}</option>
             {voices.map((v) => (
               <option key={v.name} value={v.name}>
                 {v.name} ({v.lang})
               </option>
             ))}
           </select>
-          <label className="ss-label" htmlFor="voice-rate">Speed: {Number(pref.rate).toFixed(2)}x</label>
+          <label className="ss-label" htmlFor="voice-rate">{t('ui.voice.speed')}: {Number(pref.rate).toFixed(2)}x</label>
           <input id="voice-rate" type="range" min="0.6" max="1.4" step="0.05" value={pref.rate} onChange={(e) => update({ rate: Number(e.target.value) })} />
-          <SecondaryButton onClick={tryIt}>Try this voice</SecondaryButton>
+          <SecondaryButton onClick={tryIt}>{t('ui.voice.try')}</SecondaryButton>
         </>
       )}
     </div>

@@ -142,13 +142,13 @@ function SideMenu() {
       ['/home', Home, t('nav.home')],
       ['/start', Rocket, t('nav.start')],
       ['/match', Sparkles, t('nav.match')],
-      ['/near-me', LocateFixed, 'Near me'],
+      ['/near-me', LocateFixed, t('ui.near.title')],
       ['/market', Store, t('nav.market')],
       ['/me', User, t('nav.me')],
     ],
     [
-      ['/me/profile', UserCircle, 'My profile'],
-      hasShop ? ['/me/shop', Store, 'My shop'] : ['/onboarding/shop', Store, 'Start my shop'],
+      ['/me/profile', UserCircle, t('ui.acc.myProfile')],
+      hasShop ? ['/me/shop', Store, t('ui.acc.myShop')] : ['/onboarding/shop', Store, t('ui.acc.startMyShop')],
       ['/orders', Package, t('orders.title')],
       ['/chat', MessageCircle, t('chat.title')],
       ['/me/saved', Heart, t('saved.title')],
@@ -166,21 +166,21 @@ function SideMenu() {
       <div className="ss-side-account">
         {isLiveUser ? (
           <>
-            <span className="ss-side-caption">Signed in as</span>
-            <strong>{u?.name || 'You'}</strong>
+            <span className="ss-side-caption">{t('ui.acc.signedInAs')}</span>
+            <strong>{u?.name || t('ui.acc.you')}</strong>
           </>
         ) : (
           <>
-            <strong>Not signed in</strong>
+            <strong>{t('ui.acc.notSignedInShort')}</strong>
             <button type="button" className="ss-btn ss-btn-primary" onClick={() => navigate('/signin?mode=email&next=/home')}>
-              <LogIn size={18} aria-hidden="true" /> Sign in / Create account
+              <LogIn size={18} aria-hidden="true" /> {t('ui.acc.signInOrCreate')}
             </button>
           </>
         )}
       </div>
       <div className="ss-side-group">{sections[0].map(link)}</div>
       <div className="ss-side-group">
-        <span className="ss-side-caption">My things</span>
+        <span className="ss-side-caption">{t('ui.acc.myThings')}</span>
         {sections[1].map(link)}
       </div>
       {isLiveUser && (
@@ -193,7 +193,7 @@ function SideMenu() {
           }}
         >
           <LogOut size={20} aria-hidden="true" />
-          <span>Sign out</span>
+          <span>{t('ui.acc.signOut')}</span>
         </button>
       )}
       <div className="ss-side-small">

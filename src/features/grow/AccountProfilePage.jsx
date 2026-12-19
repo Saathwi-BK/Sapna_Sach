@@ -9,7 +9,7 @@ import { STAGES } from '../onboarding/WhoAreYouPage';
 
 /** My profile: name, who I am, skill, price, city, language. Sign out at the bottom. */
 export function AccountProfilePage() {
-  const { state, isLiveUser, saveProfile, setLang, signOut, showToast } = useApp();
+  const { state, isLiveUser, saveProfile, setLang, signOut, showToast, t } = useApp();
   const navigate = useNavigate();
   const u = state.user || {};
   const [form, setForm] = useState({ name: '', stage: '', skill: '', charge: '', challenge: '', city: '' });
@@ -29,11 +29,11 @@ export function AccountProfilePage() {
   if (!isLiveUser) {
     return (
       <div>
-        <PageHeader title="My profile" backTo="/me" />
+        <PageHeader title={t('ui.acc.myProfile')} backTo="/me" />
         <div className="page-pad">
           <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <strong>You are not signed in</strong>
-            <PrimaryButton onClick={() => navigate('/signin?mode=email&next=/me/profile')}>Sign in</PrimaryButton>
+            <strong>{t('ui.acc.notSignedIn')}</strong>
+            <PrimaryButton onClick={() => navigate('/signin?mode=email&next=/me/profile')}>{t('ui.signin.title')}</PrimaryButton>
           </div>
         </div>
       </div>
@@ -45,9 +45,9 @@ export function AccountProfilePage() {
     setBusy(true);
     try {
       await saveProfile(form);
-      showToast('Profile saved');
+      showToast(t('ui.prof.saved'));
     } catch (e) {
-      showToast(e?.message || 'Could not save. Please try again.');
+      showToast(e?.message || t('ui.common.saveError'));
     } finally {
       setBusy(false);
     }
@@ -62,19 +62,19 @@ export function AccountProfilePage() {
 
   return (
     <div>
-      <Seo title="My profile | Sapne Sach" canonicalPath="/me/profile" noindex />
-      <PageHeader title="My profile" backTo="/me" />
+      <Seo title={`${t('ui.acc.myProfile')} | Sapne Sach`} canonicalPath="/me/profile" noindex />
+      <PageHeader title={t('ui.acc.myProfile')} backTo="/me" />
       <div className="page-pad" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-700)' }}>Signed in with</span>
-          {u.email && <span>Email: <strong>{u.email}</strong></span>}
-          {u.phone && <span>Mobile: <strong>{u.phone}</strong>{u.phoneVerified ? ' ✓' : ''}</span>}
+          <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-700)' }}>{t('ui.prof.signedInWith')}</span>
+          {u.email && <span>{t('ui.prof.email')}: <strong>{u.email}</strong></span>}
+          {u.phone && <span>{t('ui.prof.mobile')}: <strong>{u.phone}</strong>{u.phoneVerified ? ' ✓' : ''}</span>}
         </div>
 
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {field('name', 'Your name', 'For example: Meena')}
+          {field('name', t('ui.signin.yourName'), t('ui.who.namePh'))}
 
-          <span className="ss-label" id="p-stage">Who are you?</span>
+          <span className="ss-label" id="p-stage">{t('ui.who.title')}</span>
           <div role="radiogroup" aria-labelledby="p-stage" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {STAGES.map(({ key, icon: Icon, title }) => (
               <button
@@ -86,21 +86,21 @@ export function AccountProfilePage() {
                 className={`ss-hang-row ${form.stage === key ? 'is-selected' : ''}`}
                 style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 48, border: form.stage === key ? '2px solid var(--saffron-500)' : '1px solid var(--line)', borderRadius: 12, padding: '8px 12px', background: form.stage === key ? '#fff8e6' : 'var(--white)', textAlign: 'left' }}
               >
-                <Icon size={20} /> <strong>{title}</strong>
+                <Icon size={20} /> <strong>{t(title)}</strong>
               </button>
             ))}
           </div>
 
           {form.stage !== 'buyer' && (
             <>
-              {field('skill', 'What work can you do?', 'For example: Tailoring')}
-              {field('charge', 'How much do you charge (rough idea)?', 'For example: ₹300 / item')}
-              {field('challenge', 'What problem do you face right now?', 'For example: Finding buyers')}
+              {field('skill', t('profile.q1'), t('ui.prof.skillPh'))}
+              {field('charge', t('profile.q2'), t('ui.prof.chargePh'))}
+              {field('challenge', t('profile.q3'), t('ui.prof.challengePh'))}
             </>
           )}
-          {field('city', 'Where are you (city or town)?', 'For example: Bengaluru')}
+          {field('city', t('profile.q4'), t('ui.prof.cityPh'))}
 
-          <label className="ss-label" htmlFor="p-lang">App language</label>
+          <label className="ss-label" htmlFor="p-lang">{t('ui.prof.appLanguage')}</label>
           <select id="p-lang" className="ss-input" value={state.lang} onChange={(e) => setLang(e.target.value)}>
             {LANGUAGES.map((l) => (
               <option key={l.code} value={l.code}>{l.nativeName} ({l.englishName})</option>
@@ -108,7 +108,7 @@ export function AccountProfilePage() {
           </select>
         </div>
 
-        <PrimaryButton icon={Save} onClick={save} loading={busy}>Save profile</PrimaryButton>
+        <PrimaryButton icon={Save} onClick={save} loading={busy}>{t('ui.prof.save')}</PrimaryButton>
 
         <button
           type="button"
@@ -118,7 +118,7 @@ export function AccountProfilePage() {
             navigate('/welcome');
           }}
         >
-          <LogOut size={18} aria-hidden="true" /> Sign out
+          <LogOut size={18} aria-hidden="true" /> {t('ui.acc.signOut')}
         </button>
       </div>
     </div>

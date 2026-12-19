@@ -74,8 +74,8 @@ export function HomePage() {
       >
         <span aria-hidden="true" style={{ fontSize: 28 }}>📍</span>
         <span style={{ display: 'flex', flexDirection: 'column' }}>
-          <strong style={{ color: 'var(--indigo-900)' }}>Near me</strong>
-          <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-700)' }}>Buyers looking for your work, similar shops and festivals coming up</span>
+          <strong style={{ color: 'var(--indigo-900)' }}>{t('ui.near.title')}</strong>
+          <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-700)' }}>{t('ui.near.homeSub')}</span>
         </span>
       </button>
 

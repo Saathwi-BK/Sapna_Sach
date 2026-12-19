@@ -7,11 +7,17 @@ import { AIBox, InlineSpeak, PageHeader, PrimaryButton, SecondaryButton } from '
 import { MicButton } from '../../components/voice/VoiceControls';
 import { Seo } from '../../components/seo/Seo';
 
+import { JOBS, PRICE_CHIPS, categoryFromSkill, problemChips } from '../../lib/jobs';
+
+const CITIES = ['bengaluru', 'mysuru', 'chennai', 'jaipur', 'kolkata', 'lucknow'];
+
+// The answer buttons follow the work picked in the first question (a tailor sees blouse prices,
+// a baker sees cake prices and the FSSAI food licence, and so on). Labels are in the app language.
 const QUESTIONS = [
-  { key: 'skill', promptKey: 'profile.q1', chips: ['Baking cakes', 'Tailoring', 'Pickles', 'Carpentry', 'Saree weaving'] },
-  { key: 'charge', promptKey: 'profile.q2', chips: ['₹300 / item', '₹650 / kg', '₹1,200 / order', 'Not sure yet'] },
-  { key: 'challenge', promptKey: 'profile.q3', chips: ['Finding buyers', 'Pricing fairly', 'Getting FSSAI/Udyam', 'Making ads'] },
-  { key: 'city', promptKey: 'profile.q4', chips: ['Bengaluru', 'Mysuru', 'Chennai', 'Jaipur', 'Kolkata', 'Lucknow'] },
+  { key: 'skill', promptKey: 'profile.q1', chips: () => JOBS.map((j) => `ui.job.${j}`) },
+  { key: 'charge', promptKey: 'profile.q2', chips: (job) => [...PRICE_CHIPS[job || ''], 'ui.chip.notSure'] },
+  { key: 'challenge', promptKey: 'profile.q3', chips: (job) => problemChips(job) },
+  { key: 'city', promptKey: 'profile.q4', chips: () => CITIES.map((c) => `ui.city.${c}`) },
 ];
 
 export function ProfilePage() {
@@ -32,6 +38,8 @@ export function ProfilePage() {
   const [showSummary, setShowSummary] = useState(false);
 
   const currentQ = QUESTIONS[stepIdx];
+  const job = categoryFromSkill(answers.skill);
+  const chips = currentQ.chips(job).map((k) => t(k));
 
   useEffect(() => {
     if (!showSummary && state.a11yMode) {
@@ -51,7 +59,7 @@ export function ProfilePage() {
     try {
       await saveProfile({ ...answers, stage });
     } catch (e) {
-      showToast(e?.message || 'Could not save. Please try again.');
+      showToast(e?.message || t('ui.common.saveError'));
       return;
     }
     navigate(stage === 'selling' ? '/onboarding/shop' : '/start');
@@ -102,8 +110,11 @@ export function ProfilePage() {
             <MicButton
               value={answers[currentQ.key]}
               onChange={(val) => setAnswers((prev) => ({ ...prev, [currentQ.key]: val }))}
-              suggestions={currentQ.chips}
+              suggestions={chips}
             />
+            {stepIdx > 0 && stepIdx < 3 && !job && (
+              <p style={{ color: 'var(--ink-500)', fontSize: 'var(--fs-small)', textAlign: 'center' }}>{t('ui.prof.jobHint')}</p>
+            )}
 
             <div style={{ display: 'flex', gap: 10, width: '100%' }}>
               {stepIdx > 0 && (

@@ -10,7 +10,7 @@ import { emailSignIn, emailSignUp, requestOtp, verifyOtp } from '../../lib/api';
  * The same sign-in works for every screen, because all three backends accept Part 2's token.
  */
 export function SignInPage() {
-  const { refreshLive, showToast } = useApp();
+  const { refreshLive, showToast, t } = useApp();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = params.get('next') || '/';
@@ -37,7 +37,7 @@ export function SignInPage() {
     try {
       await fn();
     } catch (e) {
-      setError(e?.message || 'Something went wrong. Please try again.');
+      setError(e?.message || t('ui.signin.error'));
     } finally {
       setBusy(false);
     }
@@ -45,7 +45,7 @@ export function SignInPage() {
 
   const finish = async () => {
     const user = await refreshLive();
-    showToast('Signed in');
+    showToast(t('ui.signin.signedIn'));
     // First time: ask who they are (beginner, already selling, or buyer) before anything else.
     if (!user?.stage) return navigate('/onboarding/who', { replace: true });
     navigate(next.startsWith('/onboarding') ? '/home' : next, { replace: true });
@@ -53,14 +53,14 @@ export function SignInPage() {
 
   return (
     <div>
-      <Seo title="Sign in | Sapne Sach" canonicalPath="/signin" noindex />
-      <PageHeader title="Sign in" backTo="/" />
+      <Seo title={`${t('ui.signin.title')} | Sapne Sach`} canonicalPath="/signin" noindex />
+      <PageHeader title={t('ui.signin.title')} backTo="/" />
       <div className="page-pad" style={{ gap: 16 }}>
-        <p style={{ fontWeight: 600 }}>Choose how to sign in:</p>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }} role="tablist" aria-label="How to sign in">
+        <p style={{ fontWeight: 600 }}>{t('ui.signin.choose')}</p>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }} role="tablist" aria-label={t('ui.signin.choose')}>
           {[
-            ['phone', 'Mobile number'],
-            ['email', 'Email ID'],
+            ['phone', t('ui.signin.mobile')],
+            ['email', t('ui.signin.email')],
           ].map(([key, label]) => (
             <button
               key={key}
@@ -90,25 +90,25 @@ export function SignInPage() {
               else run(async () => { await verifyOtp(normalPhone(), code.trim()); await finish(); });
             }}
           >
-            <label className="ss-label" htmlFor="phone">Mobile number</label>
+            <label className="ss-label" htmlFor="phone">{t('ui.signin.mobile')}</label>
             <input id="phone" className="ss-input" inputMode="tel" autoComplete="tel" placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} disabled={codeSent} required />
             {codeSent && (
               <>
-                <label className="ss-label" htmlFor="code">6-digit code</label>
+                <label className="ss-label" htmlFor="code">{t('ui.signin.codeLabel')}</label>
                 <input id="code" className="ss-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="\d{6}" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required style={{ fontSize: 28, letterSpacing: 8, textAlign: 'center' }} />
-                <p style={{ color: 'var(--ink-700)', fontSize: 'var(--fs-small)' }}>The code works for 5 minutes.</p>
+                <p style={{ color: 'var(--ink-700)', fontSize: 'var(--fs-small)' }}>{t('ui.signin.codeValid')}</p>
                 {testCode && (
                   <div role="status" style={{ border: '2px dashed var(--saffron-500, #f59e0b)', borderRadius: 12, padding: 12, background: '#fff8e6', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <strong>Test mode: no SMS is sent</strong>
-                    <span>Your code is <strong style={{ fontSize: 24, letterSpacing: 4 }}>{testCode}</strong></span>
-                    <button type="button" className="ss-btn ss-btn-secondary" onClick={() => setCode(testCode)}>Use this code</button>
+                    <strong>{t('ui.signin.testMode')}</strong>
+                    <span>{t('ui.signin.yourCodeIs')} <strong style={{ fontSize: 24, letterSpacing: 4 }}>{testCode}</strong></span>
+                    <button type="button" className="ss-btn ss-btn-secondary" onClick={() => setCode(testCode)}>{t('ui.signin.useCode')}</button>
                   </div>
                 )}
               </>
             )}
-            <PrimaryButton type="submit" loading={busy}>{codeSent ? 'Sign in' : 'Send code'}</PrimaryButton>
+            <PrimaryButton type="submit" loading={busy}>{codeSent ? t('ui.signin.title') : t('ui.signin.sendCode')}</PrimaryButton>
             {codeSent && (
-              <SecondaryButton type="button" onClick={() => { setCodeSent(false); setCode(''); setTestCode(''); }}>Change number</SecondaryButton>
+              <SecondaryButton type="button" onClick={() => { setCodeSent(false); setCode(''); setTestCode(''); }}>{t('ui.signin.changeNumber')}</SecondaryButton>
             )}
           </form>
         ) : (
@@ -126,17 +126,17 @@ export function SignInPage() {
           >
             {newAccount && (
               <>
-                <label className="ss-label" htmlFor="name">Your name</label>
+                <label className="ss-label" htmlFor="name">{t('ui.signin.yourName')}</label>
                 <input id="name" className="ss-input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
               </>
             )}
-            <label className="ss-label" htmlFor="email">Email</label>
+            <label className="ss-label" htmlFor="email">{t('ui.signin.emailLabel')}</label>
             <input id="email" className="ss-input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            <label className="ss-label" htmlFor="password">Password</label>
+            <label className="ss-label" htmlFor="password">{t('ui.signin.password')}</label>
             <input id="password" className="ss-input" type="password" autoComplete={newAccount ? 'new-password' : 'current-password'} minLength={newAccount ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} required />
-            <PrimaryButton type="submit" loading={busy}>{newAccount ? 'Create account' : 'Sign in'}</PrimaryButton>
+            <PrimaryButton type="submit" loading={busy}>{newAccount ? t('ui.signin.createAccount') : t('ui.signin.title')}</PrimaryButton>
             <SecondaryButton type="button" onClick={() => setNewAccount(!newAccount)}>
-              {newAccount ? 'I already have an account' : 'New here? Create an account'}
+              {newAccount ? t('ui.signin.haveAccount') : t('ui.signin.newHere')}
             </SecondaryButton>
           </form>
         )}

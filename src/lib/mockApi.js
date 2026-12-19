@@ -67,10 +67,15 @@ export async function fetchSuggestedReplies({
   await new Promise((r) => setTimeout(r, 380));
   const price = listingContext?.price || 650;
   const templates = REPLY_BANK[sellerLanguage] || REPLY_BANK.en;
-  return {
-    suggestions: templates.map((s) => s.replaceAll('{{price}}', String(price)).slice(0, 60)),
-    isMock: true,
-  };
+  let suggestions = templates.map((s) => s.replaceAll('{{price}}', String(price)).slice(0, 60));
+  // From hirounak's addendum service (feat/addendum-backend): if the buyer asked about price,
+  // put the price reply first. Moved here so no extra server is needed for reply chips.
+  const last = lastMessages[lastMessages.length - 1];
+  const lastText = String(last?.originalText || last?.text || '').toLowerCase();
+  if (/price|cost|rate|कीमत|दाम|விலை|ಬೆಲೆ|ధర|দাম/.test(lastText) && suggestions.length >= 2) {
+    suggestions = [suggestions[1], suggestions[0], ...suggestions.slice(2)];
+  }
+  return { suggestions: suggestions.slice(0, 3), isMock: true };
 }
 
 export async function fetchTodayTasks({ hasShop, unreadCount = 1 }) {

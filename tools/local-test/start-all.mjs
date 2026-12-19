@@ -12,7 +12,7 @@
 // features use it; otherwise they fall back to simple rules. Phone codes are not sent by SMS:
 // they are printed in this window.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, statSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -57,7 +57,17 @@ for (const [name, dir] of [['app', ROOT], ['Part 2', BACKEND], ['Half A', FIND],
     run('npm', ['install', '--no-audit', '--no-fund'], dir);
   }
 }
-if (!existsSync(join(DEAL, 'node_modules', '.prisma', 'client'))) run('npx', ['prisma', 'generate'], DEAL);
+// Half B's database client must be generated from its schema. npm install leaves only a placeholder
+// ("@prisma/client did not initialize yet"), so check for the real generated copy of the schema and
+// generate again whenever the schema is newer (for example after git pull).
+{
+  const generated = join(DEAL, 'node_modules', '.prisma', 'client', 'schema.prisma');
+  const source = join(DEAL, 'prisma', 'schema.prisma');
+  if (!existsSync(generated) || statSync(source).mtimeMs > statSync(generated).mtimeMs) {
+    console.log('[start] Preparing Half B database client (prisma generate)…');
+    run('npx', ['prisma', 'generate'], DEAL);
+  }
+}
 
 // ---- Secrets for this computer only (made once, kept in .data) ----
 mkdirSync(DATA, { recursive: true });

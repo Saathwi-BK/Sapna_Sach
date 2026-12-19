@@ -58,13 +58,17 @@ const BRAND_PALETTES = [
 ];
 
 export function MeHubPage() {
-  const { state, updateUser, myShop, t } = useApp();
+  const { state, updateUser, myShop, isLiveUser, t } = useApp();
   const navigate = useNavigate();
 
   const role = state.user?.roleMode || 'dreamer';
+  // A real account without a shop yet: offer to make one instead of showing someone else's.
+  const noShopYet = isLiveUser && !state.user?.hasShop;
 
   const links = [
-    { icon: Store, label: t('me.myShop'), sub: myShop?.shopName, to: `/shop/${myShop?.slug || myShop?.id || 'lakshmi-home-bakes'}` },
+    noShopYet
+      ? { icon: Store, label: t('me.myShop'), sub: 'No shop yet. Tap to start one.', to: '/start' }
+      : { icon: Store, label: t('me.myShop'), sub: myShop?.shopName, to: `/shop/${myShop?.slug || myShop?.id || 'lakshmi-home-bakes'}` },
     { icon: QrCode, label: t('shareCard.title'), sub: t('shareCard.subtitle'), to: '/me/share' },
     { icon: FileText, label: t('catalogue.title'), sub: 'A4 PDF price list + QR', to: '/me/catalogue' },
     { icon: Package, label: t('orders.title'), sub: `${(state.orders || []).length} order(s) tracked`, to: '/orders' },
@@ -91,6 +95,7 @@ export function MeHubPage() {
       <WalkthroughSheet screenKey="me" />
       <PageHeader title={t('me.title')} />
       <div className="page-pad">
+        <AccountCard />
         {/* Role Mode Switcher (PRD Section 2) */}
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-700)' }}>
@@ -801,6 +806,48 @@ export function SettingsPage() {
 }
 
 /** Settings: choose the reading voice and speed for the current language (saved on this device). */
+/** Sign in / sign out, always at the top of the Me page. */
+export function AccountCard() {
+  const { state, isLiveUser, signOut } = useApp();
+  const navigate = useNavigate();
+  const u = state.user;
+  if (isLiveUser) {
+    return (
+      <div className="ss-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+        <div>
+          <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-700)' }}>Signed in as</span>
+          <div style={{ fontWeight: 800 }}>{u?.name || 'You'}</div>
+        </div>
+        <button
+          type="button"
+          className="ss-btn ss-btn-danger-outline"
+          style={{ width: 'auto', minWidth: 120 }}
+          onClick={() => {
+            signOut();
+            navigate('/welcome');
+          }}
+        >
+          Sign out
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <strong>You are not signed in</strong>
+      <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-500)' }}>Sign in or create an account to save your shop, offers and orders.</span>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button type="button" className="ss-btn ss-btn-primary" style={{ width: 'auto', flex: 1 }} onClick={() => navigate('/signin?mode=email&next=/me')}>
+          Sign in
+        </button>
+        <button type="button" className="ss-btn ss-btn-secondary" style={{ width: 'auto', flex: 1 }} onClick={() => navigate('/signin?mode=email&next=/onboarding/profile')}>
+          Create account
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function VoicePicker({ lang }) {
   const [voices, setVoices] = useState(() => voicesFor(lang));
   const [pref, setPref] = useState(() => getVoicePref(lang));

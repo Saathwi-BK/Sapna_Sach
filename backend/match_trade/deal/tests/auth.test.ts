@@ -5,7 +5,7 @@ import { createApp } from "../src/app";
 
 const app = createApp();
 const secret = "local-test-secret-that-is-long-enough-123";
-const envKeys = ["AUTH_MODE", "JWT_SECRET", "JWT_ISSUER"] as const;
+const envKeys = ["AUTH_MODE", "AUTH_JWT_SECRET", "JWT_SECRET", "JWT_ISSUER", "NODE_ENV"] as const;
 const originalEnv = new Map<string, string | undefined>();
 
 function signJwt(
@@ -23,10 +23,11 @@ function signJwt(
   return `${content}.${signature}`;
 }
 
-function validClaims(role = "buyer", overrides: Record<string, unknown> = {}) {
+function validClaims(role = "user", overrides: Record<string, unknown> = {}) {
   return {
     sub: "buyer-1",
     role,
+    iss: "sapna-sach",
     exp: Math.floor(Date.now() / 1000) + 60,
     ...overrides,
   };
@@ -36,7 +37,8 @@ describe("authentication modes", () => {
   beforeEach(() => {
     for (const key of envKeys) originalEnv.set(key, process.env[key]);
     process.env.AUTH_MODE = "jwt";
-    process.env.JWT_SECRET = secret;
+    process.env.AUTH_JWT_SECRET = secret;
+    delete process.env.JWT_SECRET;
     delete process.env.JWT_ISSUER;
   });
 
@@ -62,13 +64,21 @@ describe("authentication modes", () => {
 
   it("rejects invalid signatures, expired tokens, and wrong issuers", async () => {
     const invalidSignature = signJwt(validClaims(), `${secret}-wrong`);
-    const expired = signJwt(validClaims("buyer", {
+    const expired = signJwt(validClaims("user", {
       exp: Math.floor(Date.now() / 1000) - 1,
     }));
     process.env.JWT_ISSUER = "trusted-issuer";
-    const wrongIssuer = signJwt(validClaims("buyer", { iss: "untrusted" }));
+    const wrongIssuer = signJwt(validClaims("user", { iss: "untrusted" }));
 
-    for (const token of [invalidSignature, expired, wrongIssuer]) {
+    delete process.env.JWT_ISSUER;
+    const missingIssuer = signJwt({
+      sub: "buyer-1",
+      role: "user",
+      exp: Math.floor(Date.now() / 1000) + 60,
+    });
+    const oldRole = signJwt(validClaims("buyer"));
+
+    for (const token of [invalidSignature, expired, wrongIssuer, missingIssuer, oldRole]) {
       const response = await request(app)
         .get("/api/trade/deal/offers/not-a-uuid")
         .set("Authorization", `Bearer ${token}`);
@@ -77,26 +87,46 @@ describe("authentication modes", () => {
     }
   });
 
-  it("accepts supported roles and rejects actions assigned to another role", async () => {
-    const both = signJwt(validClaims("both"));
-    const valid = await request(app)
+  it("accepts Part 2 user and admin tokens and rejects other roles", async () => {
+    for (const role of ["user", "admin"]) {
+      const valid = await request(app)
+        .get("/api/trade/deal/offers/not-a-uuid")
+        .set("Authorization", `Bearer ${signJwt(validClaims(role))}`);
+      expect(valid.status).toBe(400);
+      expect(valid.body.error).toBe("INVALID_OFFER_ID");
+    }
+    const sellerRole = await request(app)
       .get("/api/trade/deal/offers/not-a-uuid")
-      .set("Authorization", `Bearer ${both}`);
-    expect(valid.status).toBe(400);
-    expect(valid.body.error).toBe("INVALID_OFFER_ID");
+      .set("Authorization", `Bearer ${signJwt(validClaims("seller"))}`);
+    expect(sellerRole.status).toBe(401);
+  });
 
-    const seller = signJwt(validClaims("seller"));
-    const denied = await request(app)
+  it("lets a normal user act as buyer, and only admins reach admin routes", async () => {
+    const user = signJwt(validClaims("user"));
+    const created = await request(app)
       .post("/api/trade/deal/offers")
-      .set("Authorization", `Bearer ${seller}`)
-      .set("Idempotency-Key", "wrong-role")
-      .send({
-        sellerUserId: "seller-2",
-        productName: "Basket",
-        price: 250,
-      });
-    expect(denied.status).toBe(403);
-    expect(denied.body.error).toBe("FORBIDDEN");
+      .set("Authorization", `Bearer ${user}`)
+      .set("Idempotency-Key", "role-check")
+      .send({ productName: "Basket", price: 250 });
+    expect(created.status).not.toBe(403);
+    const adminRoute = await request(app)
+      .get("/api/trade/deal/admin/reports")
+      .set("Authorization", `Bearer ${user}`);
+    expect(adminRoute.status).toBe(403);
+  });
+
+  it("uses real tokens by default and refuses stub login in production", async () => {
+    delete process.env.AUTH_MODE;
+    const fake = await request(app)
+      .get("/api/trade/deal/offers/not-a-uuid")
+      .set("Authorization", "Bearer buyer-1:both");
+    expect(fake.status).toBe(401);
+    process.env.AUTH_MODE = "stub";
+    process.env.NODE_ENV = "production";
+    const prod = await request(app)
+      .get("/api/trade/deal/offers/not-a-uuid")
+      .set("Authorization", "Bearer buyer-1:both");
+    expect(prod.status).toBe(500);
   });
 
   it("keeps the existing stub bearer format and accepts the both role", async () => {
@@ -109,7 +139,7 @@ describe("authentication modes", () => {
   });
 
   it("reports incomplete JWT configuration explicitly", async () => {
-    process.env.JWT_SECRET = "";
+    process.env.AUTH_JWT_SECRET = "";
     const response = await request(app)
       .get("/api/trade/deal/offers/not-a-uuid")
       .set("Authorization", `Bearer ${signJwt(validClaims())}`);

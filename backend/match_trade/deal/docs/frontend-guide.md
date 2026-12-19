@@ -11,15 +11,14 @@ documented operation. The TypeScript contract is generated from
 Send `Authorization: Bearer <token>` on every route except `/health`,
 `/ready`, and `/safety-tips`.
 
-- Local stub mode (`AUTH_MODE=stub`, the default) accepts
+- Real login: the shared Part 2 token (HS256) with `sub`, `role` (`user` or
+  `admin`), `iss` = `sapna-sach`, and a future `exp`. A normal `user` can both
+  buy and sell. This is the default.
+- Local stub mode (`AUTH_MODE=stub`, tests and demos only) accepts
   `<userId>:buyer`, `<userId>:seller`, `<userId>:both`, or `<userId>:admin`.
-- JWT mode (`AUTH_MODE=jwt`) expects an HS256 token with `sub`, `role`, and a
-  future `exp`. Roles are `buyer`, `seller`, `both`, and `admin`; `both` may
-  perform buyer and seller actions but is not an administrator. The optional
-  `JWT_ISSUER` must match the token's `iss`.
 
-Use the role required by an operation: buyers create offers and B2B requests;
-sellers accept offers and manage seller FAQs/quotes; either party can use
+Buyers create offers and B2B requests; the offer's seller accepts it (checked
+by user id, not by role); either party can use
 chat, translation, and sales-agent routes; administrative queues require
 `admin`. Participant ownership is checked in addition to the role. Never
 place a real JWT secret or bearer token in source control or client-side

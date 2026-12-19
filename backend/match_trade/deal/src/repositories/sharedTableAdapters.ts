@@ -1,4 +1,5 @@
 import { Prisma, PrismaClient } from "@prisma/client";
+import { partTwoContactPhone } from "./part2Contact";
 import {
   parseVerificationLevel,
   type VerificationLevel,
@@ -6,13 +7,21 @@ import {
 
 export interface SharedTableSqlClient {
   query<T>(statement: Prisma.Sql): Promise<T[]>;
+  /** Plain-SQL form, used only to hand Part 2's own functions a `db`. */
+  queryUnsafe?<T>(sql: string, params?: unknown[]): Promise<T[]>;
 }
+
+/** Part 2's `getContactPhone(db, userId)` from backend/shared/src/contact.ts. */
+export type PartTwoDb = { query<T = any>(sql: string, params?: unknown[]): Promise<T[]> };
+export type ContactPhoneLookup = (
+  db: PartTwoDb,
+  userId: string,
+) => Promise<string | null>;
 
 export interface SharedShop {
   id: string;
   userId: string;
   verificationLevel: VerificationLevel | null;
-  contactPhone: string | null;
 }
 
 export interface SharedNeed {
@@ -33,17 +42,15 @@ function mapShop(value: unknown): SharedShop {
   if (
     !isRecord(value) ||
     typeof value.id !== "string" ||
-    typeof value.user_id !== "string" ||
-    !isValidVerificationValue(value.verification_level) ||
-    (value.contact_phone !== null && typeof value.contact_phone !== "string")
+    typeof value.ownerId !== "string" ||
+    !isValidVerificationValue(value.verificationLevel)
   ) {
     throw new Error("Shared shops row has an invalid shape");
   }
   return {
     id: value.id,
-    userId: value.user_id,
-    verificationLevel: parseVerificationLevel(value.verification_level),
-    contactPhone: value.contact_phone,
+    userId: value.ownerId,
+    verificationLevel: parseVerificationLevel(value.verificationLevel),
   };
 }
 
@@ -58,25 +65,30 @@ function mapOwnedRow(value: unknown): SharedNeed | SharedListing {
   return { id: value.id, userId: value.user_id };
 }
 
-// verification_level is a whole number from 0 to 4 (null when not set).
+// "verificationLevel" is a whole number from 0 to 4 (null when not set).
 // Postgres may return it as a number, a bigint or text, so all three are read.
 function isValidVerificationValue(value: unknown): boolean {
   return value === null || parseVerificationLevel(value) !== null;
 }
 
 function mapVerificationLevel(value: unknown): VerificationLevel | null {
-  if (!isRecord(value) || !isValidVerificationValue(value.verification_level)) {
+  if (!isRecord(value) || !isValidVerificationValue(value.verificationLevel)) {
     throw new Error("Shared shop verification row has an invalid shape");
   }
-  return parseVerificationLevel(value.verification_level);
+  return parseVerificationLevel(value.verificationLevel);
 }
 
 export class SharedTableAdapters {
-  constructor(private readonly client: SharedTableSqlClient) {}
+  // The phone comes only from Part 2's getContactPhone, passed in as
+  // `phoneLookup`. Without it (or without queryUnsafe) no phone is ever shared.
+  constructor(
+    private readonly client: SharedTableSqlClient,
+    private readonly phoneLookup?: ContactPhoneLookup,
+  ) {}
 
   async findShopByUserId(userId: string): Promise<SharedShop | null> {
     const rows = await this.client.query<unknown>(
-      Prisma.sql`SELECT id, user_id, verification_level, contact_phone FROM shops WHERE user_id = ${userId} LIMIT 1`,
+      Prisma.sql`SELECT id, "ownerId", "verificationLevel" FROM shops WHERE "ownerId" = ${userId} AND status IS DISTINCT FROM 'deleted' LIMIT 1`,
     );
     return rows[0] === undefined ? null : mapShop(rows[0]);
   }
@@ -95,17 +107,22 @@ export class SharedTableAdapters {
     return rows[0] === undefined ? null : mapOwnedRow(rows[0]);
   }
 
-  // Returns null when the shop is missing, deleted, or has no opted-in phone.
-  // Callers must then share nothing and must not fail.
+  // Returns null whenever Part 2 says so (owner has not opted in, phone not
+  // verified, shop or account deleted). Never cached: the owner can switch
+  // sharing off at any time. Callers must then share nothing and not fail.
   async getContactPhone(userId: string): Promise<string | null> {
-    const shop = await this.findShopByUserId(userId);
-    const phone = shop?.contactPhone?.trim();
-    return phone ? phone : null;
+    const queryUnsafe = this.client.queryUnsafe?.bind(this.client);
+    if (!this.phoneLookup || !queryUnsafe) return null;
+    const phone = await this.phoneLookup(
+      { query: (sql, params) => queryUnsafe(sql, params) },
+      userId,
+    );
+    return phone && phone.trim() ? phone.trim() : null;
   }
 
   async getVerificationLevel(shopId: string): Promise<VerificationLevel | null> {
     const rows = await this.client.query<unknown>(
-      Prisma.sql`SELECT verification_level FROM shops WHERE id = ${shopId} LIMIT 1`,
+      Prisma.sql`SELECT "verificationLevel" FROM shops WHERE id = ${shopId} AND status IS DISTINCT FROM 'deleted' LIMIT 1`,
     );
     return rows[0] === undefined ? null : mapVerificationLevel(rows[0]);
   }
@@ -117,13 +134,18 @@ class PrismaSharedTableSqlClient implements SharedTableSqlClient {
   query<T>(statement: Prisma.Sql): Promise<T[]> {
     return this.prisma.$queryRaw<T[]>(statement);
   }
+
+  queryUnsafe<T>(sql: string, params: unknown[] = []): Promise<T[]> {
+    return this.prisma.$queryRawUnsafe<T[]>(sql, ...params);
+  }
 }
 
 export function createSharedTableAdaptersFromEnv(
   prisma: PrismaClient,
+  phoneLookup: ContactPhoneLookup | undefined = partTwoContactPhone,
 ): SharedTableAdapters | undefined {
   if (process.env.USE_SHARED_TABLES?.toLowerCase() !== "true") {
     return undefined;
   }
-  return new SharedTableAdapters(new PrismaSharedTableSqlClient(prisma));
+  return new SharedTableAdapters(new PrismaSharedTableSqlClient(prisma), phoneLookup);
 }

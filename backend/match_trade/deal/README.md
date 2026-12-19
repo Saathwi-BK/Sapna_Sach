@@ -44,9 +44,7 @@ in the environment and run `docker compose up --build`. It applies migrations
 before starting the service. See [docs/deploy.md](./docs/deploy.md) for variable
 names and [docs/ci-example.yml](./docs/ci-example.yml) for a CI proposal.
 
-Offer routes are under `/api/trade/deal`. Authentication defaults to the local stub (`AUTH_MODE=stub`), which expects
-`Authorization: Bearer <userId>:buyer|seller|both|admin`. Set `AUTH_MODE=jwt`
-and configure `JWT_SECRET` to verify HS256 tokens; `JWT_ISSUER` is optional.
+Offer routes are under `/api/trade/deal`. Authentication uses the shared Part 2 token by default (`AUTH_MODE=jwt`, `AUTH_JWT_SECRET`, issuer `sapna-sach`, roles `user` and `admin`). The fake `Authorization: Bearer <userId>:buyer|seller|both|admin` login works only with `AUTH_MODE=stub` (tests and demos); see `docs/auth-contract.md`.
 See [docs/auth-contract.md](./docs/auth-contract.md) for claims and role rules.
 The seller accepts or rejects a buyer's offer. Phone details are withheld until
 acceptance, then returned only to a deal participant through acceptance or the
@@ -138,7 +136,7 @@ The complete OpenAPI 3.1 document is at `docs/openapi.yaml`.
 ## Endpoint list
 
 All routes below are under `/api/trade/deal`. Protected routes use
-`Authorization: Bearer <userId>:buyer|seller|admin`.
+`Authorization: Bearer <token>`.
 
 | Method | Path | Access / purpose |
 | --- | --- | --- |

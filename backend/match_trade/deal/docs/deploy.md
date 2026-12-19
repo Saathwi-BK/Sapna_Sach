@@ -1,11 +1,12 @@
 # Deployment variables
 
 - `PORT`
+- `PUSH_ENABLED`
 - `DATABASE_URL`
 - `POSTGRES_PASSWORD`
 - `CORS_ORIGINS`
 - `AUTH_MODE`
-- `JWT_SECRET`
+- `AUTH_JWT_SECRET` (same value as Part 2; share privately)
 - `JWT_ISSUER`
 - `USE_SHARED_TABLES`
 - `GOOGLE_TRANSLATE_API_KEY`

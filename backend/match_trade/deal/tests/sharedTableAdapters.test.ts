@@ -8,6 +8,7 @@ import {
 class MockReadOnlySqlClient implements SharedTableSqlClient {
   readonly queries: Prisma.Sql[] = [];
   readonly responses: unknown[][] = [];
+  queryUnsafe?: <T>(sql: string, params?: unknown[]) => Promise<T[]>;
 
   async query<T>(statement: Prisma.Sql): Promise<T[]> {
     this.queries.push(statement);
@@ -18,16 +19,18 @@ class MockReadOnlySqlClient implements SharedTableSqlClient {
 describe("shared-table read adapters", () => {
   it("uses parameterized read-only queries for shops, needs, and listings", async () => {
     const client = new MockReadOnlySqlClient();
-    const adapters = new SharedTableAdapters(client);
+    const adapters = new SharedTableAdapters(client, async (db, id) => {
+      const rows = await db.query<{ phone: string }>("SELECT 1", [id]);
+      return rows[0]?.phone ?? null;
+    });
+    client.queryUnsafe = async <T>() => [{ phone: "+15551234567" }] as T[];
     const injectedId = "user' OR 1=1 --";
     const shopRow = {
       id: "shop-1",
-      user_id: injectedId,
-      verification_level: 4,
-      contact_phone: "+15551234567",
+      ownerId: injectedId,
+      verificationLevel: 4,
     };
     client.responses.push(
-      [shopRow],
       [shopRow],
       [{ id: "need-1", user_id: injectedId }],
       [{ id: "listing-1", user_id: injectedId }],
@@ -56,6 +59,8 @@ describe("shared-table read adapters", () => {
     expect(client.queries.every((query) => query.values.includes(injectedId))).toBe(
       true,
     );
+    expect(client.queries[0].sql).toContain('"ownerId"');
+    expect(client.queries[0].sql).toContain("deleted");
     expect(client.queries.map((query) => query.sql).join(" ")).toContain(
       "find_needs",
     );
@@ -68,5 +73,16 @@ describe("shared-table read adapters", () => {
     const adapters = new SharedTableAdapters(new MockReadOnlySqlClient());
     await expect(adapters.findNeedById("missing")).resolves.toBeNull();
     await expect(adapters.getContactPhone("missing")).resolves.toBeNull();
+  });
+});
+
+describe("contact phone without Part 2's function", () => {
+  it("shares nothing when no lookup is connected or Part 2 returns null", async () => {
+    const none = new SharedTableAdapters(new MockReadOnlySqlClient());
+    await expect(none.getContactPhone("user-1")).resolves.toBeNull();
+    const client = new MockReadOnlySqlClient();
+    client.queryUnsafe = async <T>() => [] as T[];
+    const optedOut = new SharedTableAdapters(client, async () => null);
+    await expect(optedOut.getContactPhone("user-1")).resolves.toBeNull();
   });
 });

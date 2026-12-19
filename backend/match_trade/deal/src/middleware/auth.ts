@@ -14,7 +14,12 @@ declare global {
   }
 }
 
-const roles: UserRole[] = ["buyer", "seller", "both", "admin"];
+// Part 2 tokens carry only role "user" or "admin". There is no buyer or seller
+// role in the token: any signed-in user may buy and sell. Who owns a shop is
+// decided from the data (shops."ownerId" = sub), and offers, chats and deals
+// already check the user id against the people involved.
+const tokenRoles: Record<string, UserRole> = { user: "both", admin: "admin" };
+const defaultIssuer = "sapna-sach";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -54,17 +59,16 @@ function parseJwt(token: string, secret: string): AuthenticatedUser | null {
       typeof userId !== "string" ||
       !userId.trim() ||
       typeof role !== "string" ||
-      !roles.includes(role as UserRole) ||
+      !Object.hasOwn(tokenRoles, role) ||
       typeof claims.exp !== "number" ||
       !Number.isFinite(claims.exp) ||
       claims.exp <= now ||
       (typeof claims.nbf === "number" && claims.nbf > now) ||
-      (process.env.JWT_ISSUER !== undefined &&
-        claims.iss !== process.env.JWT_ISSUER)
+      claims.iss !== (process.env.JWT_ISSUER ?? defaultIssuer)
     ) {
       return null;
     }
-    return { userId, role: role as UserRole };
+    return { userId, role: tokenRoles[role] };
   } catch {
     return null;
   }
@@ -82,8 +86,13 @@ export const authenticate: RequestHandler = (
   response: Response,
   next: NextFunction,
 ) => {
-  const mode = process.env.AUTH_MODE ?? "stub";
-  if (mode !== "stub" && mode !== "jwt") {
+  // Real tokens are the default. The fake "<id>:<role>" login only works when
+  // AUTH_MODE=stub is set on purpose, and never when NODE_ENV=production.
+  const mode = process.env.AUTH_MODE ?? "jwt";
+  if (
+    (mode !== "stub" && mode !== "jwt") ||
+    (mode === "stub" && process.env.NODE_ENV === "production")
+  ) {
     response.status(500).json({
       error: "AUTH_CONFIGURATION_ERROR",
       message: "Authentication mode is not configured correctly",
@@ -111,7 +120,8 @@ export const authenticate: RequestHandler = (
     return;
   }
 
-  const secret = process.env.JWT_SECRET;
+  // Same secret value as Part 2 (AUTH_JWT_SECRET); JWT_SECRET is the old name.
+  const secret = process.env.AUTH_JWT_SECRET ?? process.env.JWT_SECRET;
   if (!secret || secret.length < 32) {
     response.status(500).json({
       error: "AUTH_CONFIGURATION_ERROR",

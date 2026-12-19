@@ -2,8 +2,8 @@
  * Shop verification level, as defined by Part 2: a whole number from 0 to 4.
  * 0 = nothing verified, 4 = fully verified.
  *
- * The labels below are plain-language placeholders. Update them if Part 2
- * defines different meanings for levels 1 to 3.
+ * Meaning (from Part 2): 0 none, 1 phone verified, 2 live work shown,
+ * 3 business proof, 4 government ID.
  */
 export type VerificationLevel = 0 | 1 | 2 | 3 | 4;
 
@@ -46,13 +46,13 @@ export function verificationLabel(level: VerificationLevel | null): string {
     case 0:
       return "not verified";
     case 1:
-      return "just started verification";
+      return "phone verified";
     case 2:
-      return "partly verified";
+      return "live work shown";
     case 3:
-      return "mostly verified";
+      return "business proof shown";
     case 4:
-      return "fully verified";
+      return "fully verified (government ID)";
   }
 }
 

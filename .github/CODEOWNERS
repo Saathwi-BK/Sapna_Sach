@@ -1,0 +1,10 @@
+# Who reviews which folder. The last matching line wins.
+# Part 1's frontend lives at the repo root (src/, public/, index.html), so Part 1 is the default owner.
+# Listing two owners on shared/ means either one can approve. To REQUIRE both, a repo admin
+# must add a GitHub ruleset.
+
+*                       @hirounak-s7s
+/backend/build_grow/    @Pushty123
+/backend/match_trade/   @Saathwi-BK
+/backend/shared/        @Pushty123 @Saathwi-BK
+/.github/CODEOWNERS     @Pushty123 @Saathwi-BK @hirounak-s7s

@@ -28,3 +28,22 @@ def health():
         return {"status": "ok", "postgis": row[0]}
 from maps import router as maps_router
 app.include_router(maps_router)
+
+from alerts import router as alerts_router
+app.include_router(alerts_router)
+from area_scan import router as area_scan_router
+app.include_router(area_scan_router)
+from custom_orders import router as custom_orders_router
+app.include_router(custom_orders_router)
+from event_bundles import router as event_bundles_router
+app.include_router(event_bundles_router)
+from favourites import router as favourites_router
+app.include_router(favourites_router)
+from group_buys import router as group_buys_router
+app.include_router(group_buys_router)
+from new_and_nearby import router as new_and_nearby_router
+app.include_router(new_and_nearby_router)
+from prices import router as prices_router
+app.include_router(prices_router)
+from suppliers import router as suppliers_router
+app.include_router(suppliers_router)

@@ -4,13 +4,14 @@ import { DealServiceError } from "../services/dealService";
 import { prismaClient } from "../repositories/prismaClient";
 
 /**
- * Lists for the app's Orders, Offers and Disputes screens: everything the signed-in user
+ * Lists for the app's Orders, Offers, Chats and Disputes screens: everything the signed-in user
  * is part of, newest first (at most 50). Read only.
  */
 export interface MyActivity {
   offers(userId: string): Promise<unknown[]>;
   deals(userId: string): Promise<unknown[]>;
   disputes(userId: string): Promise<unknown[]>;
+  chats(userId: string): Promise<unknown[]>;
 }
 
 export function createPrismaMyActivity(prisma = prismaClient): MyActivity {
@@ -56,6 +57,22 @@ export function createPrismaMyActivity(prisma = prismaClient): MyActivity {
         doneAt: d.doneAt,
       }));
     },
+    async chats(userId) {
+      const rows = await prisma.dealChat.findMany({
+        where: { OR: [{ participantOneUserId: userId }, { participantTwoUserId: userId }] },
+        orderBy: { createdAt: "desc" },
+        take: 50,
+        include: { messages: { orderBy: { createdAt: "desc" }, take: 1, select: { text: true, senderUserId: true, createdAt: true } } },
+      });
+      return rows.map((c) => ({
+        id: c.id,
+        otherUserId: c.participantOneUserId === userId ? c.participantTwoUserId : c.participantOneUserId,
+        offerId: c.offerId,
+        needId: c.needId,
+        lastMessage: c.messages[0] ?? null,
+        createdAt: c.createdAt,
+      }));
+    },
     async disputes(userId) {
       const rows = await prisma.dealDispute.findMany({
         where: { deal: { OR: [{ buyerUserId: userId }, { sellerUserId: userId }] } },
@@ -83,7 +100,7 @@ function asyncRoute(handler: (request: Request, response: Response) => Promise<v
 export function createMyActivityRouter(activity: MyActivity) {
   const router = Router();
   router.use(authenticate);
-  for (const kind of ["offers", "deals", "disputes"] as const) {
+  for (const kind of ["offers", "deals", "disputes", "chats"] as const) {
     router.get(
       `/me/${kind}`,
       asyncRoute(async (request, response) => {

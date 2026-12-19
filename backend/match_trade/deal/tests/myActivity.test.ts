@@ -9,6 +9,7 @@ describe("my offers, deals and disputes lists", () => {
     async offers(userId) { seen.push(`offers:${userId}`); return [{ id: "o1" }]; },
     async deals(userId) { seen.push(`deals:${userId}`); return [{ id: "d1" }]; },
     async disputes(userId) { seen.push(`disputes:${userId}`); return []; },
+    async chats(userId) { seen.push(`chats:${userId}`); return [{ id: "c1" }]; },
   };
   const app = createApp(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, fake);
 
@@ -18,7 +19,8 @@ describe("my offers, deals and disputes lists", () => {
     expect(offers.body).toEqual({ offers: [{ id: "o1" }] });
     expect((await request(app).get("/api/trade/deal/me/deals").set("Authorization", "Bearer seller-1:seller")).body).toEqual({ deals: [{ id: "d1" }] });
     expect((await request(app).get("/api/trade/deal/me/disputes").set("Authorization", "Bearer buyer-1:buyer")).body).toEqual({ disputes: [] });
-    expect(seen).toEqual(["offers:buyer-1", "deals:seller-1", "disputes:buyer-1"]);
+    expect((await request(app).get("/api/trade/deal/me/chats").set("Authorization", "Bearer buyer-1:buyer")).body).toEqual({ chats: [{ id: "c1" }] });
+    expect(seen).toEqual(["offers:buyer-1", "deals:seller-1", "disputes:buyer-1", "chats:buyer-1"]);
   });
 
   it("needs sign-in", async () => {

@@ -78,6 +78,8 @@ function mapVerificationLevel(value: unknown): VerificationLevel | null {
   return parseVerificationLevel(value.verificationLevel);
 }
 
+// Part 2 and Half A ids are uuid columns; Prisma sends values as text, and
+// Postgres has no uuid = text operator. Every id comparison is done as text.
 export class SharedTableAdapters {
   // The phone comes only from Part 2's getContactPhone, passed in as
   // `phoneLookup`. Without it (or without queryUnsafe) no phone is ever shared.
@@ -88,21 +90,21 @@ export class SharedTableAdapters {
 
   async findShopByUserId(userId: string): Promise<SharedShop | null> {
     const rows = await this.client.query<unknown>(
-      Prisma.sql`SELECT id, "ownerId", "verificationLevel" FROM shops WHERE "ownerId" = ${userId} AND status IS DISTINCT FROM 'deleted' LIMIT 1`,
+      Prisma.sql`SELECT id::text AS id, "ownerId"::text AS "ownerId", "verificationLevel" FROM shops WHERE "ownerId"::text = ${userId} AND status IS DISTINCT FROM 'deleted' LIMIT 1`,
     );
     return rows[0] === undefined ? null : mapShop(rows[0]);
   }
 
   async findNeedById(needId: string): Promise<SharedNeed | null> {
     const rows = await this.client.query<unknown>(
-      Prisma.sql`SELECT id, user_id FROM find_needs WHERE id = ${needId} LIMIT 1`,
+      Prisma.sql`SELECT id::text AS id, user_id FROM find_needs WHERE id::text = ${needId} LIMIT 1`,
     );
     return rows[0] === undefined ? null : mapOwnedRow(rows[0]);
   }
 
   async findListingById(listingId: string): Promise<SharedListing | null> {
     const rows = await this.client.query<unknown>(
-      Prisma.sql`SELECT id, user_id FROM find_listings WHERE id = ${listingId} LIMIT 1`,
+      Prisma.sql`SELECT id::text AS id, user_id FROM find_listings WHERE id::text = ${listingId} LIMIT 1`,
     );
     return rows[0] === undefined ? null : mapOwnedRow(rows[0]);
   }
@@ -120,9 +122,11 @@ export class SharedTableAdapters {
     return phone && phone.trim() ? phone.trim() : null;
   }
 
+  // Half B's "shopId" is the seller's user id (Part 2 allows one shop per user);
+  // the real shops.id is accepted too.
   async getVerificationLevel(shopId: string): Promise<VerificationLevel | null> {
     const rows = await this.client.query<unknown>(
-      Prisma.sql`SELECT "verificationLevel" FROM shops WHERE id = ${shopId} AND status IS DISTINCT FROM 'deleted' LIMIT 1`,
+      Prisma.sql`SELECT "verificationLevel" FROM shops WHERE (id::text = ${shopId} OR "ownerId"::text = ${shopId}) AND status IS DISTINCT FROM 'deleted' LIMIT 1`,
     );
     return rows[0] === undefined ? null : mapVerificationLevel(rows[0]);
   }
@@ -144,7 +148,12 @@ export function createSharedTableAdaptersFromEnv(
   prisma: PrismaClient,
   phoneLookup: ContactPhoneLookup | undefined = partTwoContactPhone,
 ): SharedTableAdapters | undefined {
-  if (process.env.USE_SHARED_TABLES?.toLowerCase() !== "true") {
+  // On in production unless switched off; off elsewhere unless switched on.
+  // Without it, shops, requests and phone numbers are never read from the
+  // real Part 2 / Half A tables, so a live deployment must have it on.
+  const flag = process.env.USE_SHARED_TABLES?.trim().toLowerCase();
+  const on = flag ? flag === "true" : process.env.NODE_ENV === "production";
+  if (!on) {
     return undefined;
   }
   return new SharedTableAdapters(new PrismaSharedTableSqlClient(prisma), phoneLookup);

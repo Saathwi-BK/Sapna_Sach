@@ -35,6 +35,7 @@ function parseCreateOfferInput(body: unknown): CreateOfferInput | null {
     productName: z.string().trim().min(1).max(160),
     price: z.number().finite().positive(),
     currency: z.string().regex(/^[A-Z]{3}$/).optional(),
+    needId: z.string().uuid().optional(),
   }).safeParse(body);
   return parsed.success ? parsed.data : null;
 }
@@ -76,6 +77,7 @@ export function createDealRouter(dealService: DealService) {
         productName: offer.productName,
         price: offer.price,
         currency: offer.currency,
+        needId: offer.needId ?? null,
         status: offer.status,
         warning: offer.warning,
         createdAt: offer.createdAt,
@@ -105,6 +107,7 @@ export function createDealRouter(dealService: DealService) {
         productName: offer.productName,
         price: offer.price,
         currency: offer.currency,
+        needId: offer.needId ?? null,
         status: offer.status,
         warning: offer.warning,
         createdAt: offer.createdAt,

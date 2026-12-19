@@ -28,6 +28,7 @@ function toOfferRecord(offer: DealOffer): OfferRecord {
     price: offer.price.toString(),
     currency: offer.currency,
     idempotencyKey: offer.idempotencyKey,
+    needId: offer.needId,
     status: offer.status,
     createdAt: offer.createdAt,
   };
@@ -174,5 +175,11 @@ export function createPrismaDealService() {
     sharedTables?.getContactPhone.bind(sharedTables) ?? getContactPhone,
     createShopStatsService(new PrismaShopStatsRepository(prisma)),
     createNotificationService(new PrismaNotificationRepository(prisma)),
+    sharedTables
+      ? async (needId) => {
+          const need = await sharedTables.findNeedById(needId);
+          return need ? { userId: need.userId } : null;
+        }
+      : undefined,
   );
 }

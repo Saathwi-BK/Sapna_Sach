@@ -31,6 +31,8 @@ export interface CreateOfferInput {
   price: number;
   currency?: string;
   idempotencyKey?: string;
+  /** Optional: the buyer's own request (Half A find_needs.id) this offer is for. */
+  needId?: string;
 }
 
 export interface OfferRecord {
@@ -41,6 +43,7 @@ export interface OfferRecord {
   price: string;
   currency: string;
   idempotencyKey?: string | null;
+  needId?: string | null;
   status: DealOfferStatus;
   createdAt: Date;
 }
@@ -117,6 +120,12 @@ export class DealServiceError extends Error {
   }
 }
 
+/**
+ * Owner of a Half A request: undefined when shared tables are off (cannot check),
+ * null when the request does not exist.
+ */
+export type NeedOwnerLookup = (needId: string) => Promise<{ userId: string } | null | undefined>;
+
 // Returns null when the owner has not opted in to sharing a phone number.
 export type ContactPhoneProvider = (
   userId: string,
@@ -127,6 +136,7 @@ export function createDealService(
   getContactPhone: ContactPhoneProvider,
   statsUpdater?: ShopStatsUpdater,
   notifications?: NotificationSender,
+  findNeedOwner?: NeedOwnerLookup,
 ): DealService {
   function warningForFlag(flag: StoredRiskFlag | null): string | null {
     if (!flag) return null;
@@ -183,6 +193,15 @@ export function createDealService(
         );
       }
 
+      if (input.needId !== undefined) {
+        // An offer can only be linked to the buyer's own request, so a deal
+        // closes the right request on the Wanted board.
+        const owner = await findNeedOwner?.(input.needId);
+        if (owner === null || (owner && owner.userId !== actor.userId)) {
+          throw new DealServiceError(400, "INVALID_NEED", "needId must be one of your own requests");
+        }
+      }
+
       const idempotencyKey = input.idempotencyKey?.trim();
       if (idempotencyKey !== undefined) {
         if (!idempotencyKey || idempotencyKey.length > 128) {
@@ -201,7 +220,8 @@ export function createDealService(
             existing.sellerUserId === input.sellerUserId &&
             existing.productName === input.productName.trim() &&
             Number(existing.price) === input.price &&
-            existing.currency === (input.currency ?? "INR");
+            existing.currency === (input.currency ?? "INR") &&
+            (existing.needId ?? undefined) === input.needId;
           if (!sameRequest) {
             throw new DealServiceError(
               409,
@@ -227,6 +247,7 @@ export function createDealService(
         price: input.price.toFixed(2),
         currency: input.currency ?? "INR",
         idempotencyKey: idempotencyKey ?? null,
+        needId: input.needId ?? null,
       });
       const assessment = detectRisk(input.productName);
       if (assessment.risk !== "low" && repository.createRiskFlag) {

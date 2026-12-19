@@ -28,6 +28,7 @@ import type { SalesService } from "./services/salesService";
 import type { B2BService } from "./services/b2bService";
 import type { AnalyticsService } from "./services/analyticsService";
 import { safetyTips } from "./services/safetyService";
+import { createMyActivityRouter, createPrismaMyActivity, type MyActivity } from "./routes/myActivityRoutes";
 import { createRateLimiter } from "./middleware/rateLimit";
 import { checkDatabaseReady } from "./repositories/prismaClient";
 
@@ -42,6 +43,7 @@ export function createApp(
   b2bService: B2BService = createPrismaB2BService(),
   analyticsService: AnalyticsService = createPrismaAnalyticsService(),
   readyCheck: () => Promise<void> = checkDatabaseReady,
+  myActivity: MyActivity = createPrismaMyActivity(),
 ) {
   const app = express();
 
@@ -107,6 +109,7 @@ export function createApp(
   app.use("/api/trade/deal", createSalesRouter(salesService));
   app.use("/api/trade/deal", createB2BRouter(b2bService));
   app.use("/api/trade/deal", createAnalyticsRouter(analyticsService));
+  app.use("/api/trade/deal", createMyActivityRouter(myActivity));
 
   app.use((_request, response) => {
     response.status(404).json({

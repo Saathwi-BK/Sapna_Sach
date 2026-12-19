@@ -18,15 +18,38 @@ CREATE TABLE IF NOT EXISTS shops (
   badges jsonb NOT NULL DEFAULT '[]'
 );
 
--- NOT the real Half B table yet: Half B's deal_deals has buyer_user_id, seller_user_id,
--- done_at and no need link. Half A and Half B must agree this (see README).
+-- Same columns Half A reads from Half B's real tables
+-- (backend/match_trade/deal/prisma/schema.prisma). Half B creates the real ones.
+CREATE TABLE IF NOT EXISTS deal_offers (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  buyer_user_id text NOT NULL,
+  seller_user_id text NOT NULL,
+  product_name text NOT NULL,
+  price numeric(12,2) NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS deal_quotes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  seller_user_id text NOT NULL,
+  price numeric(12,2) NOT NULL,
+  notes varchar(1000),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS deal_chats (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  participant_one_user_id text NOT NULL,
+  participant_two_user_id text NOT NULL,
+  offer_id uuid,
+  need_id uuid,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS deal_deals (
-  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  need_id    uuid,
-  listing_id uuid,
-  buyer_id   text NOT NULL,
-  seller_id  text NOT NULL,
-  price      numeric(12,2),
-  status     text NOT NULL CHECK (status IN ('offered','accepted','done','cancelled')),
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  offer_id uuid UNIQUE,
+  quote_id uuid UNIQUE,
+  buyer_user_id text NOT NULL,
+  seller_user_id text NOT NULL,
+  accepted_at timestamptz NOT NULL DEFAULT now(),
+  done_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );

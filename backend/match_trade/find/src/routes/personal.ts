@@ -75,10 +75,10 @@ personalRouter.get(
   '/favourites',
   asyncHandler(async (req, res) => {
     const user = currentUser(req);
-    // Reads Half B's deal_deals (read only) to show the last finished deal with each favourite.
+    // Reads Half B's deal_deals (read only): last finished deal (done_at set) with each favourite.
     const rows = await query(
       `SELECT f.shop_id AS "shopId", s.name, s.category,
-              (SELECT max(d.created_at) FROM deal_deals d WHERE d.buyer_id = $1 AND d.seller_id = s.owner_id AND d.status = 'done') AS "lastDealAt"
+              (SELECT max(d.done_at) FROM deal_deals d WHERE d.buyer_user_id = $1 AND d.seller_user_id = s.owner_id AND d.done_at IS NOT NULL) AS "lastDealAt"
          FROM find_favourites f JOIN find_shops s ON s.id = f.shop_id
         WHERE f.user_id = $1 ORDER BY f.created_at DESC`,
       [user.id],
@@ -103,12 +103,18 @@ personalRouter.get(
     const user = currentUser(req);
     const shopId = z.string().min(1).parse(req.params.shopId);
     const deal = await queryOne<{ price: string | null; category: string | null; details: string | null; created_at: Date }>(
-      `SELECT d.price, coalesce(n.category, l.category) AS category, coalesce(n.details, l.title) AS details, d.created_at
-         FROM deal_deals d JOIN find_shops s ON s.owner_id = d.seller_id
-         LEFT JOIN find_needs n ON n.id = d.need_id
-         LEFT JOIN find_listings l ON l.id = d.listing_id
-        WHERE d.buyer_id = $1 AND s.id = $2 AND d.status = 'done'
-        ORDER BY d.created_at DESC LIMIT 1`,
+      // Half B: price and product come from the accepted offer (or a supplier quote); the need,
+      // if any, is linked through the chat that carried the offer.
+      `SELECT coalesce(o.price, q.price) AS price, coalesce(n.category, s.category) AS category,
+              coalesce(n.details, o.product_name, q.notes) AS details, d.done_at AS created_at
+         FROM deal_deals d JOIN find_shops s ON s.owner_id = d.seller_user_id
+         LEFT JOIN deal_offers o ON o.id = d.offer_id
+         LEFT JOIN deal_quotes q ON q.id = d.quote_id
+         LEFT JOIN LATERAL (
+           SELECT fn.category, fn.details FROM deal_chats c JOIN find_needs fn ON fn.id = c.need_id
+            WHERE c.offer_id = d.offer_id ORDER BY c.created_at DESC LIMIT 1) n ON true
+        WHERE d.buyer_user_id = $1 AND s.id = $2 AND d.done_at IS NOT NULL
+        ORDER BY d.done_at DESC LIMIT 1`,
       [user.id, shopId],
     );
     if (!deal) throw new HttpError(404, 'no_past_deal_with_this_seller');

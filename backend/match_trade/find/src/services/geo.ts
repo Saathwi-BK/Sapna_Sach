@@ -17,5 +17,9 @@ export const roundDistance = (m: number): number => Math.round(m / 100) * 100;
 /** Common pagination: small caps on purpose ("match, not catalogue"). */
 export const limitParam = (max: number, def: number) => z.coerce.number().int().min(1).max(max).default(def);
 
-/** SQL fragment: a need that has no accepted/done deal in Half B's table (read only). */
-export const OPEN_NEED_SQL = `NOT EXISTS (SELECT 1 FROM deal_deals d WHERE d.need_id = n.id AND d.status IN ('accepted','done'))`;
+/**
+ * SQL fragment: a need with no deal yet in Half B's tables (read only). Half B links a deal to a
+ * need through its chat: deal_chats.need_id -> deal_chats.offer_id -> deal_deals.offer_id.
+ * A row in deal_deals means the offer was accepted (accepted_at is always set).
+ */
+export const OPEN_NEED_SQL = `NOT EXISTS (SELECT 1 FROM deal_chats c JOIN deal_deals d ON d.offer_id = c.offer_id WHERE c.need_id = n.id)`;

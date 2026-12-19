@@ -37,7 +37,7 @@ listingsRouter.post(
     const alerts = await query<{ id: string; user_id: string; category: string | null; keywords: string[]; max_price: string | null; distance_m: number | null; radius_m: number }>(
       `SELECT a.id, a.user_id, a.category, a.keywords, a.max_price, a.radius_m,
               CASE WHEN a.geog IS NULL OR l.geog IS NULL THEN NULL ELSE ST_Distance(a.geog, l.geog) END AS distance_m
-         FROM find_alerts a LEFT JOIN find_shop_locations l ON l.shop_id = $1
+         FROM find_alerts a LEFT JOIN find_shop_points l ON l.shop_id = $1
         WHERE a.active AND a.user_id <> $2 AND (a.category IS NULL OR a.category = $3)`,
       [seller.shopId, seller.id, b.category],
     );
@@ -78,7 +78,7 @@ listingsRouter.get(
          FROM find_listings fl
          JOIN find_shops s ON s.id = fl.shop_id
          LEFT JOIN find_listing_meta lm ON lm.listing_id = fl.id
-         LEFT JOIN find_shop_locations loc ON loc.shop_id = fl.shop_id
+         LEFT JOIN find_shop_points loc ON loc.shop_id = fl.shop_id
         WHERE fl.status = 'active'
           AND ($3::text IS NULL OR fl.title ILIKE '%' || $3 || '%')
           AND ($4::text IS NULL OR fl.category = $4)
@@ -143,6 +143,6 @@ listingsRouter.put(
        ON CONFLICT (shop_id) DO UPDATE SET geog = EXCLUDED.geog, updated_at = now()`,
       [seller.shopId, approx(b.lat), approx(b.lng)],
     );
-    res.json({ shopId: seller.shopId, lat: approx(b.lat), lng: approx(b.lng), note: 'Stored rounded to about 100 m' });
+    res.json({ shopId: seller.shopId, lat: approx(b.lat), lng: approx(b.lng), note: 'Stored rounded to about 100 m. Used only until the shop sets its area in Part 2 (PUT /api/build/shop/location), which then wins.' });
   }),
 );

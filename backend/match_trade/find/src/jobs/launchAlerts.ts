@@ -9,7 +9,7 @@ export async function runLaunchAlerts(): Promise<number> {
   const rows = await query<{ shop_id: string; name: string; category: string; alert_id: string; user_id: string }>(
     `SELECT s.id AS shop_id, s.name, s.category, a.id AS alert_id, a.user_id
        FROM find_shops s
-       JOIN find_shop_locations l ON l.shop_id = s.id
+       JOIN find_shop_points l ON l.shop_id = s.id
        JOIN find_alerts a ON a.active AND a.geog IS NOT NULL
                          AND (a.category IS NULL OR a.category = s.category)
                          AND ST_DWithin(a.geog, l.geog, a.radius_m)

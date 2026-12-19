@@ -6,7 +6,7 @@ import { explainPrice, pickNewAndNearby, scoreMatches, suggestSuppliers, summari
 import type { AreaStats, PriceRange } from '../ai/index.js';
 import { query, queryOne } from '../db.js';
 import { HttpError, asyncHandler } from '../http.js';
-import { approx, lat, limitParam, lng, pointSql, radiusKm } from '../services/geo.js';
+import { approx, lat, limitParam, lng, pointSql, radiusKm, OPEN_NEED_SQL } from '../services/geo.js';
 import { findCandidates } from '../services/matching.js';
 
 export const nearbyRouter = Router();
@@ -17,7 +17,7 @@ async function pins(latV: number, lngV: number, radiusM: number, where: string, 
   const rows = await query<{ shop_id: string; name: string; category: string; created_at: Date; dist: number; plat: number; plng: number }>(
     `SELECT s.id AS shop_id, s.name, s.category, s.created_at, ST_Distance(l.geog, ${pointSql('$1', '$2')}) AS dist,
             ST_Y(l.geog::geometry) AS plat, ST_X(l.geog::geometry) AS plng
-       FROM find_shops s JOIN find_shop_locations l ON l.shop_id = s.id
+       FROM find_shops s JOIN find_shop_points l ON l.shop_id = s.id
       WHERE ST_DWithin(l.geog, ${pointSql('$1', '$2')}, $3) AND s.kind = 'retail' ${where}
       ORDER BY dist LIMIT ${limit}`,
     [latV, lngV, radiusM, ...params],
@@ -45,7 +45,7 @@ nearbyRouter.get(
           .map((m) => m.candidate)
       : candidates.slice(0, q.limit);
     const coords = await query<{ shop_id: string; plat: number; plng: number }>(
-      `SELECT shop_id, ST_Y(geog::geometry) AS plat, ST_X(geog::geometry) AS plng FROM find_shop_locations WHERE shop_id = ANY($1)`,
+      `SELECT shop_id, ST_Y(geog::geometry) AS plat, ST_X(geog::geometry) AS plng FROM find_shop_points WHERE shop_id = ANY($1)`,
       [ranked.map((r) => r.shopId)],
     );
     const byId = new Map(coords.map((c) => [c.shop_id, c]));
@@ -104,7 +104,7 @@ nearbyRouter.get(
     const rows = await query<{ shop_id: string; name: string; category: string; created_at: Date; dist: number; imps: number }>(
       `SELECT s.id AS shop_id, s.name, s.category, s.created_at, ST_Distance(l.geog, ${pointSql('$1', '$2')}) AS dist,
               coalesce(e.impressions, 0) AS imps
-         FROM find_shops s JOIN find_shop_locations l ON l.shop_id = s.id
+         FROM find_shops s JOIN find_shop_points l ON l.shop_id = s.id
          LEFT JOIN find_exposure e ON e.shop_id = s.id AND e.week_start = $4::date
         WHERE ST_DWithin(l.geog, ${pointSql('$1', '$2')}, $3) AND s.kind = 'retail'
           AND s.created_at > now() - interval '30 days' AND ($5::text IS NULL OR s.category = $5)
@@ -167,7 +167,7 @@ async function priceRange(latV: number, lngV: number, radiusM: number, category:
             percentile_cont(0.5)  WITHIN GROUP (ORDER BY fl.price) AS median,
             percentile_cont(0.75) WITHIN GROUP (ORDER BY fl.price) AS p75,
             max(fl.price) AS max
-       FROM find_listings fl JOIN find_shop_locations l ON l.shop_id = fl.shop_id
+       FROM find_listings fl JOIN find_shop_points l ON l.shop_id = fl.shop_id
       WHERE fl.status = 'active' AND fl.category = $4 AND ST_DWithin(l.geog, ${pointSql('$1', '$2')}, $3)`,
     [latV, lngV, radiusM, category],
   );
@@ -199,12 +199,12 @@ nearbyRouter.get(
     const radiusM = q.radiusKm * 1000;
     const shops = await queryOne<{ competitors: string; new_month: string }>(
       `SELECT count(*) AS competitors, count(*) FILTER (WHERE s.created_at > now() - interval '30 days') AS new_month
-         FROM find_shops s JOIN find_shop_locations l ON l.shop_id = s.id
+         FROM find_shops s JOIN find_shop_points l ON l.shop_id = s.id
         WHERE s.kind = 'retail' AND ST_DWithin(l.geog, ${pointSql('$1', '$2')}, $3) AND ($4::text IS NULL OR s.category = $4)`,
       [q.lat, q.lng, radiusM, q.category ?? null],
     );
     const demand = await queryOne<{ buyers: string; open_needs: string }>(
-      `SELECT count(DISTINCT n.buyer_id) AS buyers, count(*) FILTER (WHERE NOT (SELECT EXISTS (SELECT 1 FROM deal_deals d WHERE d.need_id = n.id AND d.status IN ('accepted','done')))) AS open_needs
+      `SELECT count(DISTINCT n.buyer_id) AS buyers, count(*) FILTER (WHERE ${OPEN_NEED_SQL}) AS open_needs
          FROM find_needs n JOIN find_need_meta m ON m.need_id = n.id
         WHERE n.created_at > now() - interval '30 days' AND ST_DWithin(m.geog, ${pointSql('$1', '$2')}, $3) AND ($4::text IS NULL OR n.category = $4)`,
       [q.lat, q.lng, radiusM, q.category ?? null],
@@ -214,7 +214,7 @@ nearbyRouter.get(
          SELECT n.category, count(*) AS needs FROM find_needs n JOIN find_need_meta m ON m.need_id = n.id
           WHERE n.created_at > now() - interval '30 days' AND ST_DWithin(m.geog, ${pointSql('$1', '$2')}, $3) GROUP BY n.category),
        sell_c AS (
-         SELECT s.category, count(*) AS sellers FROM find_shops s JOIN find_shop_locations l ON l.shop_id = s.id
+         SELECT s.category, count(*) AS sellers FROM find_shops s JOIN find_shop_points l ON l.shop_id = s.id
           WHERE s.kind = 'retail' AND ST_DWithin(l.geog, ${pointSql('$1', '$2')}, $3) GROUP BY s.category)
        SELECT need_c.category, need_c.needs, coalesce(sell_c.sellers, 0) AS sellers
          FROM need_c LEFT JOIN sell_c USING (category)

@@ -86,6 +86,10 @@ if (existsSync(dotenv)) {
     if (m && m[2]) ai[m[1]] = m[2].replace(/^["']|["']$/g, '');
   }
 }
+// Say plainly whether the real AI (and Google search) is on. Never print the key itself.
+say(ai.GEMINI_API_KEY
+  ? 'Gemini key found in backend/.env: AI help and Google internet search are ON.'
+  : 'No GEMINI_API_KEY in backend/.env: AI shows samples, internet search uses Wikipedia.');
 
 const common = {
   NODE_ENV: 'development',

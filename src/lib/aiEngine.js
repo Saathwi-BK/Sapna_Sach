@@ -147,21 +147,23 @@ export async function extractBuyerNeed(text, fallbackCity = 'Chennai', lang = 'h
   await new Promise((r) => setTimeout(r, 600));
   const lower = text.toLowerCase();
 
-  let item = 'Eggless Celebration Cake';
-  if (lower.includes('pickle') || lower.includes('अचार') || lower.includes('ஊறுகாய்')) item = 'Homemade Pickles';
+  let item = '';
+  if (lower.includes('cake') || lower.includes('केक')) item = 'Cake';
+  else if (lower.includes('pickle') || lower.includes('अचार') || lower.includes('ஊறுகாய்')) item = 'Homemade Pickles';
   else if (lower.includes('saree') || lower.includes('blouse') || lower.includes('साड़ी')) item = 'Saree & Tailoring';
   else if (lower.includes('decor') || lower.includes('wedding') || lower.includes('शादी')) item = 'Event Decoration';
 
   const qtyMatch = text.match(/(\d+)\s*(people|guests|kg|boxes|jars|लोग|பேர்|জন)?/i);
-  const qty = qtyMatch ? qtyMatch[0].trim() : '20 people';
+  const qty = qtyMatch ? qtyMatch[0].trim() : '';
 
-  let date = 'Saturday';
-  if (lower.includes('sunday') || lower.includes('रविवार')) date = 'Sunday';
+  let date = '';
+  if (lower.includes('saturday') || lower.includes('शनिवार')) date = 'Saturday';
+  else if (lower.includes('sunday') || lower.includes('रविवार')) date = 'Sunday';
   else if (lower.includes('friday') || lower.includes('शुक्रवार')) date = 'Friday';
   else if (lower.includes('tomorrow') || lower.includes('कल')) date = 'Tomorrow';
 
   const budgetMatch = text.match(/₹?\s*(\d{3,5})/);
-  const budget = budgetMatch ? `₹${budgetMatch[1]}` : '₹1,200';
+  const budget = budgetMatch ? `₹${budgetMatch[1]}` : '';
 
   return {
     item,

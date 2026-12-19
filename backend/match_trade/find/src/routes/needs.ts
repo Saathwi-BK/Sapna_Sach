@@ -78,6 +78,18 @@ export async function createNeed(userId: string, body: z.infer<typeof createBody
   };
 }
 
+/** Reads what a buyer said (rules, plus the AI model when configured) without saving anything.
+ *  Fields that were not said stay empty, so the app never shows invented values. */
+needsRouter.post(
+  '/needs/read',
+  asyncHandler(async (req, res) => {
+    currentUser(req);
+    const { text } = z.object({ text: z.string().min(3).max(1000) }).parse(req.body);
+    const n = await extractNeed(text);
+    res.json({ category: n.category, budget: n.budget, area: n.area, neededBy: n.neededBy, quantity: n.quantity, occasion: n.occasion, missing: n.missing, source: n.source });
+  }),
+);
+
 needsRouter.post(
   '/needs',
   asyncHandler(async (req, res) => {

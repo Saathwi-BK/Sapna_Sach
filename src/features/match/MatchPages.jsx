@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  ArrowLeftRight,
   CalendarHeart,
   Check,
   Package,
@@ -10,7 +9,6 @@ import {
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
-import { DEMO_SUPPLIERS } from '../../data/demoData';
 import { extractBuyerNeed } from '../../lib/aiEngine';
 import { currentPosition, deal, find } from '../../lib/api';
 import { mapSeller } from '../../lib/liveSync';
@@ -18,9 +16,7 @@ import { Breadcrumbs, buildBreadcrumbJsonLd } from '../../components/seo/Breadcr
 import { Seo } from '../../components/seo/Seo';
 import {
   AIBox,
-  DemoDataChip,
   EmptyState,
-  EstimateChip,
   InlineSpeak,
   PageHeader,
   PrimaryButton,
@@ -58,7 +54,7 @@ export function TalkToFindPage() {
     }
   };
 
-  const [query, setQuery] = useState('Eggless cake for 20 people, Saturday, Chennai');
+  const [query, setQuery] = useState('');
   const [extracting, setExtracting] = useState(false);
   const [aiStatus, setAiStatus] = useState('loading');
   const [extracted, setExtracted] = useState(null);
@@ -67,19 +63,32 @@ export function TalkToFindPage() {
     setExtracting(true);
     setAiStatus('loading');
     try {
-      const chips = await extractBuyerNeed(
-        textToUse || query,
-        state.user?.city || 'Chennai',
-        state.lang
-      );
+      const text = (textToUse || query).trim();
+      // Only what the person actually said; anything not said stays empty (never invented).
+      let chips;
+      if (isLiveUser) {
+        const n = await find.post('/needs/read', { text });
+        chips = {
+          what: n.category && n.category !== 'other' ? t(`ui.cat.${n.category}`) : '',
+          qty: n.quantity ? String(n.quantity) : '',
+          when: n.neededBy || '',
+          budget: n.budget ? `₹${n.budget}` : '',
+          area: n.area || state.user?.city || '',
+        };
+      } else {
+        const d = await extractBuyerNeed(text, state.user?.city || '', state.lang);
+        chips = { what: d.item, qty: d.qty, when: d.date, budget: d.budget, area: d.city };
+      }
       setAiStatus('success');
       setExtracted(chips);
     } catch {
       setAiStatus('error');
+      showToast(t('ui.need.readError'), 'error');
     } finally {
       setExtracting(false);
     }
   };
+  const wantsToStart = /how to start|kaise shuru|कैसे शुरू|start (a|my) (business|work)|सामान|material|supplies|raw/i.test(query);
 
   const crumbs = [
     { label: t('breadcrumbs.home'), to: '/home' },
@@ -114,8 +123,17 @@ export function TalkToFindPage() {
               'Handloom cotton saree',
             ]}
             onSubmit={(val) => handleAnalyze(val)}
-            submitLabel="Understand my need"
+            submitLabel={t('ui.need.understand')}
           />
+          {wantsToStart && (
+            <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%', background: '#fff8e6' }}>
+              <span>{t('ui.need.startHint')}</span>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <SecondaryButton compact onClick={() => navigate('/start')}>{t('ui.need.goStart')}</SecondaryButton>
+                <SecondaryButton compact icon={Package} onClick={() => navigate('/match/supplier')}>{t('ui.need.supplierHint')}</SecondaryButton>
+              </div>
+            </div>
+          )}
 
           {!extracted && query.trim() && (
             <PrimaryButton icon={Search} loading={extracting} onClick={() => handleAnalyze(query)}>
@@ -127,9 +145,7 @@ export function TalkToFindPage() {
         {extracting && (
           <AIProgress
             steps={[
-              'Understanding what you need…',
-              'Looking nearby…',
-              'Choosing the best 3…',
+              t('ui.need.step1'),
             ]}
             status={aiStatus}
             onRetry={() => handleAnalyze(query)}
@@ -139,7 +155,7 @@ export function TalkToFindPage() {
         {extracted && !extracting && (
           <AIBox
             title={t('match.understanding')}
-            speakText={`${extracted.item}, ${extracted.qty}, ${extracted.date}, ${extracted.budget}, ${extracted.city}`}
+            speakText={Object.values(extracted).filter(Boolean).join(', ')}
           >
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
               {Object.entries(extracted).map(([k, v]) => (
@@ -148,16 +164,17 @@ export function TalkToFindPage() {
                   className="ss-chip ss-chip-saffron"
                   style={{ display: 'inline-flex', gap: 6, cursor: 'text' }}
                 >
-                  <span style={{ opacity: 0.7, fontSize: 'var(--fs-caption)', fontWeight: 500 }}>{k}:</span>
+                  <span style={{ opacity: 0.7, fontSize: 'var(--fs-caption)', fontWeight: 500 }}>{t(`ui.need.${k}`)}:</span>
                   <input
                     value={v}
+                    placeholder={t('ui.need.notSaid')}
                     onChange={(e) => setExtracted({ ...extracted, [k]: e.target.value })}
                     style={{
                       border: 'none',
                       background: 'transparent',
                       fontWeight: 700,
                       color: 'var(--indigo-900)',
-                      width: Math.max(58, String(v).length * 9),
+                      width: Math.max(90, String(v).length * 9),
                       fontSize: 'var(--fs-caption)',
                       padding: 0,
                     }}
@@ -165,6 +182,9 @@ export function TalkToFindPage() {
                 </label>
               ))}
             </div>
+            {Object.values(extracted).some((v) => !v) && (
+              <p style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-700)', marginBottom: 8 }}>{t('ui.need.fillHint')}</p>
+            )}
             <PrimaryButton icon={Sparkles} loading={finding} onClick={handleFind}>
               {t('match.findBtn')}
             </PrimaryButton>
@@ -283,186 +303,160 @@ export function MatchResultsPage() {
 }
 
 export function EventBundlePage() {
-  const { state, showToast, t } = useApp();
-  const [eventInput, setEventInput] = useState('Wedding for 100 guests in Chennai');
-  const [sent, setSent] = useState(false);
+  const { t, isLiveUser, showToast } = useApp();
+  const navigate = useNavigate();
+  const [eventInput, setEventInput] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [bundle, setBundle] = useState(null);
 
-  const categories = [
-    { role: 'Cake & Sweets', seller: state.sellers[0], est: 3500 },
-    { role: 'Catering & Snacks', seller: state.sellers[3] || state.sellers[1], est: 6500 },
-    { role: 'Flower Decoration', seller: state.sellers[4] || state.sellers[2], est: 4500 },
-    { role: 'Return Gift Pickles', seller: state.sellers[1], est: 3000 },
-  ];
-
-  const [swapped, setSwapped] = useState({});
-  const totalEst = categories.reduce((acc, c) => acc + c.est, 0);
+  // Real plan from Half A: splits the event into parts and finds real sellers nearby for each part.
+  const plan = async () => {
+    if (eventInput.trim().length < 5) return showToast(t('ui.ev.tellUs'));
+    setBusy(true);
+    try {
+      const pos = await currentPosition();
+      const out = await find.post('/event-bundles', { text: eventInput.trim(), lat: pos.lat, lng: pos.lng });
+      setBundle(out.bundle);
+    } catch (e) {
+      showToast(e?.message || t('ui.ev.error'), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div>
       <Seo title={`${t('bundle.title')} | Sapne Sach`} canonicalPath="/match/event-bundle" noindex />
       <PageHeader title={t('bundle.title')} subtitle={t('bundle.subtitle')} backTo="/match" />
       <div className="page-pad">
-        <div className="ss-card">
-          <MicButton value={eventInput} onChange={setEventInput} compact />
-        </div>
-
-        {categories.map((cat) => {
-          const altIdx = swapped[cat.role] ? 1 : 0;
-          const activeSeller = altIdx ? state.sellers[(state.sellers.indexOf(cat.seller) + 1) % state.sellers.length] : cat.seller;
-          return (
-            <div key={cat.role} className="ss-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-              <div>
-                <span className="ss-chip ss-chip-indigo" style={{ minHeight: 26, fontSize: 'var(--fs-caption)' }}>{cat.role}</span>
-                <h3 style={{ margin: '6px 0 2px', fontSize: 'var(--fs-body)' }}>{activeSeller?.shopName}</h3>
-                <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>Est. ₹{cat.est.toLocaleString()}</span>
-              </div>
-              <button
-                type="button"
-                className="ss-chip"
-                onClick={() => setSwapped((prev) => ({ ...prev, [cat.role]: !prev[cat.role] }))}
-              >
-                <ArrowLeftRight size={15} /> Swap
-              </button>
-            </div>
-          );
-        })}
-
-        <div className="ss-card" style={{ background: 'var(--saffron-100)', borderColor: '#F59E0B', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <strong>{t('bundle.estTotal')}: ₹{(totalEst - 1500).toLocaleString()} – ₹{(totalEst + 2000).toLocaleString()}</strong>
-            <EstimateChip />
+        {!isLiveUser ? (
+          <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <span>{t('ui.ev.signIn')}</span>
+            <PrimaryButton onClick={() => navigate('/signin?mode=email&next=/match/event-bundle')}>{t('ui.signin.title')}</PrimaryButton>
           </div>
-          <PrimaryButton
-            icon={Check}
-            disabled={sent}
-            onClick={() => {
-              setSent(true);
-              showToast(t('bundle.sentAll'));
-            }}
-          >
-            {sent ? t('bundle.sentAll') : t('bundle.sendAll')}
-          </PrimaryButton>
-        </div>
+        ) : (
+          <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <span>{t('ui.ev.tellUs')}</span>
+            <MicButton value={eventInput} onChange={setEventInput} compact placeholder={t('ui.ev.placeholder')} />
+            <PrimaryButton icon={Sparkles} loading={busy} onClick={plan}>{t('ui.ev.plan')}</PrimaryButton>
+          </div>
+        )}
+
+        {bundle && (
+          <>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {bundle.eventType && <span className="ss-chip ss-chip-indigo">{bundle.eventType}</span>}
+              {bundle.guests && <span className="ss-chip">{t('ui.ev.guests', { n: bundle.guests })}</span>}
+              {bundle.eventDate && <span className="ss-chip">{bundle.eventDate}</span>}
+              {bundle.budget && <span className="ss-chip">{t('ui.need.budget')}: ₹{Number(bundle.budget).toLocaleString('en-IN')}</span>}
+            </div>
+            {bundle.parts.map((p) => (
+              <div key={p.category + p.label} className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+                  <span className="ss-chip ss-chip-indigo" style={{ minHeight: 26 }}>{t(`ui.cat.${p.category}`) !== `ui.cat.${p.category}` ? t(`ui.cat.${p.category}`) : p.label}</span>
+                  {p.estimate !== null && (
+                    <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-700)' }}>
+                      {t('ui.ev.estimate', { n: Number(p.estimate).toLocaleString('en-IN') })}
+                      {p.estimateIsGuess ? ` (${t('ui.ev.guess')})` : ''}
+                    </span>
+                  )}
+                </div>
+                {p.matches.length === 0 ? (
+                  <span style={{ color: 'var(--ink-500)' }}>{t('ui.ev.noSeller')}</span>
+                ) : (
+                  p.matches.map((m) => (
+                    <div key={m.shopId} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+                      <span style={{ display: 'flex', flexDirection: 'column' }}>
+                        <strong>{m.name}</strong>
+                        <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-700)' }}>
+                          {t('ui.ev.km', { n: (m.approxDistanceM / 1000).toFixed(1) })}
+                          {m.priceFrom ? ` · ${t('ui.ev.from', { n: m.priceFrom })}` : ''}
+                        </span>
+                      </span>
+                      <button type="button" className="ss-chip" onClick={() => navigate(`/shop/${m.shopId}`)}>{t('ui.ev.viewShop')}</button>
+                    </div>
+                  ))
+                )}
+              </div>
+            ))}
+            <div className="ss-card" style={{ background: 'var(--saffron-100)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <strong>{t('ui.ev.total')}: ₹{Number(bundle.quote.estimatedTotal || 0).toLocaleString('en-IN')}</strong>
+              <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-700)' }}>
+                {bundle.parts.some((p) => p.estimateIsGuess) ? t('ui.ev.noteGuess') : t('ui.ev.noteReal')}
+              </span>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
 }
 
 export function SupplierMatchPage() {
-  const { showToast, t } = useApp();
-  const [needText, setNeedText] = useState('50 cake boxes by Friday');
-  const [compareMode, setCompareMode] = useState(false);
-  const [requestedIds, setRequestedIds] = useState([]);
+  const { state, t, isLiveUser, showToast } = useApp();
+  const navigate = useNavigate();
+  const [needText, setNeedText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState(null);
+  const hasShop = isLiveUser && state.user?.hasShop;
+
+  // Real suppliers registered on Sapne Sach near the seller (Half A). Nothing is invented.
+  const search = async () => {
+    setBusy(true);
+    try {
+      const pos = await currentPosition();
+      const q = new URLSearchParams({ lat: pos.lat, lng: pos.lng, radiusKm: 15, limit: 20 });
+      if (needText.trim()) q.set('buys', needText.trim().slice(0, 80));
+      setRes(await find.get(`/nearby/suppliers?${q}`));
+    } catch (e) {
+      showToast(e?.message || t('ui.sup.error'), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div>
       <Seo title={`${t('supplier.title')} | Sapne Sach`} canonicalPath="/match/supplier" noindex />
-      <PageHeader
-        title={t('supplier.title')}
-        backTo="/match"
-        rightSlot={<DemoDataChip simulated />}
-      />
+      <PageHeader title={t('supplier.title')} backTo="/match" />
       <div className="page-pad">
-        <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <p style={{ fontWeight: 700, color: 'var(--indigo-900)' }}>{t('supplier.prompt')}</p>
-          <MicButton
-            value={needText}
-            onChange={setNeedText}
-            suggestions={['50 cake boxes by Friday', '100 glass pickle jars 500g', '20m cotton fabric roll']}
-            compact
-          />
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            <span className="ss-chip ss-chip-saffron">Item: Cake boxes</span>
-            <span className="ss-chip ss-chip-saffron">Qty: 50</span>
-            <span className="ss-chip ss-chip-saffron">Deadline: Friday</span>
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 style={{ fontSize: 'var(--fs-h2)' }}>3 Local Suppliers</h2>
-          <button
-            type="button"
-            className={`ss-chip ${compareMode ? 'ss-chip-indigo' : ''}`}
-            onClick={() => setCompareMode((v) => !v)}
-          >
-            {t('supplier.compare')}
-          </button>
-        </div>
-
-        {compareMode ? (
-          <div className="ss-card" style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-caption)' }}>
-              <thead>
-                <tr style={{ borderBottom: '2px solid var(--line)', textAlign: 'left' }}>
-                  <th style={{ padding: 8 }}>Supplier</th>
-                  <th style={{ padding: 8 }}>Per box</th>
-                  <th style={{ padding: 8 }}>Delivery</th>
-                  <th style={{ padding: 8 }}>Min qty</th>
-                </tr>
-              </thead>
-              <tbody>
-                {DEMO_SUPPLIERS.map((s) => (
-                  <tr
-                    key={s.id}
-                    style={{
-                      borderBottom: '1px solid var(--line)',
-                      background: s.bestValue ? 'var(--saffron-100)' : 'transparent',
-                    }}
-                  >
-                    <td style={{ padding: 8, fontWeight: 700 }}>
-                      {s.name} {s.bestValue ? '⭐' : ''}
-                    </td>
-                    <td style={{ padding: 8 }}>₹{s.unitPrice}</td>
-                    <td style={{ padding: 8 }}>{s.deliveryTime}</td>
-                    <td style={{ padding: 8 }}>{s.minOrder}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        {!hasShop ? (
+          <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <span>{t('ui.sup.needShop')}</span>
+            <PrimaryButton onClick={() => navigate(isLiveUser ? '/onboarding/shop' : '/signin?mode=email&next=/match/supplier')}>
+              {isLiveUser ? t('ui.acc.startMyShop') : t('ui.signin.title')}
+            </PrimaryButton>
           </div>
         ) : (
-          DEMO_SUPPLIERS.map((s) => {
-            const requested = requestedIds.includes(s.id);
-            return (
-              <div
-                key={s.id}
-                className="ss-card"
-                style={{
-                  borderColor: s.bestValue ? 'var(--saffron-500)' : 'var(--line)',
-                  borderWidth: s.bestValue ? 2 : 1,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 8,
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {s.bestValue && <span className="ss-chip ss-chip-saffron">{t('supplier.bestOption')}</span>}
-                    <DemoDataChip simulated />
+          <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <p style={{ fontWeight: 700, color: 'var(--indigo-900)' }}>{t('supplier.prompt')}</p>
+            <MicButton value={needText} onChange={setNeedText} compact placeholder={t('ui.sup.placeholder')} />
+            <PrimaryButton icon={Search} loading={busy} onClick={search}>{t('ui.sup.find')}</PrimaryButton>
+          </div>
+        )}
+
+        {res && (
+          <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {res.suppliers?.length ? (
+              <>
+                {res.suppliers.map((s) => (
+                  <div key={s.shopId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <span style={{ display: 'flex', flexDirection: 'column' }}>
+                      <strong>{s.name}</strong>
+                      <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-700)' }}>{t('ui.ev.km', { n: (s.approxDistanceM / 1000).toFixed(1) })}</span>
+                    </span>
+                    <button type="button" className="ss-chip" onClick={() => navigate(`/shop/${s.shopId}`)}>{t('ui.ev.viewShop')}</button>
                   </div>
-                  <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>{s.distanceKm} km</span>
-                </div>
-                <h3 style={{ margin: 0, color: 'var(--indigo-900)' }}>{s.name}</h3>
-                <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500 }}>{s.whyMatch}</p>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-caption)', fontWeight: 700 }}>
-                  <span style={{ color: 'var(--indigo-700)' }}>{s.quoteRange}</span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <Truck size={16} /> {s.deliveryTime}
-                  </span>
-                </div>
-                <PrimaryButton
-                  compact
-                  disabled={requested}
-                  onClick={() => {
-                    setRequestedIds((prev) => [...prev, s.id]);
-                    showToast(`Simulated quote requested from ${s.name}. Reply: ₹${s.unitPrice}/box ready!`);
-                  }}
-                >
-                  {requested ? 'Quote received (Simulated): Ready!' : t('supplier.requestQuote')}
-                </PrimaryButton>
-              </div>
-            );
-          })
+                ))}
+                <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-500)' }}>{t('ui.sup.contactNote')}</span>
+              </>
+            ) : (
+              <>
+                <span>{t('ui.sup.none')}</span>
+                <SecondaryButton compact onClick={() => navigate('/near-me')}>{t('ui.near.title')}</SecondaryButton>
+              </>
+            )}
+          </div>
         )}
       </div>
     </div>

@@ -605,5 +605,8 @@
   "ui.sup.needShop": "Supplier search is for shop owners. Open your shop first (it takes a minute).",
   "ui.sup.none": "No suppliers on Sapne Sach near you for this yet. Try the map on Near me for wholesale shops around you.",
   "ui.sup.contactNote": "Contact goes through the app. Phone numbers are not shown.",
-  "ui.sup.error": "Could not search suppliers right now."
+  "ui.sup.error": "Could not search suppliers right now.",
+  "ui.web.labelWiki": "From Wikipedia. Please check before you rely on it.",
+  "ui.web.wikiNote": "These are Wikipedia articles (in English) about events and places. Exact dates for this year may not be there. For a written answer with dates, the app owner can add the Gemini key.",
+  "ui.web.read": "Read more"
 }

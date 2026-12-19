@@ -66,6 +66,8 @@ export function createAi(llm: Llm, log: AiLog, budget: AiBudget = async () => {}
       catch (e) { console.error('AI speakText failed:', (e as Error).message); throw new AiError('Read aloud is not available right now.'); }
       finally { await log({ userId, action: 'speakText', model: llm.model, sample: llm.sample, ok }); }
     },
+    /** True when a real model with Google Search is configured. */
+    canWebSearch: !llm.sample && !!llm.search,
     /** Internet search (Gemini + Google Search). Needs a real key; the answer is marked as from the internet. */
     async webSearch(userId: string, question: string, area: string, language: string) {
       if (llm.sample || !llm.search) throw new AiError('Internet search needs the Gemini key on the server.');

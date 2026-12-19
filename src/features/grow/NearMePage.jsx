@@ -372,9 +372,24 @@ function AskInternet({ area, category, askNow }) {
       )}
       {result && !result.error && (
         <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--indigo-50, #eef2ff)', borderRadius: 12, padding: 12 }}>
-          <span className="ss-chip" style={{ alignSelf: 'flex-start' }}><Globe size={14} /> {t('ui.web.label')}</span>
+          <span className="ss-chip" style={{ alignSelf: 'flex-start' }}><Globe size={14} /> {result.provider === 'wikipedia' ? t('ui.web.labelWiki') : t('ui.web.label')}</span>
+          {result.provider === 'wikipedia' ? (
+            <>
+              {result.results?.length ? result.results.map((r) => (
+                <div key={r.url} style={{ background: 'var(--white)', borderRadius: 10, padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <strong>{r.title}</strong>
+                  {r.snippet && <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-700)' }}>{r.snippet}…</span>}
+                  <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="ss-chip" style={{ alignSelf: 'flex-start' }}>
+                    <ExternalLink size={14} /> {t('ui.web.read')}
+                  </a>
+                </div>
+              )) : <span>{t('ui.web.nothing')}</span>}
+              <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-500)' }}>{t('ui.web.wikiNote')}</span>
+            </>
+          ) : (
           <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{result.answer || t('ui.web.nothing')}</div>
-          {result.sources?.length > 0 && (
+          )}
+          {result.provider !== 'wikipedia' && result.sources?.length > 0 && (
             <>
               <strong style={{ fontSize: 'var(--fs-caption)' }}>{t('ui.web.sources')}</strong>
               {result.sources.map((src) => (

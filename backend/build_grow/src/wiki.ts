@@ -1,0 +1,51 @@
+// Free backup for "Search the internet" when no Gemini key is set: Wikipedia's public search API
+// (no key needed). It returns real articles with links; it does not write an answer or invent dates.
+// Content is CC BY-SA; we show the title, a short snippet and a link back to the article.
+
+const UA = 'SapneSach/1.0 (small business helper app)';
+const cache = new Map<string, { at: number; value: WikiResult[] }>();
+const HOUR = 3600_000;
+
+export type WikiResult = { title: string; url: string; snippet: string };
+
+const STOP = new Set(['the', 'in', 'of', 'and', 'or', 'for', 'to', 'a', 'an', 'with', 'where', 'who', 'what', 'this', 'that', 'my', 'me', 'near', 'next', 'month', 'months', 'can', 'sell', 'well', 'buys', 'bulk', 'dates', 'upcoming', 'coming', 'up']);
+
+/** The searches to try, best first. Hindi/Tamil/... questions fall back to area + festival words. */
+export function wikiQueries(question: string, area: string): string[] {
+  const words = (question.match(/[A-Za-z]{3,}/g) ?? []).map((w) => w.toLowerCase()).filter((w) => !STOP.has(w));
+  const place = area.trim() || (question.match(/\b(Bengaluru|Bangalore|Mysuru|Mysore|Chennai|Mumbai|Delhi|Kolkata|Jaipur|Lucknow|Hyderabad|Pune)\b/i)?.[0] ?? '');
+  const out: string[] = [];
+  const topic = words.filter((w) => w !== place.toLowerCase());
+  if (topic.length >= 1) out.push([place, ...topic.slice(0, 5)].filter(Boolean).join(' '));
+  if (place) out.push(`${place} festival`, `${place} fair OR exhibition OR market OR utsav OR habba`);
+  else if (!out.length) out.push('festivals of India');
+  return [...new Set(out)];
+}
+
+function clean(html: string) {
+  return html.replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#0*39;/g, "'").replace(/&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+}
+
+export async function wikiSearch(doFetch: typeof fetch, question: string, area: string): Promise<WikiResult[]> {
+  const key = `${question}|${area}`.toLowerCase();
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < HOUR) return hit.value;
+  const seen = new Set<string>();
+  const results: WikiResult[] = [];
+  for (const q of wikiQueries(question, area)) {
+    const url = `https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&utf8=1&srlimit=6&srsearch=${encodeURIComponent(q)}`;
+    const r = await doFetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+    if (!r.ok) throw new Error(`Wikipedia search failed (${r.status})`);
+    const d = (await r.json()) as { query?: { search?: { title: string; snippet: string }[] } };
+    for (const s of d.query?.search ?? []) {
+      if (seen.has(s.title) || /^(Bengaluru|Bangalore|Mysuru|Mysore|Chennai|Mumbai|Delhi|Kolkata|Jaipur|Lucknow|Hyderabad|Pune|India|Karnataka)$/i.test(s.title)) continue;
+      seen.add(s.title);
+      results.push({ title: s.title, url: `https://en.wikipedia.org/wiki/${encodeURIComponent(s.title.replace(/ /g, '_'))}`, snippet: clean(s.snippet).slice(0, 220) });
+    }
+    if (results.length >= 8) break;
+  }
+  const value = results.slice(0, 8);
+  if (cache.size > 300) cache.clear();
+  cache.set(key, { at: Date.now(), value });
+  return value;
+}

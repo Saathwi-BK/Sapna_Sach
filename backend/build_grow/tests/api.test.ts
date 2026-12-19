@@ -320,8 +320,22 @@ describe('stub mode', () => {
 
   it('searches the internet with sources only when a real model is set, and counts it against the AI limit', async () => {
     const t = (await login('+919000000322')).accessToken;
-    const none = await request(createApp(deps)).post('/api/build/nearby/search').set('authorization', `Bearer ${t}`).send({ question: 'craft fairs near me', area: 'Mysuru' });
-    expect(none.status).toBe(503); // sample model: no fake internet answers
+    // No Gemini key: free Wikipedia search instead. Real articles with links, no written answer.
+    const wikiAsked: string[] = [];
+    const wiki = (async (url: string) => {
+      wikiAsked.push(decodeURIComponent(String(url)));
+      return new Response(JSON.stringify({ query: { search: [
+        { title: 'Mysuru', snippet: 'city' },
+        { title: 'Mysore Dasara', snippet: 'The <span class="searchmatch">festival</span> of Mysuru' },
+      ] } }), { status: 200 });
+    }) as typeof fetch;
+    const none = (await request(createApp(makeDeps(config, db, deps.sms, storage, undefined, wiki))).post('/api/build/nearby/search')
+      .set('authorization', `Bearer ${t}`).send({ question: 'craft fairs near me', area: 'Mysuru' }).expect(200)).body.data;
+    expect(none.provider).toBe('wikipedia');
+    expect(none.answer).toBe('');
+    expect(none.results).toEqual([{ title: 'Mysore Dasara', url: 'https://en.wikipedia.org/wiki/Mysore_Dasara', snippet: 'The festival of Mysuru' }]);
+    expect(wikiAsked[0]).toContain('en.wikipedia.org/w/api.php');
+    expect(wikiAsked[0]).toContain('srsearch=Mysuru craft fairs');
     let seen = '';
     const webLlm: Llm = { model: 'paid', sample: false, async json() { return {}; }, async speak() { return { mime: 'audio/wav', data: Buffer.alloc(1) }; },
       async search(_sys, input) { seen = input; return { text: '1. Dasara crafts fair, Mysuru', sources: [{ title: 'Fair', url: 'https://fair.example' }, { title: 'Dup', url: 'https://fair.example' }, { title: 'Bad', url: 'javascript:alert(1)' }] }; } };

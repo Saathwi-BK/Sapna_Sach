@@ -5,6 +5,7 @@
   "description": "Sapne Sach — Your skill. Your dream. Your business.",
   "type": "module",
   "scripts": {
+    "local": "node tools/local-test/start-all.mjs",
     "dev": "vite",
     "build": "node scripts/check-alts.mjs && vite build && node scripts/prerender.mjs && node scripts/generate-discoverability.mjs",
     "analyze": "ANALYZE=1 vite build",

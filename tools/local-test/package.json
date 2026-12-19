@@ -1,0 +1,11 @@
+{
+  "name": "sapne-sach-local-test",
+  "private": true,
+  "type": "module",
+  "description": "Starts a local test database, all three backends and the app with one command.",
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-postgis": "^0.3.3",
+    "@electric-sql/pglite-socket": "^0.3.4"
+  }
+}

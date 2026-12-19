@@ -46,7 +46,9 @@ export function SecondaryButton({
 }
 
 export function DemoDataChip({ simulated = false }) {
-  const { t } = useApp();
+  const { t, isLiveUser } = useApp();
+  // Real accounts see real data: no "Demo data" label. "Simulated" features keep theirs.
+  if (isLiveUser && !simulated) return null;
   return (
     <span className="ss-chip ss-chip-demo">
       <Info size={13} aria-hidden="true" />

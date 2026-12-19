@@ -162,3 +162,6 @@ vite.config.ts.timestamp-*
 *.local
 bundle-stats.json
 stats.html
+
+# Local test database and its secrets (tools/local-test)
+tools/local-test/.data/

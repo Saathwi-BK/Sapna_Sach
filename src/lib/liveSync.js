@@ -165,7 +165,7 @@ export async function loadLiveState() {
   const [me, shop, sellers, listings, needs, offers, deals, favs] = await Promise.all([
     settle(build.get('/me')),
     settle(build.get('/shop')),
-    settle(find.get(`/map/sellers?${near}&limit=50`)),
+    settle(find.get(`/map/sellers?${near}&limit=30`)),
     settle(find.get(`/listings?${near}&limit=50`)),
     settle(find.get('/needs?scope=mine')),
     settle(deal.get('/me/offers')),

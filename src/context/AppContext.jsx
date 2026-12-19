@@ -336,6 +336,14 @@ export function AppProvider({ children }) {
         languages,
         status: 'published',
       });
+      // Where the shop is, so nearby buyers can find it. Part 2 shares only the rough area.
+      try {
+        const pos = await currentPosition();
+        const areaName = String(draft.city || state.user?.city || 'Nearby').replace(/[\d#/]/g, '').trim().slice(0, 60) || 'Nearby';
+        await build.put('/shop/location', { lat: pos.lat, lng: pos.lng, areaName: areaName.length >= 2 ? areaName : 'Nearby' });
+      } catch {
+        // location is optional: the shop still works, it just will not show in nearby search
+      }
       const price = Number(draft.price) || 0;
       // Part 2 keeps the shop page's items; Half A's copy is what buyers find nearby.
       await build.post('/shop/listings', { title: String(draft.title).slice(0, 100), category, price });

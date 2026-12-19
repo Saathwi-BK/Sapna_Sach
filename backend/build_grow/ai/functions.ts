@@ -78,6 +78,20 @@ export function createAi(llm: Llm, log: AiLog, budget: AiBudget = async () => {}
       catch (e) { console.error('AI speakText failed:', (e as Error).message); throw new AiError('Read aloud is not available right now.'); }
       finally { await log({ userId, action: 'speakText', model: llm.model, sample: llm.sample, ok }); }
     },
+    /** Free path: answer only from the given article texts (no web search needed). Null without a real model. */
+    async answerFromArticles(userId: string, question: string, area: string, language: string, articles: { title: string; text: string }[]) {
+      if (llm.sample || !articles.length) return null;
+      const lang = LANGUAGES.find(l => l.code === language)?.name ?? 'English';
+      const out = await run({
+        userId, action: 'answerFromArticles', verbatim: true,
+        task: `Answer the question in ${lang} using ONLY the articles given. List at most 6 relevant items as short lines: name, place, and when it usually happens (month or season) only if the article says so; otherwise write that the date is not given. Do not add anything that is not in the articles. If the articles do not answer the question, say that in one line.`,
+        shape: '{"answer": string}',
+        schema: z.object({ answer: str }),
+        input: { question, area, articles },
+        sample: { answer: '' },
+      });
+      return out.answer || null;
+    },
     /** True when a real model with Google Search is configured. */
     canWebSearch: !llm.sample && !!llm.search,
     /** Internet search (Gemini + Google Search). Needs a real key; the answer is marked as from the internet. */

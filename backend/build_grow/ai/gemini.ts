@@ -78,6 +78,7 @@ export function geminiLlm(key: string, model: string, ttsModel: string, doFetch:
   // free limit of 0). Search tries these too, and remembers the first one that worked.
   const searchModels = [...textModels, ...SEARCH_FALLBACKS.filter(f => !textModels.includes(f))];
   let searchWorked: string | null = null;
+  let searchBlockedUntil = 0;
   return {
     model, sample: false,
     async json(system, input, media) {
@@ -93,6 +94,7 @@ export function geminiLlm(key: string, model: string, ttsModel: string, doFetch:
     },
     async search(system, input) {
       // Grounding with Google Search: the model searches the web and cites the pages it used.
+      if (Date.now() < searchBlockedUntil) throw new BusyError('Gemini search returned 429 on every model earlier (not tried again for a few hours)');
       const order = searchWorked ? [searchWorked, ...searchModels.filter(m => m !== searchWorked)] : searchModels;
       const req = {
         systemInstruction: { parts: [{ text: system }] },
@@ -104,7 +106,10 @@ export function geminiLlm(key: string, model: string, ttsModel: string, doFetch:
         try { out = await once(m, req); searchWorked = m; break; }
         catch (e) { last = e as Error; if (!(e instanceof BusyError)) throw e; }
       }
-      if (!out) throw last;
+      if (!out) {
+        if (/ 429 /.test(last.message)) searchBlockedUntil = Date.now() + 6 * 3600_000; // free key without Google Search
+        throw last;
+      }
       const cand = out.candidates?.[0];
       const text = (cand?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('').trim();
       const sources = (cand?.groundingMetadata?.groundingChunks ?? [])

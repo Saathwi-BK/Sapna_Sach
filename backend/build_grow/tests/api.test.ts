@@ -344,6 +344,20 @@ describe('stub mode', () => {
       .set('authorization', `Bearer ${t2}`).send({ question: 'craft fairs near me', area: 'Mysuru' }).expect(200)).body.data;
     expect(fb.provider).toBe('wikipedia');
     expect(fb.googleError).toMatch(/key is not valid/);
+    // Free key: AI works but Google Search does not. The AI answers only from the Wikipedia articles.
+    let given = '';
+    const freeKey: Llm = { model: 'free', sample: false, async speak() { return { mime: 'audio/wav', data: Buffer.alloc(1) }; },
+      async json(_s, input) { given = input; return { answer: '1. Mysore Dasara, Mysuru, September or October' }; },
+      async search() { throw new Error('Gemini m returned 429 RESOURCE_EXHAUSTED'); } };
+    const wiki2 = (async (url: string) => String(url).includes('prop=extracts')
+      ? new Response(JSON.stringify({ query: { pages: { 1: { title: 'Mysore Dasara', extract: 'Held in September or October in Mysuru.' } } } }), { status: 200 })
+      : wiki(url as any)) as typeof fetch;
+    const t3 = t2; // reuse: logins per minute are limited
+    const fr = (await request(createApp(makeDeps(config, db, deps.sms, storage, freeKey, wiki2))).post('/api/build/nearby/search')
+      .set('authorization', `Bearer ${t3}`).send({ question: 'craft fairs near me', area: 'Mysuru' }).expect(200)).body.data;
+    expect(fr.answer).toBe('1. Mysore Dasara, Mysuru, September or October');
+    expect(fr.label).toMatch(/summarised by AI/);
+    expect(given).toContain('Held in September or October in Mysuru.');
     let seen = '';
     const webLlm: Llm = { model: 'paid', sample: false, async json() { return {}; }, async speak() { return { mime: 'audio/wav', data: Buffer.alloc(1) }; },
       async search(_sys, input) { seen = input; return { text: '1. Dasara crafts fair, Mysuru', sources: [{ title: 'Fair', url: 'https://fair.example' }, { title: 'Dup', url: 'https://fair.example' }, { title: 'Bad', url: 'javascript:alert(1)' }] }; } };

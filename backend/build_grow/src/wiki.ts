@@ -49,3 +49,14 @@ export async function wikiSearch(doFetch: typeof fetch, question: string, area: 
   cache.set(key, { at: Date.now(), value });
   return value;
 }
+
+/** Opening text of up to 5 articles (plain text), so the free AI can answer from them. */
+export async function wikiExtracts(doFetch: typeof fetch, titles: string[]): Promise<{ title: string; text: string }[]> {
+  const pick = titles.slice(0, 5);
+  if (!pick.length) return [];
+  const url = `https://en.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exlimit=5&format=json&redirects=1&titles=${encodeURIComponent(pick.join('|'))}`;
+  const r = await doFetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+  if (!r.ok) return [];
+  const d = (await r.json()) as { query?: { pages?: Record<string, { title: string; extract?: string }> } };
+  return Object.values(d.query?.pages ?? {}).filter((p) => p.extract).map((p) => ({ title: p.title, text: p.extract!.slice(0, 1500) }));
+}

@@ -609,5 +609,8 @@
   "ui.web.labelWiki": "From Wikipedia. Please check before you rely on it.",
   "ui.web.wikiNote": "These are Wikipedia articles (in English) about events and places. Exact dates for this year may not be there. For a written answer with dates, the app owner can add the Gemini key.",
   "ui.web.read": "Read more",
-  "ui.web.googleFailed": "Google search did not work, so here are Wikipedia results. Reason:"
+  "ui.web.googleFailed": "Google search did not work, so here are Wikipedia results. Reason:",
+  "ui.web.labelWikiAi": "From Wikipedia, summarised by AI. Please check before you rely on it.",
+  "ui.web.noFreeGoogle": "Google Search is not free on this key, so the app uses Wikipedia (free).",
+  "ui.web.articles": "Articles"
 }

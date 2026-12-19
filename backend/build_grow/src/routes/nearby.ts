@@ -1,5 +1,5 @@
 // Near me, from outside Sapne Sach: real places (OpenStreetMap) and internet search (Gemini + Google Search).
-import { wikiSearch } from '../wiki.ts';
+import { wikiExtracts, wikiSearch } from '../wiki.ts';
 import { AiLimitError } from '../../ai/functions.ts';
 import { z } from 'zod';
 import { route, HttpError, userLanguage } from '../lib.ts';
@@ -36,8 +36,14 @@ export const nearbyRoutes = [
       // No Gemini key, or Google failed: free backup from Wikipedia (real articles with links; no invented dates).
       try {
         const results = await wikiSearch(deps.fetch, body.question, body.area);
-        return { answer: '', results, sources: results.map((r) => ({ title: r.title, url: r.url })), fromInternet: true, provider: 'wikipedia',
-          googleError, label: 'From Wikipedia. Please check before you rely on it.' };
+        // With a free AI key (no Google Search), the AI writes a short answer from these articles only.
+        let answer = '';
+        try {
+          const articles = await wikiExtracts(deps.fetch, results.map((r) => r.title));
+          answer = (await deps.ai.answerFromArticles(user.id, body.question, body.area, await userLanguage(deps.db, user.id), articles)) ?? '';
+        } catch (e) { if (e instanceof AiLimitError) throw e; }
+        return { answer, results, sources: results.map((r) => ({ title: r.title, url: r.url })), fromInternet: true, provider: 'wikipedia',
+          googleError, label: answer ? 'From Wikipedia, summarised by AI. Please check before you rely on it.' : 'From Wikipedia. Please check before you rely on it.' };
       } catch {
         throw new HttpError(503, 'search_unavailable', 'Internet search is busy right now. Please try again in a minute.');
       }

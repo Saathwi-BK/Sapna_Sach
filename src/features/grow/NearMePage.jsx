@@ -372,14 +372,16 @@ function AskInternet({ area, category, askNow }) {
       )}
       {result && !result.error && (
         <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--indigo-50, #eef2ff)', borderRadius: 12, padding: 12 }}>
-          <span className="ss-chip" style={{ alignSelf: 'flex-start' }}><Globe size={14} /> {result.provider === 'wikipedia' ? t('ui.web.labelWiki') : t('ui.web.label')}</span>
+          <span className="ss-chip" style={{ alignSelf: 'flex-start' }}><Globe size={14} /> {result.provider === 'wikipedia' ? (result.answer ? t('ui.web.labelWikiAi') : t('ui.web.labelWiki')) : t('ui.web.label')}</span>
           {result.provider === 'wikipedia' ? (
             <>
+              {result.answer && <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{result.answer}</div>}
               {result.googleError && (
-                <span role="alert" style={{ fontSize: 'var(--fs-caption)', color: 'var(--danger, #B42318)' }}>
-                  {t('ui.web.googleFailed')} {result.googleError}
+                <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-500)' }}>
+                  {/ limit | 429|used up|allowance/i.test(result.googleError) ? t('ui.web.noFreeGoogle') : `${t('ui.web.googleFailed')} ${result.googleError}`}
                 </span>
               )}
+              {result.answer && result.results?.length > 0 && <strong style={{ fontSize: 'var(--fs-caption)' }}>{t('ui.web.articles')}</strong>}
               {result.results?.length ? result.results.map((r) => (
                 <div key={r.url} style={{ background: 'var(--white)', borderRadius: 10, padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <strong>{r.title}</strong>

@@ -10,6 +10,9 @@ import { WelcomePage } from '../features/onboarding/WelcomePage';
 const WhoAreYouPage = lazy(() =>
   import('../features/onboarding/WhoAreYouPage').then((m) => ({ default: m.WhoAreYouPage }))
 );
+const NearMePage = lazy(() =>
+  import('../features/grow/NearMePage').then((m) => ({ default: m.NearMePage }))
+);
 const AccountProfilePage = lazy(() =>
   import('../features/grow/AccountProfilePage').then((m) => ({ default: m.AccountProfilePage }))
 );
@@ -244,6 +247,7 @@ function AppRoutes() {
           <Route path="/helper" element={<HelperPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/me/profile" element={<AccountProfilePage />} />
+          <Route path="/near-me" element={<NearMePage />} />
 
           <Route path="/404" element={<NotFoundPage />} />
           <Route path="*" element={<NotFoundPage />} />

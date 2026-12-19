@@ -65,6 +65,20 @@ export function HomePage() {
         <InlineSpeak text={`${t('home.greeting', { name })}. ${nextStep.text}`} />
       </div>
 
+      {/* Near me: buyers, shops and festivals around you */}
+      <button
+        type="button"
+        className="ss-card"
+        onClick={() => navigate('/near-me')}
+        style={{ display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', cursor: 'pointer', border: '2px solid var(--indigo-700)' }}
+      >
+        <span aria-hidden="true" style={{ fontSize: 28 }}>📍</span>
+        <span style={{ display: 'flex', flexDirection: 'column' }}>
+          <strong style={{ color: 'var(--indigo-900)' }}>Near me</strong>
+          <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-700)' }}>Buyers looking for your work, similar shops and festivals coming up</span>
+        </span>
+      </button>
+
       {/* 2. Next step card (saffron, large) */}
       <section
         className="ss-card"

@@ -69,6 +69,7 @@ export function MeHubPage() {
     noShopYet
       ? { icon: Store, label: t('me.myShop'), sub: 'No shop yet. Tap to start one.', to: '/start' }
       : { icon: Store, label: t('me.myShop'), sub: myShop?.shopName, to: `/shop/${myShop?.slug || myShop?.id || 'lakshmi-home-bakes'}` },
+    { icon: Users, label: 'Near me', sub: 'Buyers, shops and festivals around you', to: '/near-me' },
     { icon: QrCode, label: t('shareCard.title'), sub: t('shareCard.subtitle'), to: '/me/share' },
     { icon: FileText, label: t('catalogue.title'), sub: 'A4 PDF price list + QR', to: '/me/catalogue' },
     { icon: Package, label: t('orders.title'), sub: `${(state.orders || []).length} order(s) tracked`, to: '/orders' },

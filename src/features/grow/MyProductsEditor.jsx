@@ -5,7 +5,7 @@ import { useApp } from '../../context/AppContext';
 import { find } from '../../lib/api';
 import { PrimaryButton } from '../../components/ui/Buttons';
 
-const CATEGORIES = [
+export const CATEGORIES = [
   ['bakery', 'Bakery & Cakes'],
   ['sweets', 'Sweets'],
   ['pickles', 'Pickles & Snacks'],

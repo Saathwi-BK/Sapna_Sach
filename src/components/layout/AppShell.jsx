@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Heart, Home, LogIn, LogOut, MessageCircle, MessageCircleHeart, Package, Rocket, Settings, Sparkles, Store, User, UserCircle, WifiOff,
+  Heart, Home, LocateFixed, LogIn, LogOut, MessageCircle, MessageCircleHeart, Package, Rocket, Settings, Sparkles, Store, User, UserCircle, WifiOff,
 } from 'lucide-react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
@@ -142,6 +142,7 @@ function SideMenu() {
       ['/home', Home, t('nav.home')],
       ['/start', Rocket, t('nav.start')],
       ['/match', Sparkles, t('nav.match')],
+      ['/near-me', LocateFixed, 'Near me'],
       ['/market', Store, t('nav.market')],
       ['/me', User, t('nav.me')],
     ],

@@ -190,6 +190,7 @@ export async function loadLiveState() {
         charge: me.profile?.charge || '',
         challenge: me.profile?.challenge || '',
         city: me.profile?.city || shop?.approxAreaName || '',
+        shopCategory: shop?.category || '',
         email: me.email || '',
         phone: me.phone || '',
         hasShop: Boolean(shop),

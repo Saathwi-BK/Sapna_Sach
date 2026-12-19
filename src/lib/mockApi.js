@@ -28,6 +28,11 @@ async function tryFetchJson(path, options = {}, timeoutMs = 2800) {
 }
 
 const REPLY_BANK = {
+  kn: [
+    'ಹೌದು, ಲಭ್ಯವಿದೆ! ಆರ್ಡರ್‌ಗೆ ತಕ್ಕಂತೆ ತಾಜಾ ಮಾಡಿಕೊಡುತ್ತೇವೆ.',
+    'ಈ ಪ್ಯಾಕ್‌ನ ಬೆಲೆ ₹{{price}}.',
+    'ನಿಮ್ಮ ಪ್ರದೇಶ ಮತ್ತು ಸಮಯ ತಿಳಿಸುವಿರಾ?',
+  ],
   en: [
     'Yes, available! Freshly made to order.',
     'Price is ₹{{price}} for this pack.',

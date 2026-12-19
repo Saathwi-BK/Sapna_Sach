@@ -33,6 +33,14 @@ export const LANGUAGES = [
     ttsLang: 'bn-IN',
     fontFamily: 'Noto+Sans+Bengali',
   },
+  {
+    code: 'kn',
+    nativeName: 'ಕನ್ನಡ',
+    englishName: 'Kannada',
+    speechLocale: 'kn-IN',
+    ttsLang: 'kn-IN',
+    fontFamily: 'Noto+Sans+Kannada',
+  },
 ];
 
 const DICTIONARIES = { en };
@@ -42,12 +50,14 @@ const LOCALE_LOADERS = {
   hi: () => import('../locales/hi.json'),
   ta: () => import('../locales/ta.json'),
   bn: () => import('../locales/bn.json'),
+  kn: () => import('../locales/kn.json'),
 };
 
 export const SPOKEN_GREETINGS = {
   en: 'Welcome to Sapne Sach! Your skill, your dream, your business.',
   hi: 'सपने सच में आपका स्वागत है! आपका हुनर, आपका सपना, आपका व्यापार।',
   ta: 'சப்னே சச்-க்கு நல்வரவு! உங்கள் திறமை, உங்கள் கனவு, உங்கள் தொழில்.',
+  kn: 'ಸಪ್ನೆ ಸಚ್‌ಗೆ ಸ್ವಾಗತ! ನಿಮ್ಮ ಕೌಶಲ್ಯ, ನಿಮ್ಮ ಕನಸು, ನಿಮ್ಮ ವ್ಯಾಪಾರ.',
   bn: 'স্বপ্নে সচ-এ স্বাগতম! আপনার দক্ষতা, আপনার স্বপ্ন, আপনার ব্যবসা।',
 };
 

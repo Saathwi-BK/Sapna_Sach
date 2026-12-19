@@ -233,7 +233,7 @@ export function AppProvider({ children }) {
       ...prev,
       user: {
         id: 'user-lakshmi',
-        name: prev.lang === 'ta' ? 'லட்சுமி' : prev.lang === 'hi' ? 'लक्ष्मी' : prev.lang === 'bn' ? 'লক্ষ্মী' : 'Lakshmi',
+        name: prev.lang === 'ta' ? 'லட்சுமி' : prev.lang === 'hi' ? 'लक्ष्मी' : prev.lang === 'bn' ? 'লক্ষ্মী' : prev.lang === 'kn' ? 'ಲಕ್ಷ್ಮಿ' : 'Lakshmi',
         roleMode: 'dreamer',
         skill: 'Baking eggless cakes',
         charge: '₹650',
@@ -490,6 +490,7 @@ export function AppProvider({ children }) {
               hi: `ऑर्डर अपडेट: ${ord.item} अब "${nextStatus}" स्थिति में है`,
               ta: `ஆர்டர் தகவல்: ${ord.item} இப்போது "${nextStatus}" நிலையில் உள்ளது`,
               bn: `অর্ডার আপডেট: ${ord.item} এখন "${nextStatus}" পর্যায়ে আছে`,
+              kn: `ಆರ್ಡರ್ ಮಾಹಿತಿ: ${ord.item} ಈಗ "${nextStatus}" ಹಂತದಲ್ಲಿದೆ`,
             },
             createdAt: nowTime,
           }
@@ -559,6 +560,7 @@ export function AppProvider({ children }) {
             hi: `${seller.shopName} में स्वागत है! अपनी ज़रूरत बताएं, मैं आपकी भाषा में जवाब दूँगी।`,
             ta: `${seller.shopName}-க்கு நல்வரவு! உங்களுக்கு என்ன வேண்டும் என்று சொல்லுங்கள்.`,
             bn: `${seller.shopName}-এ স্বাগতম! আপনার কী প্রয়োজন বলুন।`,
+            kn: `${seller.shopName} ಗೆ ಸ್ವಾಗತ! ನಿಮಗೆ ಏನು ಬೇಕು ಎಂದು ಹೇಳಿ, ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲೇ ಉತ್ತರಿಸುತ್ತೇನೆ.`,
           },
           createdAt: 'Now',
         },

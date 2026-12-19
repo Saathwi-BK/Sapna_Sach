@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getLanguageMeta } from '../lib/i18n';
+import { applyVoice } from '../lib/voicePrefs';
 
 /**
  * Unified voice hook (PRD Section 6.1 & 9).
@@ -96,14 +97,7 @@ export function useVoice(langCode = 'en') {
       try {
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
-        const meta = getLanguageMeta(overrideLang || langCode);
-        utter.lang = meta.ttsLang;
-        utter.rate = 0.95;
-        const voices = window.speechSynthesis.getVoices();
-        const match = voices.find((v) =>
-          v.lang.toLowerCase().startsWith((overrideLang || langCode).toLowerCase())
-        );
-        if (match) utter.voice = match;
+        applyVoice(utter, overrideLang || langCode);
         utter.onstart = () => setIsSpeaking(true);
         utter.onend = () => setIsSpeaking(false);
         utter.onerror = () => setIsSpeaking(false);

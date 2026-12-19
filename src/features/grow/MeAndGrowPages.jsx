@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Award,
   Calendar,
@@ -28,7 +28,8 @@ import { useApp } from '../../context/AppContext';
 import { useLive } from '../../hooks/useLive';
 import { build } from '../../lib/api';
 import { TRUSTED_SITES } from '../../data/demoData';
-import { LANGUAGES } from '../../lib/i18n';
+import { LANGUAGES, SPOKEN_GREETINGS, getLanguageMeta } from '../../lib/i18n';
+import { applyVoice, getVoicePref, setVoicePref, voicesFor } from '../../lib/voicePrefs';
 import { generateUniqueSlug } from '../../lib/slug';
 import { Breadcrumbs, buildBreadcrumbJsonLd } from '../../components/seo/Breadcrumbs';
 import { Seo, buildShopSchema } from '../../components/seo/Seo';
@@ -736,6 +737,8 @@ export function SettingsPage() {
           </div>
         </div>
 
+        <VoicePicker lang={state.lang} />
+
         <button
           type="button"
           onClick={toggleA11y}
@@ -793,6 +796,60 @@ export function SettingsPage() {
           Sign out
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Settings: choose the reading voice and speed for the current language (saved on this device). */
+function VoicePicker({ lang }) {
+  const [voices, setVoices] = useState(() => voicesFor(lang));
+  const [pref, setPref] = useState(() => getVoicePref(lang));
+
+  useEffect(() => {
+    setPref(getVoicePref(lang));
+    const load = () => setVoices(voicesFor(lang));
+    load();
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return undefined;
+    window.speechSynthesis.addEventListener('voiceschanged', load);
+    return () => window.speechSynthesis.removeEventListener('voiceschanged', load);
+  }, [lang]);
+
+  const update = (next) => {
+    setVoicePref(lang, next);
+    setPref(getVoicePref(lang));
+  };
+
+  const tryIt = () => {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const sample = lang === 'en' ? 'Hello! This is how Sapne Sach will sound.' : (SPOKEN_GREETINGS[lang] || SPOKEN_GREETINGS.en);
+    window.speechSynthesis.speak(applyVoice(new SpeechSynthesisUtterance(sample), lang));
+  };
+
+  const name = getLanguageMeta(lang)?.englishName || lang;
+  return (
+    <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <h2>Reading voice ({name})</h2>
+      {voices.length === 0 ? (
+        <p style={{ color: 'var(--ink-500)' }}>
+          This device has no {name} voice. You can add one in your phone or computer's speech settings.
+        </p>
+      ) : (
+        <>
+          <label className="ss-label" htmlFor="voice-pick">Voice</label>
+          <select id="voice-pick" className="ss-select ss-input" value={pref.voice} onChange={(e) => update({ voice: e.target.value })}>
+            <option value="">Automatic (Indian voice if available)</option>
+            {voices.map((v) => (
+              <option key={v.name} value={v.name}>
+                {v.name} ({v.lang})
+              </option>
+            ))}
+          </select>
+          <label className="ss-label" htmlFor="voice-rate">Speed: {Number(pref.rate).toFixed(2)}x</label>
+          <input id="voice-rate" type="range" min="0.6" max="1.4" step="0.05" value={pref.rate} onChange={(e) => update({ rate: Number(e.target.value) })} />
+          <SecondaryButton onClick={tryIt}>Try this voice</SecondaryButton>
+        </>
+      )}
     </div>
   );
 }

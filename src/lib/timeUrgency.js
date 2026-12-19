@@ -3,6 +3,7 @@ const LOCALE_MAP = {
   hi: 'hi-IN',
   ta: 'ta-IN',
   bn: 'bn-IN',
+  kn: 'kn-IN',
 };
 
 /**

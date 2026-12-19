@@ -1,4 +1,5 @@
 import React from 'react';
+import { applyVoice } from '../../lib/voicePrefs';
 import { AlertCircle, ArrowLeft, Info, Loader2, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
@@ -135,8 +136,7 @@ export function InlineSpeak({ text, langOverride }) {
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = `${langOverride || state.lang}-IN`;
-      utter.rate = 0.95;
+      applyVoice(utter, langOverride || state.lang);
       utter.onstart = () => setSpeaking(true);
       utter.onend = () => setSpeaking(false);
       utter.onerror = () => setSpeaking(false);

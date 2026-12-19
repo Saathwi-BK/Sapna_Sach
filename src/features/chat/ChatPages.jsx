@@ -147,7 +147,7 @@ function DemoChatThreadPage() {
     setInput('');
     setTranslating(true);
     try {
-      const translations = await translateMessageText(text, myLang, ['en', 'hi', 'ta', 'bn']);
+      const translations = await translateMessageText(text, myLang, ['en', 'hi', 'ta', 'bn', 'kn']);
       const needsSeller = detectCustomNeed(text);
 
       const newMsg = {
@@ -167,7 +167,7 @@ function DemoChatThreadPage() {
         const replyOrig = needsSeller
           ? 'சிறப்பு கோரிக்கை பெறப்பட்டது! விற்பனையாளர் லட்சுமி விரைவில் நேரடியாகப் பதிலளிப்பார்.'
           : 'நன்றி! உங்கள் ஆர்டர் சனிக்கிழமைக்குக் கிடைக்கும். கீழே உள்ள "விலை கேளுங்கள்" பொத்தானை அழுத்தி ஆஃபர் அனுப்பவும்.';
-        const replyTranslations = await translateMessageText(replyOrig, thread.sellerLang, ['en', 'hi', 'ta', 'bn']);
+        const replyTranslations = await translateMessageText(replyOrig, thread.sellerLang, ['en', 'hi', 'ta', 'bn', 'kn']);
         if (!needsSeller) {
           replyTranslations.en = 'Thank you! Available for Saturday. Tap Make Offer below to confirm your price.';
           replyTranslations.hi = 'धन्यवाद! शनिवार के लिए उपलब्ध है। अपनी कीमत भेजने के लिए नीचे ऑफर बटन दबाएँ।';

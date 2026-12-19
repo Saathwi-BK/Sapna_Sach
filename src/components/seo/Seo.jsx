@@ -15,6 +15,7 @@ const OG_LOCALE_MAP = {
   hi: 'hi_IN',
   ta: 'ta_IN',
   bn: 'bn_IN',
+  kn: 'kn_IN',
 };
 
 function upsertMeta(attrName, attrValue, content) {
@@ -66,7 +67,7 @@ export function buildBaseSchemas() {
     '@type': 'WebSite',
     name: SITE_NAME,
     url: SITE_URL,
-    inLanguage: ['en', 'hi', 'ta', 'bn'],
+    inLanguage: ['en', 'hi', 'ta', 'bn', 'kn'],
   };
 
   return [org, website];

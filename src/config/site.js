@@ -20,7 +20,7 @@ export const DEFAULT_DESCRIPTION =
   'Turn your skill into a business and connect with local buyers and suppliers in English, Hindi, Tamil, and Bengali — voice-first and simple.';
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-default.png`;
 
-export const SUPPORTED_LOCALES = ['en', 'hi', 'ta', 'bn'];
+export const SUPPORTED_LOCALES = ['en', 'hi', 'ta', 'bn', 'kn'];
 
 // Optional organization fields (leave empty string / empty array if not applicable; never fabricated)
 export const SUPPORT_EMAIL = '';

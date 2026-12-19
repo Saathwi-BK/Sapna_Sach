@@ -608,5 +608,6 @@
   "ui.sup.error": "Could not search suppliers right now.",
   "ui.web.labelWiki": "From Wikipedia. Please check before you rely on it.",
   "ui.web.wikiNote": "These are Wikipedia articles (in English) about events and places. Exact dates for this year may not be there. For a written answer with dates, the app owner can add the Gemini key.",
-  "ui.web.read": "Read more"
+  "ui.web.read": "Read more",
+  "ui.web.googleFailed": "Google search did not work, so here are Wikipedia results. Reason:"
 }

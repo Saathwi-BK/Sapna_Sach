@@ -375,6 +375,11 @@ function AskInternet({ area, category, askNow }) {
           <span className="ss-chip" style={{ alignSelf: 'flex-start' }}><Globe size={14} /> {result.provider === 'wikipedia' ? t('ui.web.labelWiki') : t('ui.web.label')}</span>
           {result.provider === 'wikipedia' ? (
             <>
+              {result.googleError && (
+                <span role="alert" style={{ fontSize: 'var(--fs-caption)', color: 'var(--danger, #B42318)' }}>
+                  {t('ui.web.googleFailed')} {result.googleError}
+                </span>
+              )}
               {result.results?.length ? result.results.map((r) => (
                 <div key={r.url} style={{ background: 'var(--white)', borderRadius: 10, padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <strong>{r.title}</strong>

@@ -17,6 +17,15 @@ export function pcmToWav(pcm: Buffer, rate = 24000): Buffer {
   return Buffer.concat([h, pcm]);
 }
 
+// Google's short error code (for example API_KEY_INVALID), never the request or the key.
+async function reason(r: Response): Promise<string> {
+  try {
+    const j: any = await r.json();
+    const d = (j?.error?.details ?? []).find((x: any) => x?.reason)?.reason;
+    return String(d || j?.error?.status || '').replace(/[^A-Z_]/g, '').slice(0, 40);
+  } catch { return ''; }
+}
+
 class BusyError extends Error { constructor(msg: string, public slow = false) { super(msg); } }
 
 export function geminiLlm(key: string, model: string, ttsModel: string, doFetch: typeof fetch = fetch, fallbacks: string[] = [], timeoutMs = 25_000): Llm {
@@ -29,8 +38,10 @@ export function geminiLlm(key: string, model: string, ttsModel: string, doFetch:
       });
     } catch (e) { throw new BusyError(`Gemini ${m} did not answer (${(e as Error).name})`, true); }
     // 429/500/503/504 mean Google is busy or overloaded: worth another try. Others are real errors.
-    if ([429, 500, 503, 504].includes(r.status)) throw new BusyError(`Gemini ${m} returned ${r.status}`);
-    if (!r.ok) throw new Error(`Gemini ${m} returned ${r.status}`);
+    if ([429, 500, 503, 504].includes(r.status)) throw new BusyError(`Gemini ${m} returned ${r.status} ${await reason(r)}`);
+    // 404: this model name is not available for the key: go straight to the next model.
+    if (r.status === 404) throw new BusyError(`Gemini ${m} returned 404 ${await reason(r)}`, true);
+    if (!r.ok) throw new Error(`Gemini ${m} returned ${r.status} ${await reason(r)}`);
     return r.json();
   }
   // Main model; if it said "busy" quickly, one retry after a short wait (a model that

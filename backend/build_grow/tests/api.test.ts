@@ -336,6 +336,14 @@ describe('stub mode', () => {
     expect(none.results).toEqual([{ title: 'Mysore Dasara', url: 'https://en.wikipedia.org/wiki/Mysore_Dasara', snippet: 'The festival of Mysuru' }]);
     expect(wikiAsked[0]).toContain('en.wikipedia.org/w/api.php');
     expect(wikiAsked[0]).toContain('srsearch=Mysuru craft fairs');
+    // Key set but Google refuses (bad key): Wikipedia results, with the reason in plain words.
+    const badKey: Llm = { model: 'paid', sample: false, async json() { return {}; }, async speak() { return { mime: 'audio/wav', data: Buffer.alloc(1) }; },
+      async search() { throw new Error('Gemini m returned 400 API_KEY_INVALID'); } };
+    const t2 = (await login('+919000000323')).accessToken;
+    const fb = (await request(createApp(makeDeps(config, db, deps.sms, storage, badKey, wiki))).post('/api/build/nearby/search')
+      .set('authorization', `Bearer ${t2}`).send({ question: 'craft fairs near me', area: 'Mysuru' }).expect(200)).body.data;
+    expect(fb.provider).toBe('wikipedia');
+    expect(fb.googleError).toMatch(/key is not valid/);
     let seen = '';
     const webLlm: Llm = { model: 'paid', sample: false, async json() { return {}; }, async speak() { return { mime: 'audio/wav', data: Buffer.alloc(1) }; },
       async search(_sys, input) { seen = input; return { text: '1. Dasara crafts fair, Mysuru', sources: [{ title: 'Fair', url: 'https://fair.example' }, { title: 'Dup', url: 'https://fair.example' }, { title: 'Bad', url: 'javascript:alert(1)' }] }; } };
@@ -616,5 +624,20 @@ describe('getContactPhone (shared with Part 3)', () => {
     await ok(u.del('/me', { confirm: 'DELETE' }));
     expect(await getContactPhone(db, s.user.id)).toBeNull();                 // account deleted
     expect(await getContactPhone(db, 'not-a-uuid')).toBeNull();
+  });
+});
+
+describe('gemini model fallback', () => {
+  it('moves to the next model when a model name is not found (404)', async () => {
+    const { geminiLlm } = await import('../ai/gemini.ts');
+    const seen: string[] = [];
+    const f = (async (url: string) => {
+      const m = String(url).split('/models/')[1].split(':')[0]; seen.push(m);
+      if (m === 'gone') return new Response(JSON.stringify({ error: { status: 'NOT_FOUND' } }), { status: 404 });
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Dasara, 2 Oct' }] }, groundingMetadata: { groundingChunks: [{ web: { uri: 'https://a.example', title: 'A' } }] } }] }), { status: 200 });
+    }) as typeof fetch;
+    const out = await geminiLlm('k', 'gone', 'tts', f, ['backup']).search!('s', 'q');
+    expect(seen).toEqual(['gone', 'backup']);
+    expect(out.text).toBe('Dasara, 2 Oct');
   });
 });

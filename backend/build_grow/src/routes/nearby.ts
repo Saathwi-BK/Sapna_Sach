@@ -1,5 +1,6 @@
 // Near me, from outside Sapne Sach: real places (OpenStreetMap) and internet search (Gemini + Google Search).
 import { wikiSearch } from '../wiki.ts';
+import { AiLimitError } from '../../ai/functions.ts';
 import { z } from 'zod';
 import { route, HttpError, userLanguage } from '../lib.ts';
 import { nearbyPlaces, OSM_ATTRIBUTION, PLACE_TAGS } from '../places.ts';
@@ -24,12 +25,19 @@ export const nearbyRoutes = [
     body: z.object({ question: z.string().trim().min(3).max(300), area: z.string().trim().max(80).default('') }),
     sample: { answer: '1. Sample craft fair, Mysuru, 20 Jan', sources: [{ title: 'Example', url: 'https://example.com' }], fromInternet: true, label: 'From the internet. Please check before you rely on it.' },
     handler: async ({ deps, user, body }) => {
-      if (deps.ai.canWebSearch) return deps.ai.webSearch(user.id, body.question, body.area, await userLanguage(deps.db, user.id));
-      // No Gemini key: free backup from Wikipedia (real articles with links; no written answer, no invented dates).
+      let googleError: string | undefined;
+      if (deps.ai.canWebSearch) {
+        try { return await deps.ai.webSearch(user.id, body.question, body.area, await userLanguage(deps.db, user.id)); }
+        catch (e) {
+          if (e instanceof AiLimitError) throw e; // daily AI limit: say so (429)
+          googleError = (e as Error).message;      // Google failed: show the reason and use Wikipedia instead
+        }
+      }
+      // No Gemini key, or Google failed: free backup from Wikipedia (real articles with links; no invented dates).
       try {
         const results = await wikiSearch(deps.fetch, body.question, body.area);
         return { answer: '', results, sources: results.map((r) => ({ title: r.title, url: r.url })), fromInternet: true, provider: 'wikipedia',
-          label: 'From Wikipedia. Please check before you rely on it.' };
+          googleError, label: 'From Wikipedia. Please check before you rely on it.' };
       } catch {
         throw new HttpError(503, 'search_unavailable', 'Internet search is busy right now. Please try again in a minute.');
       }

@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /me
+Disallow: /chat
+Disallow: /orders
+Disallow: /review
+Disallow: /onboarding
+Disallow: /settings
+Disallow: /helper
+Disallow: /api
+
+Sitemap: https://sapna-sach.vercel.app/sitemap.xml

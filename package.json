@@ -1,0 +1,29 @@
+{
+  "name": "sapne-sach",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Sapne Sach — Your skill. Your dream. Your business.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/check-alts.mjs && vite build && node scripts/prerender.mjs && node scripts/generate-discoverability.mjs",
+    "analyze": "ANALYZE=1 vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "canvas-confetti": "^1.9.4",
+    "jspdf": "^4.2.1",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^0.511.0",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-router-dom": "^7.6.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.5.2",
+    "playwright-core": "^1.66.1",
+    "rollup-plugin-visualizer": "^7.3.0",
+    "vite": "^6.3.5"
+  }
+}

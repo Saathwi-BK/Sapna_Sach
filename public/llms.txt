@@ -1,0 +1,17 @@
+# Sapne Sach
+
+Sapne Sach is a voice-first micro-business progressive web app that helps people turn everyday skills—such as baking, tailoring, weaving, pickle making, carpentry, and local services—into a small business and connect with nearby buyers and suppliers in English, Hindi, Tamil, and Bengali.
+
+## Public Pages
+
+- [Home](https://sapna-sach.vercel.app/): Language selection, accessibility toggle, and quick entry into Sapne Sach.
+- [How It Works](https://sapna-sach.vercel.app/how-it-works): Overview of the skill-to-first-customer workflow.
+- [About Sapne Sach](https://sapna-sach.vercel.app/about): Mission, voice-first support, and honest AI principles.
+- [Local Shops Directory](https://sapna-sach.vercel.app/shops): Browse home and small local sellers.
+- [Start My Business](https://sapna-sach.vercel.app/start): Guided quiz, area scan map, and 8-step start plan.
+- [Trusted Sites and Schemes](https://sapna-sach.vercel.app/start/sites): Checked official Indian government registration and selling portals.
+- [Talk to Find](https://sapna-sach.vercel.app/match): Voice-first matching with nearby sellers and suppliers.
+- [Market](https://sapna-sach.vercel.app/market): Local For Sale listings, Wanted buyer needs, and own-price offers.
+- [Privacy Policy](https://sapna-sach.vercel.app/privacy): How user data and phone numbers are protected.
+- [Terms of Use](https://sapna-sach.vercel.app/terms): Honest AI disclosure and marketplace terms.
+- [Sitemap](https://sapna-sach.vercel.app/sitemap.xml): XML sitemap of indexable public routes.

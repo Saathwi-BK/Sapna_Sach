@@ -1,0 +1,124 @@
+:root {
+  /* Core Palette (PRD Section 4.1) */
+  --saffron-500: #F59E0B;
+  --saffron-600: #D97706;
+  --saffron-100: #FEF3C7;
+  --indigo-700: #3730A3;
+  --indigo-900: #1E1B4B;
+  --indigo-50: #EEF2FF;
+  --cream-50: #FFF8EC;
+  --white: #FFFFFF;
+  --ink-900: #2B2620;
+  --ink-700: #4A4338;
+  --ink-500: #6F6657;
+  --ink-300: #B8AE9C;
+  --line: #E8DFCC;
+  --surface-muted: #F6EEDD;
+  --success: #2B7549;
+  --success-bg: #E7F3EA;
+  --success-border: #B7D9C1;
+  --error: #B23A2E;
+  --error-bg: #FBEAE6;
+  --error-border: #EFC2BA;
+  --danger: var(--error);
+  --danger-bg: var(--error-bg);
+  --danger-border: var(--error-border);
+  --warning: #8A5A00;
+  --warning-bg: #FFF1CC;
+  --warning-border: #F0D48A;
+  --info: #3730A3;
+  --info-bg: #EEF2FF;
+  --info-border: #C7CCF5;
+
+  /* Eased 14-stop cubic gradients (generated via scripts/generate-gradients.mjs) */
+  --grad-hero-radial: radial-gradient(circle at 12% 18%, rgb(254, 243, 199) 0.00%, rgb(254, 243, 199) 7.69%, rgb(254, 243, 200) 15.38%, rgb(254, 243, 201) 23.08%, rgb(254, 244, 203) 30.77%, rgb(254, 244, 207) 38.46%, rgb(254, 245, 214) 46.15%, rgb(255, 246, 221) 53.85%, rgb(255, 247, 228) 61.54%, rgb(255, 247, 232) 69.23%, rgb(255, 248, 234) 76.92%, rgb(255, 248, 235) 84.62%, rgb(255, 248, 236) 92.31%, rgb(255, 248, 236) 100.00%);
+  --grad-next-step: linear-gradient(135deg, rgb(254, 243, 199) 0.00%, rgb(254, 243, 199) 7.69%, rgb(254, 243, 198) 15.38%, rgb(254, 242, 196) 23.08%, rgb(254, 241, 192) 30.77%, rgb(254, 240, 185) 38.46%, rgb(254, 238, 175) 46.15%, rgb(253, 235, 162) 53.85%, rgb(253, 233, 152) 61.54%, rgb(253, 232, 145) 69.23%, rgb(253, 231, 141) 76.92%, rgb(253, 230, 139) 84.62%, rgb(253, 230, 138) 92.31%, rgb(253, 230, 138) 100.00%);
+  --founding: linear-gradient(135deg, rgb(245, 158, 11) 0.00%, rgb(245, 158, 11) 7.69%, rgb(245, 157, 11) 15.38%, rgb(245, 156, 12) 23.08%, rgb(245, 153, 12) 30.77%, rgb(246, 148, 14) 38.46%, rgb(247, 141, 15) 46.15%, rgb(247, 132, 18) 53.85%, rgb(248, 125, 19) 61.54%, rgb(249, 120, 21) 69.23%, rgb(249, 117, 21) 76.92%, rgb(249, 116, 22) 84.62%, rgb(249, 115, 22) 92.31%, rgb(249, 115, 22) 100.00%);
+  --grad-cream-scrim-bottom: linear-gradient(to bottom, rgba(255, 248, 236, 0.0000) 0.00%, rgba(255, 248, 236, 0.0018) 7.69%, rgba(255, 248, 236, 0.0146) 15.38%, rgba(255, 248, 236, 0.0492) 23.08%, rgba(255, 248, 236, 0.1165) 30.77%, rgba(255, 248, 236, 0.2276) 38.46%, rgba(255, 248, 236, 0.3933) 46.15%, rgba(255, 248, 236, 0.6067) 53.85%, rgba(255, 248, 236, 0.7724) 61.54%, rgba(255, 248, 236, 0.8835) 69.23%, rgba(255, 248, 236, 0.9508) 76.92%, rgba(255, 248, 236, 0.9854) 84.62%, rgba(255, 248, 236, 0.9982) 92.31%, rgba(255, 248, 236, 1.0000) 100.00%);
+  --grad-shimmer: linear-gradient(90deg, rgba(255, 248, 236, 0) 0%, rgba(255, 248, 236, 0.18) 25%, rgba(255, 248, 236, 0.72) 50%, rgba(255, 248, 236, 0.18) 75%, rgba(255, 248, 236, 0) 100%);
+
+  /* Typography */
+  --font-heading: 'Baloo 2', 'Noto Sans', system-ui, -apple-system, sans-serif;
+  --font-body: 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+
+  /* Type scale (strictly 5 sizes, rem-based for a11y 1.25x scaling) */
+  --fs-display: 1.75rem;   /* 28px */
+  --lh-display: 2.25rem;   /* 36px */
+  --fs-h1: 1.5rem;         /* 24px */
+  --lh-h1: 2rem;           /* 32px */
+  --fs-h2: 1.25rem;        /* 20px */
+  --lh-h2: 1.75rem;        /* 28px */
+  --fs-body: 1.0625rem;    /* 17px */
+  --lh-body: 1.7rem;       /* >= 1.6x */
+  --fs-caption: 0.875rem;  /* 14px */
+  --lh-caption: 1.4rem;    /* 1.6x for Indic readability */
+
+  /* Spacing (4/8/12/16/24/32/48 scale) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* Unified Layout Container */
+  --container-max: 480px;
+  --container-pad: var(--space-4);
+  --card-pad: var(--space-4);
+  --section-gap: var(--space-4);
+  --grid-gutter: var(--space-3);
+  --btn-pad-x: var(--space-4);
+  --btn-pad-compact-x: var(--space-3);
+  --hl-pad: var(--space-2);
+
+  /* Radii */
+  --radius-btn: 16px;
+  --radius-card: 20px;
+  --radius-pill: 9999px;
+  --radius-sheet: 28px;
+
+  /* Tinted Layered Shadows */
+  --shadow-card: 0 1px 2px rgba(120, 80, 20, 0.06), 0 6px 16px -4px rgba(120, 80, 20, 0.10);
+  --shadow-card-hover: 0 2px 6px rgba(120, 80, 20, 0.08), 0 12px 24px -6px rgba(120, 80, 20, 0.14);
+  --shadow-tabbar: 0 -1px 4px rgba(120, 80, 20, 0.05), 0 -6px 18px -4px rgba(120, 80, 20, 0.08);
+  --shadow-saffron: 0 2px 0 var(--saffron-600), 0 4px 10px -2px rgba(217, 119, 6, 0.30), 0 10px 22px -6px rgba(217, 119, 6, 0.25);
+  --shadow-fab: 0 2px 6px rgba(217, 119, 6, 0.24), 0 8px 18px -4px rgba(217, 119, 6, 0.32);
+  --shadow-indigo: 0 2px 6px -1px rgba(30, 27, 75, 0.22), 0 10px 24px -6px rgba(30, 27, 75, 0.24);
+  --shadow-sheet: 0 -2px 8px rgba(30, 27, 75, 0.08), 0 -10px 28px -6px rgba(30, 27, 75, 0.16);
+  --shadow-success: 0 2px 6px -1px rgba(43, 117, 73, 0.24), 0 8px 18px -6px rgba(43, 117, 73, 0.20);
+  --shadow-error: 0 2px 6px -1px rgba(178, 58, 46, 0.22), 0 8px 18px -6px rgba(178, 58, 46, 0.18);
+  --shadow-warning: 0 2px 6px -1px rgba(138, 90, 0, 0.20), 0 8px 18px -6px rgba(138, 90, 0, 0.16);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-med: 220ms;
+}
+
+@supports (background: linear-gradient(in oklab, red, blue)) {
+  :root {
+    --grad-hero-radial: radial-gradient(circle at 12% 18% in oklab, rgb(254, 243, 199) 0.00%, rgb(254, 243, 199) 7.69%, rgb(254, 243, 200) 15.38%, rgb(254, 243, 201) 23.08%, rgb(254, 244, 203) 30.77%, rgb(254, 244, 207) 38.46%, rgb(254, 245, 214) 46.15%, rgb(255, 246, 221) 53.85%, rgb(255, 247, 228) 61.54%, rgb(255, 247, 232) 69.23%, rgb(255, 248, 234) 76.92%, rgb(255, 248, 235) 84.62%, rgb(255, 248, 236) 92.31%, rgb(255, 248, 236) 100.00%);
+    --grad-next-step: linear-gradient(135deg in oklab, rgb(254, 243, 199) 0.00%, rgb(254, 243, 199) 7.69%, rgb(254, 243, 198) 15.38%, rgb(254, 242, 196) 23.08%, rgb(254, 241, 192) 30.77%, rgb(254, 240, 185) 38.46%, rgb(254, 238, 175) 46.15%, rgb(253, 235, 162) 53.85%, rgb(253, 233, 152) 61.54%, rgb(253, 232, 145) 69.23%, rgb(253, 231, 141) 76.92%, rgb(253, 230, 139) 84.62%, rgb(253, 230, 138) 92.31%, rgb(253, 230, 138) 100.00%);
+    --founding: linear-gradient(135deg in oklab, rgb(245, 158, 11) 0.00%, rgb(245, 158, 11) 7.69%, rgb(245, 157, 11) 15.38%, rgb(245, 156, 12) 23.08%, rgb(245, 153, 12) 30.77%, rgb(246, 148, 14) 38.46%, rgb(247, 141, 15) 46.15%, rgb(247, 132, 18) 53.85%, rgb(248, 125, 19) 61.54%, rgb(249, 120, 21) 69.23%, rgb(249, 117, 21) 76.92%, rgb(249, 116, 22) 84.62%, rgb(249, 115, 22) 92.31%, rgb(249, 115, 22) 100.00%);
+    --shadow-saffron: 0 2px 0 var(--saffron-600), 0 4px 10px -2px color-mix(in oklab, var(--saffron-600) 45%, transparent), 0 10px 22px -6px color-mix(in oklab, var(--saffron-600) 28%, transparent);
+    --shadow-indigo: 0 2px 6px -1px color-mix(in oklab, var(--indigo-900) 32%, transparent), 0 10px 24px -6px color-mix(in oklab, var(--indigo-900) 24%, transparent);
+    --shadow-success: 0 2px 6px -1px color-mix(in oklab, var(--success) 30%, transparent), 0 8px 18px -6px color-mix(in oklab, var(--success) 20%, transparent);
+    --shadow-error: 0 2px 6px -1px color-mix(in oklab, var(--error) 26%, transparent), 0 8px 18px -6px color-mix(in oklab, var(--error) 18%, transparent);
+    --shadow-warning: 0 2px 6px -1px color-mix(in oklab, var(--warning) 24%, transparent), 0 8px 18px -6px color-mix(in oklab, var(--warning) 16%, transparent);
+  }
+}
+
+/* Accessibility Mode: 1.25x root scale & stronger contrast borders */
+html.a11y-mode {
+  font-size: 20px;
+}
+
+html.a11y-mode body {
+  --line: #C7B99B;
+}
+
+html.a11y-mode .ss-card,
+html.a11y-mode .ss-btn-secondary {
+  border-width: 2px;
+}

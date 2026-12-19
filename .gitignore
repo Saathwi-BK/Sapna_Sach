@@ -155,3 +155,10 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Python venv & macOS
+.venv/
+.DS_Store
+*.local
+bundle-stats.json
+stats.html

@@ -353,8 +353,13 @@ describe('stub mode', () => {
       ? new Response(JSON.stringify({ query: { pages: { 1: { title: 'Mysore Dasara', extract: 'Held in September or October in Mysuru.' } } } }), { status: 200 })
       : wiki(url as any)) as typeof fetch;
     const t3 = t2; // reuse: logins per minute are limited
-    const fr = (await request(createApp(makeDeps(config, db, deps.sms, storage, freeKey, wiki2))).post('/api/build/nearby/search')
+    const fapp = createApp(makeDeps(config, db, deps.sms, storage, freeKey, wiki2));
+    const list = (await request(fapp).post('/api/build/nearby/search')
       .set('authorization', `Bearer ${t3}`).send({ question: 'craft fairs near me', area: 'Mysuru' }).expect(200)).body.data;
+    expect(list.results[0].title).toBe('Mysore Dasara'); // the list comes first, without waiting for the AI
+    expect(list.canSummarise).toBe(true);
+    const fr = (await request(fapp).post('/api/build/nearby/summary')
+      .set('authorization', `Bearer ${t3}`).send({ question: 'craft fairs near me', area: 'Mysuru', titles: ['Mysore Dasara'] }).expect(200)).body.data;
     expect(fr.answer).toBe('1. Mysore Dasara, Mysuru, September or October');
     expect(fr.label).toMatch(/summarised by AI/);
     expect(given).toContain('Held in September or October in Mysuru.');

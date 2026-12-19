@@ -612,5 +612,6 @@
   "ui.web.googleFailed": "Google খোঁজা কাজ করেনি, তাই উইকিপিডিয়ার ফল দেখানো হচ্ছে। কারণ:",
   "ui.web.labelWikiAi": "উইকিপিডিয়া থেকে, AI সংক্ষেপে লিখেছে। ভরসা করার আগে যাচাই করুন।",
   "ui.web.noFreeGoogle": "এই key-তে Google খোঁজা ফ্রি নয়, তাই অ্যাপ উইকিপিডিয়া (ফ্রি) ব্যবহার করে।",
-  "ui.web.articles": "লেখা"
+  "ui.web.articles": "লেখা",
+  "ui.web.summarising": "ছোট সারাংশ লিখছি…"
 }

@@ -27,25 +27,37 @@ export const nearbyRoutes = [
     handler: async ({ deps, user, body }) => {
       let googleError: string | undefined;
       if (deps.ai.canWebSearch) {
-        try { return await deps.ai.webSearch(user.id, body.question, body.area, await userLanguage(deps.db, user.id)); }
-        catch (e) {
+        try {
+          // Google gets at most 12 seconds, so the free results below always arrive in time.
+          return await withTimeout(deps.ai.webSearch(user.id, body.question, body.area, await userLanguage(deps.db, user.id)), 12_000);
+        } catch (e) {
           if (e instanceof AiLimitError) throw e; // daily AI limit: say so (429)
-          googleError = (e as Error).message;      // Google failed: show the reason and use Wikipedia instead
+          googleError = (e as Error).message;      // Google failed or was slow: say why and use Wikipedia instead
         }
       }
-      // No Gemini key, or Google failed: free backup from Wikipedia (real articles with links; no invented dates).
-      try {
-        const results = await wikiSearch(deps.fetch, body.question, body.area);
-        // With a free AI key (no Google Search), the AI writes a short answer from these articles only.
-        let answer = '';
-        try {
-          const articles = await wikiExtracts(deps.fetch, results.map((r) => r.title));
-          answer = (await deps.ai.answerFromArticles(user.id, body.question, body.area, await userLanguage(deps.db, user.id), articles)) ?? '';
-        } catch (e) { if (e instanceof AiLimitError) throw e; }
-        return { answer, results, sources: results.map((r) => ({ title: r.title, url: r.url })), fromInternet: true, provider: 'wikipedia',
-          googleError, label: answer ? 'From Wikipedia, summarised by AI. Please check before you rely on it.' : 'From Wikipedia. Please check before you rely on it.' };
-      } catch {
-        throw new HttpError(503, 'search_unavailable', 'Internet search is busy right now. Please try again in a minute.');
-      }
+      // No Gemini key, or Google failed: free results from Wikipedia straight away (real articles with links).
+      // The short AI summary of these articles is a separate call (/nearby/summary), so a slow AI never hides the list.
+      let results;
+      try { results = await withTimeout(wikiSearch(deps.fetch, body.question, body.area), 12_000); }
+      catch { throw new HttpError(503, 'search_unavailable', 'Internet search is busy right now. Please try again in a minute.'); }
+      return { answer: '', results, sources: results.map((r) => ({ title: r.title, url: r.url })), fromInternet: true, provider: 'wikipedia',
+        canSummarise: deps.ai.canSummarise && results.length > 0, googleError, label: 'From Wikipedia. Please check before you rely on it.' };
+    } }),
+
+  route({ method: 'post', path: '/nearby/summary', features: [43, 14], summary: 'Short AI answer written only from the given Wikipedia articles (free AI, no web search)',
+    body: z.object({ question: z.string().trim().min(3).max(300), area: z.string().trim().max(80).default(''), titles: z.array(z.string().max(200)).min(1).max(5) }),
+    sample: { answer: '' },
+    handler: async ({ deps, user, body }) => {
+      const articles = await withTimeout(wikiExtracts(deps.fetch, body.titles), 10_000).catch(() => []);
+      const answer = await withTimeout(deps.ai.answerFromArticles(user.id, body.question, body.area, await userLanguage(deps.db, user.id), articles), 40_000)
+        .catch((e) => { if (e instanceof AiLimitError) throw e; return null; });
+      return { answer: answer ?? '', label: 'From Wikipedia, summarised by AI. Please check before you rely on it.' };
     } }),
 ];
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('Google did not answer in time.')), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
+}

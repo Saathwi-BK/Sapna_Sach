@@ -612,5 +612,6 @@
   "ui.web.googleFailed": "Google खोज नहीं चली, इसलिए विकिपीडिया के नतीजे दिखा रहे हैं। कारण:",
   "ui.web.labelWikiAi": "विकिपीडिया से, AI ने छोटा करके लिखा। भरोसा करने से पहले जाँच लें।",
   "ui.web.noFreeGoogle": "इस key पर Google खोज मुफ़्त नहीं है, इसलिए ऐप विकिपीडिया (मुफ़्त) इस्तेमाल करता है।",
-  "ui.web.articles": "लेख"
+  "ui.web.articles": "लेख",
+  "ui.web.summarising": "छोटा सार लिख रहे हैं…"
 }

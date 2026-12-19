@@ -335,6 +335,7 @@ function AskInternet({ area, category, askNow }) {
   const [question, setQuestion] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
+  const [summarising, setSummarising] = useState(false);
 
   const ask = async (q = question) => {
     const text = q.trim();
@@ -342,7 +343,16 @@ function AskInternet({ area, category, askNow }) {
     setBusy(true);
     setResult(null);
     try {
-      setResult(await build.post('/nearby/search', { question: text, area }));
+      const found = await build.post('/nearby/search', { question: text, area }, { timeoutMs: 45000 });
+      setResult(found);
+      // Free path: the list is shown now; the short AI summary of those articles follows.
+      if (found?.canSummarise) {
+        setSummarising(true);
+        build.post('/nearby/summary', { question: text, area, titles: found.results.slice(0, 5).map((x) => x.title) }, { timeoutMs: 60000 })
+          .then((s) => s?.answer && setResult((cur) => (cur === found ? { ...found, answer: s.answer } : cur)))
+          .catch(() => {})
+          .finally(() => setSummarising(false));
+      }
     } catch (e) {
       setResult({ error: t('ui.web.error'), detail: e?.message || '' });
     } finally {
@@ -375,6 +385,7 @@ function AskInternet({ area, category, askNow }) {
           <span className="ss-chip" style={{ alignSelf: 'flex-start' }}><Globe size={14} /> {result.provider === 'wikipedia' ? (result.answer ? t('ui.web.labelWikiAi') : t('ui.web.labelWiki')) : t('ui.web.label')}</span>
           {result.provider === 'wikipedia' ? (
             <>
+              {summarising && !result.answer && <span style={{ color: 'var(--ink-500)' }}>{t('ui.web.summarising')}</span>}
               {result.answer && <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{result.answer}</div>}
               {result.googleError && (
                 <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-500)' }}>

@@ -612,5 +612,6 @@
   "ui.web.googleFailed": "Google search did not work, so here are Wikipedia results. Reason:",
   "ui.web.labelWikiAi": "From Wikipedia, summarised by AI. Please check before you rely on it.",
   "ui.web.noFreeGoogle": "Google Search is not free on this key, so the app uses Wikipedia (free).",
-  "ui.web.articles": "Articles"
+  "ui.web.articles": "Articles",
+  "ui.web.summarising": "Writing a short summary…"
 }

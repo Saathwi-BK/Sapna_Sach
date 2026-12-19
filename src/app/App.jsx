@@ -7,6 +7,12 @@ import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 
 // Eager landing route
 import { WelcomePage } from '../features/onboarding/WelcomePage';
+const WhoAreYouPage = lazy(() =>
+  import('../features/onboarding/WhoAreYouPage').then((m) => ({ default: m.WhoAreYouPage }))
+);
+const AccountProfilePage = lazy(() =>
+  import('../features/grow/AccountProfilePage').then((m) => ({ default: m.AccountProfilePage }))
+);
 
 // Lazy-loaded feature bundles (PRD Section 9.3 & Audit Section 8.2 code splitting)
 const ProfilePage = lazy(() =>
@@ -197,6 +203,7 @@ function AppRoutes() {
           <Route path="/shops" element={<ShopsDirectoryPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
+          <Route path="/onboarding/who" element={<WhoAreYouPage />} />
           <Route path="/onboarding/profile" element={<ProfilePage />} />
           <Route path="/onboarding/shop" element={<PhotoToShopPage />} />
 
@@ -236,6 +243,7 @@ function AppRoutes() {
           <Route path="/review/:orderId" element={<VoiceReviewPage />} />
           <Route path="/helper" element={<HelperPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/me/profile" element={<AccountProfilePage />} />
 
           <Route path="/404" element={<NotFoundPage />} />
           <Route path="*" element={<NotFoundPage />} />

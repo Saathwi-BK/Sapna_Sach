@@ -157,9 +157,29 @@ export const authRoutes = [
   route({ method: 'put', path: '/me/basics', features: [3, 67], summary: 'Save my name and whether I sell, buy or both', body: z.object({ name: z.string().trim().min(1).max(80), userType: z.enum(['seller', 'buyer', 'both']) }),
     sample: { name: 'Lakshmi', userType: 'seller' },
     handler: async ({ deps, user, body }) => { await deps.db.query('update build_users set name=$2, user_type=$3 where id=$1', [user.id, body.name, body.userType]); return body; } }),
+  route({ method: 'put', path: '/me/profile', features: [3, 67], summary: 'Save who I am (beginner, already selling, or buyer) and my profile answers',
+    body: z.object({
+      name: z.string().trim().min(1).max(80).optional(),
+      stage: z.enum(['beginner', 'selling', 'buyer']),
+      skill: z.string().trim().max(120).optional(),
+      charge: z.string().trim().max(80).optional(),
+      challenge: z.string().trim().max(160).optional(),
+      city: z.string().trim().max(80).optional(),
+    }),
+    sample: { stage: 'beginner', skill: 'Baking cakes', city: 'Bengaluru' },
+    handler: async ({ deps, user, body }) => {
+      const { name, ...profile } = body;
+      const userType = body.stage === 'buyer' ? 'buyer' : 'seller';
+      await deps.db.query('update build_users set user_type=$2, name=coalesce($3, name) where id=$1', [user.id, userType, name ?? null]);
+      await deps.db.query(`insert into build_docs (user_id,kind,data) values ($1,'profile',$2)
+        on conflict (user_id,kind) do update set data=build_docs.data || excluded.data, updated_at=now()`, [user.id, JSON.stringify(profile)]);
+      return { ...profile, ...(name ? { name } : {}), userType };
+    } }),
   route({ method: 'get', path: '/me', features: [2, 50], summary: 'My account', sample: { id: sessionSample.user.id, email: 'lakshmi@example.com', phone: '+919999999999', name: 'Lakshmi', userType: 'seller', language: 'en', role: 'user', phoneVerified: true },
     handler: async ({ deps, user }) => {
-      const [u] = await deps.db.query(`select id, email, phone, name, user_type as "userType", language, role, phone_verified_at is not null as "phoneVerified" from build_users where id=$1`, [user.id]);
+      const [u] = await deps.db.query(`select u.id, u.email, u.phone, u.name, u.user_type as "userType", u.language, u.role, u.phone_verified_at is not null as "phoneVerified",
+          coalesce(d.data, '{}'::jsonb) as profile
+        from build_users u left join build_docs d on d.user_id = u.id and d.kind = 'profile' where u.id=$1`, [user.id]);
       return u;
     } }),
   route({ method: 'post', path: '/me/consents', features: [70], summary: 'Record consent given or withdrawn', body: z.object({ purpose: z.string().max(60), granted: z.boolean() }), sample: { ok: true },

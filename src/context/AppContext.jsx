@@ -152,6 +152,7 @@ export function AppProvider({ children }) {
     try {
       const live = await loadLiveState();
       setState((prev) => ({ ...prev, ...live, user: live.user ? { ...prev.user, ...live.user } : prev.user }));
+      return live.user;
     } finally {
       setLiveLoading(false);
     }
@@ -256,6 +257,19 @@ export function AppProvider({ children }) {
       ...prev,
       user: prev.user ? { ...prev.user, ...patch } : null,
     }));
+  };
+
+  /** Saves who I am + profile answers. Real accounts: to Part 2 (PUT /me/profile). */
+  const saveProfile = async (patch) => {
+    const clean = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== ''));
+    const stage = clean.stage || state.user?.stage || 'beginner';
+    const roleMode = stage === 'buyer' ? 'buyer' : state.user?.hasShop ? 'seller' : 'dreamer';
+    updateUser({ ...clean, stage, roleMode });
+    if (LIVE && hasSession()) {
+      const body = { stage };
+      for (const k of ['name', 'skill', 'charge', 'challenge', 'city']) if (clean[k]) body[k] = String(clean[k]).slice(0, k === 'challenge' ? 160 : 80);
+      await build.put('/me/profile', body);
+    }
   };
 
   const createShopAndListing = (draft) => {
@@ -633,6 +647,7 @@ export function AppProvider({ children }) {
     dismissInstallPrompt,
     signInDemo,
     signOut,
+    saveProfile,
     refreshLive,
     liveLoading,
     isLive: LIVE,

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { useVoice } from '../../hooks/useVoice';
 import { AIBox, InlineSpeak, PageHeader, PrimaryButton, SecondaryButton } from '../../components/ui/Buttons';
@@ -11,11 +11,14 @@ const QUESTIONS = [
   { key: 'skill', promptKey: 'profile.q1', chips: ['Baking cakes', 'Tailoring', 'Pickles', 'Carpentry', 'Saree weaving'] },
   { key: 'charge', promptKey: 'profile.q2', chips: ['₹300 / item', '₹650 / kg', '₹1,200 / order', 'Not sure yet'] },
   { key: 'challenge', promptKey: 'profile.q3', chips: ['Finding buyers', 'Pricing fairly', 'Getting FSSAI/Udyam', 'Making ads'] },
-  { key: 'city', promptKey: 'profile.q4', chips: ['Chennai', 'Madurai', 'Jaipur', 'Kolkata', 'Lucknow'] },
+  { key: 'city', promptKey: 'profile.q4', chips: ['Bengaluru', 'Mysuru', 'Chennai', 'Jaipur', 'Kolkata', 'Lucknow'] },
 ];
 
 export function ProfilePage() {
-  const { state, updateUser, t } = useApp();
+  const { state, saveProfile, showToast, t } = useApp();
+  const [params] = useSearchParams();
+  // beginner: no business yet → Start (ideas, plan, lessons). selling: has one → set up the shop.
+  const stage = params.get('stage') || state.user?.stage || 'beginner';
   const { speak } = useVoice(state.lang);
   const navigate = useNavigate();
 
@@ -24,7 +27,7 @@ export function ProfilePage() {
     skill: state.user?.skill || '',
     charge: state.user?.charge || '',
     challenge: state.user?.challenge || '',
-    city: state.user?.city || 'Chennai',
+    city: state.user?.city || '',
   });
   const [showSummary, setShowSummary] = useState(false);
 
@@ -44,9 +47,14 @@ export function ProfilePage() {
     }
   };
 
-  const handleFinish = () => {
-    updateUser(answers);
-    navigate('/onboarding/shop');
+  const handleFinish = async () => {
+    try {
+      await saveProfile({ ...answers, stage });
+    } catch (e) {
+      showToast(e?.message || 'Could not save. Please try again.');
+      return;
+    }
+    navigate(stage === 'selling' ? '/onboarding/shop' : '/start');
   };
 
   return (

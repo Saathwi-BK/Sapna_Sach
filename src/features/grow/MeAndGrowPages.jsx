@@ -818,6 +818,9 @@ export function AccountCard() {
           <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--indigo-700)' }}>Signed in as</span>
           <div style={{ fontWeight: 800 }}>{u?.name || 'You'}</div>
         </div>
+        <button type="button" className="ss-btn ss-btn-secondary" style={{ width: 'auto', minWidth: 120 }} onClick={() => navigate('/me/profile')}>
+          My profile
+        </button>
         <button
           type="button"
           className="ss-btn ss-btn-danger-outline"

@@ -44,9 +44,11 @@ export function SignInPage() {
   };
 
   const finish = async () => {
-    await refreshLive();
+    const user = await refreshLive();
     showToast('Signed in');
-    navigate(next, { replace: true });
+    // First time: ask who they are (beginner, already selling, or buyer) before anything else.
+    if (!user?.stage) return navigate('/onboarding/who', { replace: true });
+    navigate(next.startsWith('/onboarding') ? '/home' : next, { replace: true });
   };
 
   return (

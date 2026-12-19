@@ -174,7 +174,9 @@ a {
   .app-desktop-aside {
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-start;
+    max-height: 100vh;
+    overflow-y: auto;
     max-width: 380px;
     padding: var(--space-6);
     gap: var(--space-6);
@@ -821,3 +823,17 @@ a.ss-chip {
     height: auto;
   }
 }
+
+/* ---- Left side menu (computer screens) ---- */
+.ss-side-menu { display: flex; flex-direction: column; gap: 14px; width: 100%; }
+.ss-side-account { background: rgba(255,255,255,0.9); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,.08)); }
+.ss-side-caption { font-size: var(--fs-caption); font-weight: 700; color: var(--indigo-700); }
+.ss-side-group { display: flex; flex-direction: column; gap: 2px; background: rgba(255,255,255,0.75); border-radius: 16px; padding: 8px; }
+.ss-side-group .ss-side-caption { padding: 4px 10px; }
+.ss-side-link { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 12px; border-radius: 12px; color: var(--indigo-900); font-weight: 700; text-decoration: none; background: none; border: none; cursor: pointer; font: inherit; font-weight: 700; text-align: left; }
+.ss-side-link:hover { background: var(--saffron-50, #fff3d6); }
+.ss-side-link.is-active { background: var(--saffron-500); color: var(--white); }
+.ss-side-link:focus-visible { outline: 3px solid var(--indigo-700); outline-offset: 2px; }
+.ss-side-signout { color: var(--danger, #b91c1c); background: rgba(255,255,255,0.75); border-radius: 16px; }
+.ss-side-small { font-size: var(--fs-caption); color: var(--ink-700); padding: 0 6px; }
+.ss-side-small a { color: var(--indigo-700); font-weight: 600; }

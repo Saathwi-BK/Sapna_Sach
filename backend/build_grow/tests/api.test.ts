@@ -258,6 +258,18 @@ describe('stub mode', () => {
       expect(res.body).toEqual({ data: r.sample, stub: true });
     }
   }, 60_000);
+  it('saves who I am and my profile answers, and returns them with /me', async () => {
+    const t = (await login('+919000000311')).accessToken;
+    await ok(as(t).put('/me/profile', { name: 'Meena', stage: 'beginner', skill: 'Tailoring', city: 'Mysuru' }));
+    await ok(as(t).put('/me/profile', { stage: 'beginner', charge: '₹300 / item' }));
+    const me = await ok(as(t).get('/me'));
+    expect(me).toMatchObject({ name: 'Meena', userType: 'seller', profile: { stage: 'beginner', skill: 'Tailoring', city: 'Mysuru', charge: '₹300 / item' } });
+    await ok(as(t).put('/me/profile', { stage: 'buyer' }));
+    expect((await ok(as(t).get('/me'))).userType).toBe('buyer');
+    const bad = await as(t).put('/me/profile', { stage: 'boss' });
+    expect(bad.status).toBe(400);
+  });
+
   it('shows phone codes on screen only in local tests, never by default or in production', async () => {
     expect(() => loadConfig({ ...secrets, SHOW_DEV_CODES: 'true', NODE_ENV: 'production' })).toThrow(/SHOW_DEV_CODES/);
     const normal = await request(createApp(deps)).post('/api/build/auth/otp/request').send({ phone: '+919000000301' }).expect(200);

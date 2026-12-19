@@ -24,7 +24,10 @@ const BACKEND = join(ROOT, 'backend');
 const FIND = join(BACKEND, 'match_trade', 'find');
 const DEAL = join(BACKEND, 'match_trade', 'deal');
 const DATA = join(HERE, '.data');
-const DB_PORT = 55432;
+// LOCAL_PORT_SHIFT=10 moves every port up by 10 (to run a second copy next to the first).
+const SHIFT = Number(process.env.LOCAL_PORT_SHIFT || 0);
+const P = { build: 4000 + SHIFT, find: 4100 + SHIFT, deal: 3000 + SHIFT, app: 5173 + SHIFT };
+const DB_PORT = 55432 + SHIFT * 2;
 const DB_URL = `postgres://postgres:postgres@127.0.0.1:${DB_PORT}/postgres`;
 const isWin = process.platform === 'win32';
 
@@ -77,7 +80,7 @@ if (existsSync(dotenv)) {
 const common = {
   NODE_ENV: 'development',
   AUTH_JWT_SECRET: secrets.jwt,
-  CORS_ORIGINS: 'http://localhost:5173',
+  CORS_ORIGINS: `http://localhost:${P.app}`,
   ...ai,
 };
 
@@ -137,19 +140,19 @@ function start(label, color, cmd, args, cwd, env) {
 }
 
 start('Part 2', '35', 'npx', ['tsx', 'build_grow/src/server.ts'], BACKEND, {
-  ...common, PORT: '4000', DATABASE_URL: DB_URL, OTP_SECRET: secrets.otp,
+  ...common, PORT: String(P.build), DATABASE_URL: DB_URL, OTP_SECRET: secrets.otp,
   SUPABASE_URL: '', SUPABASE_SERVICE_ROLE_KEY: '', SMS_PROVIDER: 'console',
       SHOW_DEV_CODES: 'true', // phone codes also appear on the sign-in screen (local test only)
 });
-start('Half A', '32', 'npx', ['tsx', 'src/server.ts'], FIND, { ...common, PORT: '4100', DATABASE_URL: DB_URL });
+start('Half A', '32', 'npx', ['tsx', 'src/server.ts'], FIND, { ...common, PORT: String(P.find), DATABASE_URL: DB_URL });
 start('Half B', '33', 'npx', ['tsx', 'src/server.ts'], DEAL, {
-  ...common, PORT: '3000', USE_SHARED_TABLES: 'true',
+  ...common, PORT: String(P.deal), USE_SHARED_TABLES: 'true',
   DATABASE_URL: `${DB_URL}?pgbouncer=true&connection_limit=5`,
 });
-start('App', '34', 'npx', ['vite', '--port', '5173', '--strictPort'], ROOT, {});
+start('App', '34', 'npx', ['vite', '--port', String(P.app), '--strictPort'], ROOT, { BUILD_API_PORT: String(P.build), FIND_API_PORT: String(P.find), DEAL_API_PORT: String(P.deal) });
 
 setTimeout(() => {
-  console.log('\n\x1b[42m\x1b[30m READY \x1b[0m Open http://localhost:5173 in your browser.');
+  console.log(`\n\x1b[42m\x1b[30m READY \x1b[0m Open http://localhost:${P.app} in your browser.`);
   console.log('        Phone codes appear here as PHONE CODE. Press Ctrl + C to stop everything.\n');
 }, 8000);
 

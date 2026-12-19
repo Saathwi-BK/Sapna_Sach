@@ -1,8 +1,10 @@
 import React from 'react';
-import { Home, MessageCircleHeart, Rocket, Sparkles, Store, User, WifiOff } from 'lucide-react';
+import {
+  Heart, Home, LogIn, LogOut, MessageCircle, MessageCircleHeart, Package, Rocket, Settings, Sparkles, Store, User, UserCircle, WifiOff,
+} from 'lucide-react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
-import { ArtisansHeroIllustration, SunSeedLogo } from '../ui/BrandMark';
+import { SunSeedLogo } from '../ui/BrandMark';
 import { CelebrationLayer } from '../ui/CelebrationLayer';
 import { SiteFooter } from './SiteFooter';
 
@@ -23,36 +25,13 @@ export function AppShell({ children, showTabs = true }) {
       {/* Optional Desktop Side Panel (PRD Section 1.4) */}
       <aside className="app-desktop-aside">
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <SunSeedLogo size={52} />
+          <SunSeedLogo size={44} />
           <div>
             <p className="font-heading" style={{ fontSize: 'var(--fs-display)', lineHeight: 1.1, fontWeight: 700, color: 'var(--indigo-900)' }}>{t('app.name')}</p>
             <p style={{ color: 'var(--indigo-700)', fontWeight: 600 }}>{t('app.tagline')}</p>
           </div>
         </div>
-        <ArtisansHeroIllustration />
-        <div className="ss-card" style={{ background: 'rgba(255,255,255,0.82)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <p style={{ fontWeight: 700, color: 'var(--indigo-900)' }}>
-            {t('app.pitch')}
-          </p>
-          <nav aria-label="Header navigation" className="ss-hang-list" style={{ fontSize: 'var(--fs-caption)' }}>
-            {[
-              ['/home', t('breadcrumbs.home')],
-              ['/how-it-works', t('footer.howItWorks')],
-              ['/shops', t('footer.shops')],
-              ['/start/sites', t('footer.sites')],
-              ['/about', t('footer.about')],
-            ].map(([to, label]) => (
-              <NavLink
-                key={to}
-                to={to}
-                className={({ isActive }) => `ss-hang-row ${isActive ? 'is-selected' : ''}`}
-                style={{ fontWeight: 700, minHeight: 40 }}
-              >
-                {label}
-              </NavLink>
-            ))}
-          </nav>
-        </div>
+        <SideMenu />
       </aside>
 
       {/* Main Mobile-First Column */}
@@ -149,5 +128,76 @@ function TabItem({ to, icon: Icon, label, center = false }) {
         </>
       )}
     </NavLink>
+  );
+}
+
+/** Left menu on computer screens: who is signed in, every main section, and Sign in / Sign out. */
+function SideMenu() {
+  const { t, state, isLiveUser, signOut } = useApp();
+  const navigate = useNavigate();
+  const u = state.user;
+  const hasShop = Boolean(u?.hasShop);
+  const sections = [
+    [
+      ['/home', Home, t('nav.home')],
+      ['/start', Rocket, t('nav.start')],
+      ['/match', Sparkles, t('nav.match')],
+      ['/market', Store, t('nav.market')],
+      ['/me', User, t('nav.me')],
+    ],
+    [
+      ['/me/profile', UserCircle, 'My profile'],
+      hasShop ? ['/me/shop', Store, 'My shop'] : ['/onboarding/shop', Store, 'Start my shop'],
+      ['/orders', Package, t('orders.title')],
+      ['/chat', MessageCircle, t('chat.title')],
+      ['/me/saved', Heart, t('saved.title')],
+      ['/settings', Settings, t('me.settings')],
+    ],
+  ];
+  const link = ([to, Icon, label]) => (
+    <NavLink key={to} to={to} end={to === '/me'} className={({ isActive }) => `ss-side-link ${isActive ? 'is-active' : ''}`}>
+      <Icon size={20} aria-hidden="true" />
+      <span>{label}</span>
+    </NavLink>
+  );
+  return (
+    <nav aria-label="Side menu" className="ss-side-menu">
+      <div className="ss-side-account">
+        {isLiveUser ? (
+          <>
+            <span className="ss-side-caption">Signed in as</span>
+            <strong>{u?.name || 'You'}</strong>
+          </>
+        ) : (
+          <>
+            <strong>Not signed in</strong>
+            <button type="button" className="ss-btn ss-btn-primary" onClick={() => navigate('/signin?mode=email&next=/home')}>
+              <LogIn size={18} aria-hidden="true" /> Sign in / Create account
+            </button>
+          </>
+        )}
+      </div>
+      <div className="ss-side-group">{sections[0].map(link)}</div>
+      <div className="ss-side-group">
+        <span className="ss-side-caption">My things</span>
+        {sections[1].map(link)}
+      </div>
+      {isLiveUser && (
+        <button
+          type="button"
+          className="ss-side-link ss-side-signout"
+          onClick={() => {
+            signOut();
+            navigate('/welcome');
+          }}
+        >
+          <LogOut size={20} aria-hidden="true" />
+          <span>Sign out</span>
+        </button>
+      )}
+      <div className="ss-side-small">
+        <Link to="/how-it-works">{t('footer.howItWorks')}</Link> · <Link to="/about">{t('footer.about')}</Link> · <Link to="/shops">{t('footer.shops')}</Link>
+      </div>
+    </nav>
   );
 }

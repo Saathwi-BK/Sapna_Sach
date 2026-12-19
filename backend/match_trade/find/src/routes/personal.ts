@@ -111,8 +111,10 @@ personalRouter.get(
          LEFT JOIN deal_offers o ON o.id = d.offer_id
          LEFT JOIN deal_quotes q ON q.id = d.quote_id
          LEFT JOIN LATERAL (
-           SELECT fn.category, fn.details FROM deal_chats c JOIN find_needs fn ON fn.id = c.need_id
-            WHERE c.offer_id = d.offer_id ORDER BY c.created_at DESC LIMIT 1) n ON true
+           SELECT fn.category, fn.details FROM find_needs fn
+            WHERE fn.id = o.need_id
+               OR fn.id = (SELECT c.need_id FROM deal_chats c WHERE c.offer_id = d.offer_id ORDER BY c.created_at DESC LIMIT 1)
+            LIMIT 1) n ON true
         WHERE d.buyer_user_id = $1 AND s.id = $2 AND d.done_at IS NOT NULL
         ORDER BY d.done_at DESC LIMIT 1`,
       [user.id, shopId],

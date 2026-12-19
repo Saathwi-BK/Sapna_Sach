@@ -77,6 +77,10 @@ AI functions are in `src/ai/`: `extractNeed`, `scoreMatches`, `splitEventRequest
 - Embeddings (pgvector) for matching: planned for later.
 - Request understanding uses Gemini (`GEMINI_API_KEY`, same key as Part 2) or Claude (`ANTHROPIC_API_KEY`); without a key the rule-based path is used.
 
+## Seller ids for Half B
+Every object with a `shopId` in a Half A response also has `sellerUserId` (the shop owner's user id).
+Half B's offers, chats, reviews and ratings use that user id, so the app passes `sellerUserId` to them.
+
 ## Push notifications
 Every notification is saved in `find_notifications` and also written to Part 2's `build_notifications`.
 Part 2 sends it as a phone/browser alert to users who turned push on. There is one push system for the app.

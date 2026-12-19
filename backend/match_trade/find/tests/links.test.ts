@@ -60,3 +60,16 @@ describe('Gemini request understanding', () => {
     delete process.env.GEMINI_API_KEY;
   });
 });
+
+describe('sellerUserId for Half B', () => {
+  it('adds the owner user id next to every shopId, in nested lists', async () => {
+    db.query.mockImplementation(async () => [{ id: 'shop-1', owner_id: 'user-1' }]);
+    const { addSellerUserIds } = await import('../src/sellerIds.js');
+    const body = { matches: [{ shopId: 'shop-1', name: 'A' }, { shopId: 'shop-9' }], best: { shopId: 'shop-1' } };
+    await addSellerUserIds(body);
+    expect(body.matches[0]).toMatchObject({ sellerUserId: 'user-1' });
+    expect(body.matches[1]).toMatchObject({ sellerUserId: null });
+    expect(body.best).toMatchObject({ sellerUserId: 'user-1' });
+    expect(db.query).toHaveBeenCalledTimes(1);
+  });
+});

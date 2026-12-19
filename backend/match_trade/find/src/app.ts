@@ -13,6 +13,7 @@ import { nearbyRouter } from './routes/nearby.js';
 import { needsRouter } from './routes/needs.js';
 import { personalRouter } from './routes/personal.js';
 import { talkRouter } from './routes/talk.js';
+import { sellerUserIds } from './sellerIds.js';
 import { stubRouter } from './stubs.js';
 
 export const BASE = '/api/trade/find';
@@ -34,6 +35,7 @@ export function buildApp(): express.Express {
   } else {
     const api = express.Router();
     api.use(requireAuth);
+    api.use(sellerUserIds);
     api.use(needsRouter, talkRouter, listingsRouter, nearbyRouter, bundlesRouter, customOrdersRouter, groupBuysRouter, personalRouter);
     app.use(BASE, api);
   }

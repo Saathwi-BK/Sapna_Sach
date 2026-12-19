@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS deal_offers (
   seller_user_id text NOT NULL,
   product_name text NOT NULL,
   price numeric(12,2) NOT NULL,
+  need_id uuid,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE IF NOT EXISTS deal_quotes (

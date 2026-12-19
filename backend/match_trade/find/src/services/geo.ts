@@ -18,8 +18,11 @@ export const roundDistance = (m: number): number => Math.round(m / 100) * 100;
 export const limitParam = (max: number, def: number) => z.coerce.number().int().min(1).max(max).default(def);
 
 /**
- * SQL fragment: a need with no deal yet in Half B's tables (read only). Half B links a deal to a
- * need through its chat: deal_chats.need_id -> deal_chats.offer_id -> deal_deals.offer_id.
- * A row in deal_deals means the offer was accepted (accepted_at is always set).
+ * SQL fragment: a need with no deal yet in Half B's tables (read only). A deal (row in deal_deals,
+ * always accepted) counts for this need when its offer was made for it (deal_offers.need_id), or
+ * when the offer was sent in a chat opened from this need (deal_chats.need_id).
  */
-export const OPEN_NEED_SQL = `NOT EXISTS (SELECT 1 FROM deal_chats c JOIN deal_deals d ON d.offer_id = c.offer_id WHERE c.need_id = n.id)`;
+export const OPEN_NEED_SQL = `NOT EXISTS (
+  SELECT 1 FROM deal_deals d JOIN deal_offers o ON o.id = d.offer_id WHERE o.need_id = n.id
+  UNION ALL
+  SELECT 1 FROM deal_chats c JOIN deal_deals d ON d.offer_id = c.offer_id WHERE c.need_id = n.id)`;

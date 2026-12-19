@@ -173,9 +173,10 @@ describe('Part 2 API', () => {
     expect(c).toMatchObject({ totalCost: 700, costPerUnit: 70, suggestedPricePerUnit: 91 });
     const before = await ok(u.get('/health-score'));
     expect(before.hasActivityData).toBe(false);
-    const [s] = await db.query('select id from shops where "ownerId"=$1', [user.user.id]);
-    await db.query('insert into shop_stats (shop_id,response_time_avg,rating_avg,review_count) values ($1,30,5,12)', [s.id]);
-    expect((await ok(u.get('/health-score'))).hasActivityData).toBe(true);
+    // Part 3 writes shop_stats under the seller's user id (its "shopId" = shops."ownerId").
+    await db.query('insert into shop_stats (shop_id,response_time_avg,rating_avg,review_count) values ($1,30,5,12)', [user.user.id]);
+    const after = await ok(u.get('/health-score'));
+    expect(after.hasActivityData).toBe(true);
     await ok(u.post('/coach/tips'));
     const [g] = await ok(u.get('/coach/goals'));
     await ok(u.patch(`/coach/goals/${g.id}`, { done: true }));

@@ -27,12 +27,15 @@ export function calculateCost(i: z.infer<typeof cost>) {
   const total = materials + labour + i.otherCosts, perUnit = total / i.units;
   return { materials: r(materials), labour: r(labour), totalCost: r(total), costPerUnit: r(perUnit), suggestedPricePerUnit: r(perUnit * (1 + i.marginPercent / 100)) };
 }
-// shop_stats is created and written by Part 3. Until Part 3 has run its migration the
+// shop_stats is created and written by Part 3, keyed by the seller's user id (Part 3's
+// "shopId" = shops."ownerId"; one shop per user). The real shop id is accepted too.
+// Until Part 3 has run its migration the
 // table may not exist: then the score uses profile data only, like for a new seller.
 async function shopStats(d: Deps, shopId: string) {
   try {
     const [r] = await d.db.query(`select response_time_avg as "responseTimeAvg", rating_avg as "ratingAvg", review_count as "reviewCount"
-      from shop_stats where shop_id = $1::text`, [shopId]);
+      from shop_stats where shop_id in ($1::text, (select "ownerId"::text from shops where id = $1::uuid))
+      order by (shop_id = $1::text) desc limit 1`, [shopId]);
     return r ?? null;
   } catch (e) {
     if ((e as { code?: string }).code === '42P01') return null; // table does not exist yet

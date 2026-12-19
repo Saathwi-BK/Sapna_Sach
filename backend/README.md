@@ -30,7 +30,7 @@ After first setup an admin (ADMIN_PHONES) must check and activate trusted source
   Part 1's mockApi reads `remote.tasks`; it should read `remote.data.tasks` from this server.
 
 ## Agreed with Part 3 (18 Dec 2026)
-- `shop_stats`: Part 3 owns and creates it (Prisma). Columns `shop_id` (text, = `shops.id`),
+- `shop_stats`: Part 3 owns and creates it (Prisma). Columns `shop_id` (text, = the seller's user id `shops."ownerId"`, as Part 3 writes it; `shops.id` also accepted),
   `response_time_avg` (minutes), `rating_avg` (0 to 5), `review_count`, `deals_done`, `offers_received`,
   `last_active`. Part 2 only reads it; Shop Health uses profile data only until the table exists.
 - `verificationLevel`: number 0 to 4. 0 none, 1 phone, 2 + live work, 3 + business proof, 4 + government ID.

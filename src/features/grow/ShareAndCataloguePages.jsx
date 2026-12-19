@@ -26,6 +26,7 @@ import { useCelebrate } from '../../components/ui/CelebrationLayer';
 import { Code } from '../../components/ui/Code';
 import { MiddleTruncate } from '../../components/ui/MiddleTruncate';
 import { Seo } from '../../components/seo/Seo';
+import { MyProductsEditor } from './MyProductsEditor';
 
 /**
  * F4: Share-ready shop card (1080x1350 portrait PNG) + QR code
@@ -278,8 +279,15 @@ export function ShareShopPage() {
  * F9: Catalogue / price-list PDF (lazy-loaded jsPDF + QR)
  */
 export function CataloguePdfPage() {
-  const { state, myShop, showToast, t } = useApp();
+  const { state, myShop, showToast, isLiveUser, t } = useApp();
+  // Real accounts: only your own products (loaded by the editor). Demo: the sample listings.
+  const [mine, setMine] = useState(null);
+  const products = isLiveUser ? mine || [] : state.listings;
   const [selectedIds, setSelectedIds] = useState(() => state.listings.map((l) => l.id));
+  const onLoaded = (list) => {
+    setMine(list);
+    setSelectedIds(list.map((l) => l.id));
+  };
   const [layout, setLayout] = useState('grid');
   const [generating, setGenerating] = useState(false);
   const pdfFilename = `${(myShop?.shopName || 'Sapne_Sach').replace(/\s+/g, '_')}_Catalogue_2026_v1.pdf`;
@@ -293,7 +301,7 @@ export function CataloguePdfPage() {
     try {
       const { jsPDF } = await import('jspdf');
       const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-      const chosen = state.listings.filter((l) => selectedIds.includes(l.id));
+      const chosen = products.filter((l) => selectedIds.includes(l.id));
 
       doc.setFillColor(245, 158, 11);
       doc.rect(0, 0, 595, 92, 'F');
@@ -337,6 +345,7 @@ export function CataloguePdfPage() {
       <Seo title={`${t('catalogue.title')} | Sapne Sach`} canonicalPath="/me/catalogue" noindex />
       <PageHeader title={t('catalogue.title')} backTo="/me" />
       <div className="page-pad">
+        <MyProductsEditor onLoaded={onLoaded} />
         <div className="ss-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <strong>{t('catalogue.layout')}</strong>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -359,7 +368,7 @@ export function CataloguePdfPage() {
 
         <div className="ss-card ss-hang-list" style={{ gap: 'var(--space-2)' }}>
           <strong>{t('catalogue.selectProducts')} ({selectedIds.length})</strong>
-          {state.listings.map((item) => {
+          {products.map((item) => {
             const checked = selectedIds.includes(item.id);
             return (
               <label

@@ -139,6 +139,7 @@ function start(label, color, cmd, args, cwd, env) {
 start('Part 2', '35', 'npx', ['tsx', 'build_grow/src/server.ts'], BACKEND, {
   ...common, PORT: '4000', DATABASE_URL: DB_URL, OTP_SECRET: secrets.otp,
   SUPABASE_URL: '', SUPABASE_SERVICE_ROLE_KEY: '', SMS_PROVIDER: 'console',
+      SHOW_DEV_CODES: 'true', // phone codes also appear on the sign-in screen (local test only)
 });
 start('Half A', '32', 'npx', ['tsx', 'src/server.ts'], FIND, { ...common, PORT: '4100', DATABASE_URL: DB_URL });
 start('Half B', '33', 'npx', ['tsx', 'src/server.ts'], DEAL, {

@@ -258,6 +258,18 @@ describe('stub mode', () => {
       expect(res.body).toEqual({ data: r.sample, stub: true });
     }
   }, 60_000);
+  it('shows phone codes on screen only in local tests, never by default or in production', async () => {
+    expect(() => loadConfig({ ...secrets, SHOW_DEV_CODES: 'true', NODE_ENV: 'production' })).toThrow(/SHOW_DEV_CODES/);
+    const normal = await request(createApp(deps)).post('/api/build/auth/otp/request').send({ phone: '+919000000301' }).expect(200);
+    expect(normal.body.data.devCode).toBeUndefined();
+    const local = makeDeps(loadConfig({ ...secrets, SHOW_DEV_CODES: 'true' }), db, deps.sms, storage);
+    const shown = await request(createApp(local)).post('/api/build/auth/otp/request').send({ phone: '+919000000302' }).expect(200);
+    expect(shown.body.data.devCode).toBe(sent['+919000000302']);
+    const withSms = makeDeps(loadConfig({ ...secrets, SHOW_DEV_CODES: 'true', SMS_PROVIDER: 'webhook', SMS_WEBHOOK_URL: 'https://sms.example' }), db, deps.sms, storage);
+    const hidden = await request(createApp(withSms)).post('/api/build/auth/otp/request').send({ phone: '+919000000303' }).expect(200);
+    expect(hidden.body.data.devCode).toBeUndefined();
+  });
+
   it('is refused in production, as are missing secrets', () => {
     expect(() => loadConfig({ STUB_MODE: 'true', NODE_ENV: 'production' })).toThrow();
     expect(() => loadConfig({ ...secrets, NODE_ENV: 'production' })).toThrow(/GEMINI_API_KEY/);

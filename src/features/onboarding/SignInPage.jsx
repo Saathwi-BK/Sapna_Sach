@@ -18,6 +18,7 @@ export function SignInPage() {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
+  const [testCode, setTestCode] = useState(''); // local test only: the server shows the code instead of sending an SMS
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -79,7 +80,11 @@ export function SignInPage() {
             style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
             onSubmit={(e) => {
               e.preventDefault();
-              if (!codeSent) run(async () => { await requestOtp(normalPhone()); setCodeSent(true); });
+              if (!codeSent) run(async () => {
+                const r = await requestOtp(normalPhone());
+                setTestCode(r?.devCode || '');
+                setCodeSent(true);
+              });
               else run(async () => { await verifyOtp(normalPhone(), code.trim()); await finish(); });
             }}
           >
@@ -90,11 +95,18 @@ export function SignInPage() {
                 <label className="ss-label" htmlFor="code">6-digit code</label>
                 <input id="code" className="ss-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="\d{6}" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required style={{ fontSize: 28, letterSpacing: 8, textAlign: 'center' }} />
                 <p style={{ color: 'var(--ink-700)', fontSize: 'var(--fs-small)' }}>The code works for 5 minutes.</p>
+                {testCode && (
+                  <div role="status" style={{ border: '2px dashed var(--saffron-500, #f59e0b)', borderRadius: 12, padding: 12, background: '#fff8e6', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <strong>Test mode: no SMS is sent</strong>
+                    <span>Your code is <strong style={{ fontSize: 24, letterSpacing: 4 }}>{testCode}</strong></span>
+                    <button type="button" className="ss-btn ss-btn-secondary" onClick={() => setCode(testCode)}>Use this code</button>
+                  </div>
+                )}
               </>
             )}
             <PrimaryButton type="submit" loading={busy}>{codeSent ? 'Sign in' : 'Send code'}</PrimaryButton>
             {codeSent && (
-              <SecondaryButton type="button" onClick={() => { setCodeSent(false); setCode(''); }}>Change number</SecondaryButton>
+              <SecondaryButton type="button" onClick={() => { setCodeSent(false); setCode(''); setTestCode(''); }}>Change number</SecondaryButton>
             )}
           </form>
         ) : (

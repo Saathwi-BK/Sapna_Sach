@@ -61,6 +61,10 @@ export const authRoutes = [
         returning phone`, [body.phone, otpHash(deps, body.phone, code)]);
       if (!rows.length) throw new HttpError(429, 'too_many_requests', 'Too many codes requested. Please wait 15 minutes.');
       await deps.sms.send(body.phone, `Your Sapna Sach code is ${code}. Do not share it.`);
+      // Local test only (no SMS provider): hand the code back so the screen can show it.
+      if (deps.config.showDevCodes && !deps.config.production && deps.config.smsProvider === 'console') {
+        return { sent: false, expiresInSeconds: 300, devCode: code };
+      }
       return { sent: true, expiresInSeconds: 300 };
     } }),
   route({ method: 'post', path: '/auth/otp/verify', features: [2, 50], auth: 'none', summary: 'Verify OTP and sign in', body: z.object({ phone, code: z.string().regex(/^\d{6}$/) }), sample: sessionSample,

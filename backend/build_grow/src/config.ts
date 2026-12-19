@@ -20,6 +20,9 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     smsProvider: env.SMS_PROVIDER || 'console',
     smsUrl: env.SMS_WEBHOOK_URL ?? '',
     smsToken: env.SMS_WEBHOOK_TOKEN ?? '',
+    // Local testing only: put the phone code in the response so the app can show it on screen.
+    // Refused in production and ignored when a real SMS provider is set.
+    showDevCodes: env.SHOW_DEV_CODES === 'true',
     googleClientId: env.GOOGLE_CLIENT_ID ?? '',
     translateUrl: env.PART3_TRANSLATE_URL ?? '',
     // Daily AI spending limit: paid model calls in the last 24 hours. 0 turns a limit off.
@@ -29,6 +32,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     vapidPrivateKey: env.VAPID_PRIVATE_KEY ?? '',
     vapidSubject: env.VAPID_SUBJECT ?? '',
   };
+  if (production && c.showDevCodes) throw new Error('SHOW_DEV_CODES is not allowed in production');
   if (stub) {
     if (production) throw new Error('STUB_MODE is not allowed in production');
     return c;

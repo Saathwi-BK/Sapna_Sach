@@ -25,11 +25,14 @@ async function reason(r: Response): Promise<string> {
     const d = details.find((x: any) => x?.reason)?.reason;
     // For quota errors: which limit (per minute / per day) and whether the free amount is zero.
     const quota = details.flatMap((x: any) => x?.violations ?? []).map((v: any) => String(v?.quotaId ?? '')).find(Boolean) ?? '';
-    const zero = /limit:\s*0\b/.test(String(j?.error?.message ?? '')) ? ' LIMIT_ZERO' : '';
+    const zero = /limit:\s*0\b/.test(String(j?.error?.message ?? '')) || details.flatMap((x: any) => x?.violations ?? []).some((v: any) => String(v?.quotaValue ?? '') === '0') ? ' LIMIT_ZERO' : '';
     const code = String(d || j?.error?.status || '').replace(/[^A-Z_]/g, '').slice(0, 40);
     return `${code}${quota ? ` ${quota.replace(/[^A-Za-z-]/g, '').slice(0, 80)}` : ''}${zero}`;
   } catch { return ''; }
 }
+
+// Extra models tried only for Google Search (names that do not exist for a key are skipped).
+const SEARCH_FALLBACKS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
 
 class BusyError extends Error { constructor(msg: string, public slow = false) { super(msg); } }
 
@@ -43,7 +46,11 @@ export function geminiLlm(key: string, model: string, ttsModel: string, doFetch:
       });
     } catch (e) { throw new BusyError(`Gemini ${m} did not answer (${(e as Error).name})`, true); }
     // 429/500/503/504 mean Google is busy or overloaded: worth another try. Others are real errors.
-    if ([429, 500, 503, 504].includes(r.status)) throw new BusyError(`Gemini ${m} returned ${r.status} ${await reason(r)}`);
+    if ([429, 500, 503, 504].includes(r.status)) {
+      const why = await reason(r);
+      // "limit: 0" means this model has no free allowance for this key: retrying it is pointless.
+      throw new BusyError(`Gemini ${m} returned ${r.status} ${why}`, /LIMIT_ZERO/.test(why));
+    }
     // 404: this model name is not available for the key: go straight to the next model.
     if (r.status === 404) throw new BusyError(`Gemini ${m} returned 404 ${await reason(r)}`, true);
     if (!r.ok) throw new Error(`Gemini ${m} returned ${r.status} ${await reason(r)}`);
@@ -67,6 +74,10 @@ export function geminiLlm(key: string, model: string, ttsModel: string, doFetch:
     throw last;
   }
   const textModels = [model, ...fallbacks.filter(f => f && f !== model)];
+  // Google Search on the free plan works on some models and not others (newer ones often have a
+  // free limit of 0). Search tries these too, and remembers the first one that worked.
+  const searchModels = [...textModels, ...SEARCH_FALLBACKS.filter(f => !textModels.includes(f))];
+  let searchWorked: string | null = null;
   return {
     model, sample: false,
     async json(system, input, media) {
@@ -82,11 +93,18 @@ export function geminiLlm(key: string, model: string, ttsModel: string, doFetch:
     },
     async search(system, input) {
       // Grounding with Google Search: the model searches the web and cites the pages it used.
-      const out = await call(textModels, {
+      const order = searchWorked ? [searchWorked, ...searchModels.filter(m => m !== searchWorked)] : searchModels;
+      const req = {
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: 'user', parts: [{ text: input }] }],
         tools: [{ google_search: {} }],
-      });
+      };
+      let out: any; let last: Error = new Error('no model');
+      for (const m of order) {
+        try { out = await once(m, req); searchWorked = m; break; }
+        catch (e) { last = e as Error; if (!(e instanceof BusyError)) throw e; }
+      }
+      if (!out) throw last;
       const cand = out.candidates?.[0];
       const text = (cand?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('').trim();
       const sources = (cand?.groundingMetadata?.groundingChunks ?? [])

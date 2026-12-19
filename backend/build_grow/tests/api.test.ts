@@ -655,3 +655,21 @@ describe('gemini quota reasons', () => {
     expect(googleProblem('Gemini m returned 429 RESOURCE_EXHAUSTED GenerateRequestsPerMinute')).toMatch(/minute/);
   }, 20_000);
 });
+
+describe('free Google Search model', () => {
+  it('skips models with a free limit of 0 and remembers the one that works', async () => {
+    const { geminiLlm } = await import('../ai/gemini.ts');
+    const seen: string[] = [];
+    const f = (async (url: string) => {
+      const m = String(url).split('/models/')[1].split(':')[0]; seen.push(m);
+      if (m !== 'gemini-2.5-flash') return new Response(JSON.stringify({ error: { status: 'RESOURCE_EXHAUSTED', message: 'limit: 0' } }), { status: 429 });
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Karaga, April' }] } }] }), { status: 200 });
+    }) as typeof fetch;
+    const llm = geminiLlm('k', 'new-model', 'tts', f, ['other']);
+    expect((await llm.search!('s', 'q')).text).toBe('Karaga, April');
+    expect(seen).toEqual(['new-model', 'other', 'gemini-2.5-flash']); // no pointless retries
+    seen.length = 0;
+    await llm.search!('s', 'q');
+    expect(seen).toEqual(['gemini-2.5-flash']); // remembered
+  });
+});

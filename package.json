@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "local": "node tools/local-test/start-all.mjs",
+    "check-ai": "node tools/local-test/check-ai.mjs",
     "dev": "vite",
     "build": "node scripts/check-alts.mjs && vite build && node scripts/prerender.mjs && node scripts/generate-discoverability.mjs",
     "analyze": "ANALYZE=1 vite build",

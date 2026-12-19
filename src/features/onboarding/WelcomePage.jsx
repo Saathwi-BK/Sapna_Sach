@@ -20,17 +20,13 @@ export function WelcomePage() {
     speak(spoken, code);
   };
 
-  // Connected to the real backends: real sign-in (Part 2) instead of the demo people.
+  // Real accounts only: both buttons open sign-in / create account (Part 2).
   const handleSignIn = (mode) => {
-    if (isLive) return navigate(`/signin?mode=${mode}&next=/onboarding/profile`);
-    signInDemo('seller');
-    navigate('/onboarding/profile');
-  };
-
-  const handleBuyerDemo = () => {
-    if (isLive) return navigate('/signin?next=/match');
-    signInDemo('buyer');
-    navigate('/match');
+    if (!isLive) {
+      signInDemo('seller');
+      return navigate('/onboarding/profile');
+    }
+    return navigate(`/signin?mode=${mode}&next=/onboarding/profile`);
   };
 
   return (
@@ -173,15 +169,20 @@ export function WelcomePage() {
           {t('welcome.neverPost')}
         </p>
 
-        <button
-          type="button"
-          onClick={handleBuyerDemo}
-          className="ss-btn ss-btn-secondary"
-          style={{ minHeight: 48, marginTop: 4, fontSize: 'var(--fs-body)' }}
-        >
-          <Sparkles size={18} />
-          <span>{t('welcome.demoBuyerSwitch')}</span>
-        </button>
+        {!isLive && (
+          <button
+            type="button"
+            onClick={() => {
+              signInDemo('buyer');
+              navigate('/match');
+            }}
+            className="ss-btn ss-btn-secondary"
+            style={{ minHeight: 48, marginTop: 4, fontSize: 'var(--fs-body)' }}
+          >
+            <Sparkles size={18} />
+            <span>{t('welcome.demoBuyerSwitch')}</span>
+          </button>
+        )}
 
         <div style={{ display: 'flex', justifyContent: 'center', gap: 14, flexWrap: 'wrap', paddingTop: 6, fontSize: 'var(--fs-caption)', fontWeight: 500 }}>
           <Link to="/how-it-works" style={{ fontWeight: 700 }}>{t('footer.howItWorks')}</Link>

@@ -4,8 +4,9 @@
  *   Half A  Find            /api/trade/find   (responses: plain JSON or { error: 'code' })
  *   Half B  Deal            /api/trade/deal   (responses: plain JSON or { error, message })
  *
- * Live mode is on when VITE_LIVE_API=true or any VITE_*_API_URL is set. Without it the app keeps
- * using the demo data in AppContext, exactly as before.
+ * Live mode is ON by default: people create a real account or sign in (Part 2). There is no
+ * pretend sign-in. Only VITE_DEMO_MODE=true turns live mode off (sample data, for design work).
+ * When run with `npm run dev`, vite.config.js forwards the three paths to the local backends.
  *
  * Sign-in is Part 2's: its access token (HS256, issuer sapna-sach, 1 hour) is accepted by all
  * three backends. The refresh token is single use; a 401 triggers one refresh and one retry.
@@ -18,9 +19,7 @@ const BASES = {
   deal: env.VITE_DEAL_API_URL || '/api/trade/deal',
 };
 
-export const LIVE =
-  env.VITE_LIVE_API === 'true' ||
-  Boolean(env.VITE_BUILD_API_URL || env.VITE_FIND_API_URL || env.VITE_DEAL_API_URL);
+export const LIVE = env.VITE_DEMO_MODE !== 'true';
 
 const TOKENS_KEY = 'ss_tokens_v1';
 
@@ -128,6 +127,11 @@ export async function request(service, path, opts = {}, retried = false) {
     throw new ApiError(0, 'network', e?.name === 'AbortError' ? 'This is taking too long. Please try again.' : 'No connection. Please check your internet.');
   } finally {
     clearTimeout(timer);
+  }
+
+  // A proxy or host answering for a backend that is not running.
+  if ([500, 502, 503, 504].includes(res.status) && !(res.headers.get('content-type') || '').includes('json')) {
+    throw new ApiError(res.status, 'server_down', 'The server is not reachable right now. Please try again in a moment.');
   }
 
   if (res.status === 401 && auth && !retried && (await refreshTokens())) {

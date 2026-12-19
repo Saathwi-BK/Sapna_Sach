@@ -4,7 +4,18 @@ import { visualizer } from 'rollup-plugin-visualizer';
 
 const isAnalyze = process.env.ANALYZE === '1';
 
+// `npm run dev` forwards the three backend paths to the backends on this computer.
+// Ports can be changed with BUILD_API_PORT / FIND_API_PORT / DEAL_API_PORT.
+const local = (port) => ({ target: `http://localhost:${port}`, changeOrigin: true });
+
 export default defineConfig({
+  server: {
+    proxy: {
+      '/api/build': local(process.env.BUILD_API_PORT || 4000),
+      '/api/trade/find': local(process.env.FIND_API_PORT || 4100),
+      '/api/trade/deal': local(process.env.DEAL_API_PORT || 3000),
+    },
+  },
   plugins: [
     react(),
     ...(isAnalyze

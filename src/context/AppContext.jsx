@@ -158,7 +158,12 @@ export function AppProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    // Live mode: a person saved from the old demo (no real account) is signed out.
+    if (LIVE && (!hasSession() || !state.user?.isLive) && state.user) {
+      setState((prev) => ({ ...prev, user: null }));
+    }
     if (LIVE && hasSession()) refreshLive();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshLive]);
 
   /** Runs a backend call for an action the screen has already shown; reports failures plainly. */
@@ -211,6 +216,7 @@ export function AppProvider({ children }) {
   };
 
   const signInDemo = (preset = 'seller') => {
+    if (LIVE) return; // live mode has real accounts only
     if (preset === 'buyer') {
       setState((prev) => ({
         ...prev,

@@ -4,6 +4,8 @@ export interface Llm {
   sample: boolean;
   json(system: string, input: string, media?: Media): Promise<unknown>;
   speak(text: string): Promise<Media>;
+  /** Answer using Google Search; returns plain text and the web pages it used. Optional. */
+  search?(system: string, input: string): Promise<{ text: string; sources: { title: string; url: string }[] }>;
 }
 
 export function pcmToWav(pcm: Buffer, rate = 24000): Buffer {
@@ -61,6 +63,20 @@ export function geminiLlm(key: string, model: string, ttsModel: string, doFetch:
       });
       const text = out.candidates?.[0]?.content?.parts?.filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
       return JSON.parse(text);
+    },
+    async search(system, input) {
+      // Grounding with Google Search: the model searches the web and cites the pages it used.
+      const out = await call(textModels, {
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: 'user', parts: [{ text: input }] }],
+        tools: [{ google_search: {} }],
+      });
+      const cand = out.candidates?.[0];
+      const text = (cand?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('').trim();
+      const sources = (cand?.groundingMetadata?.groundingChunks ?? [])
+        .map((c: any) => ({ title: String(c.web?.title ?? '').slice(0, 200), url: String(c.web?.uri ?? '') }))
+        .filter((x: { url: string }) => /^https:\/\//.test(x.url));
+      return { text, sources };
     },
     async speak(text) {
       const out = await call([ttsModel], {

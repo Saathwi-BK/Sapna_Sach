@@ -16,6 +16,7 @@ import { geminiLlm, type Llm } from '../ai/gemini.ts';
 import { createAi, AiLimitError } from '../ai/functions.ts';
 import { dailyAiBudget } from '../src/deps.ts';
 import { checkRegistrationNumber } from '../src/regnumbers.ts';
+import { overpassQuery } from '../src/places.ts';
 import { isPushEndpoint, type Push } from '../src/providers.ts';
 import { verifyAccessToken } from '../../shared/src/auth.ts';
 import { getContactPhone } from '../../shared/src/contact.ts';
@@ -268,6 +269,70 @@ describe('stub mode', () => {
     expect((await ok(as(t).get('/me'))).userType).toBe('buyer');
     const bad = await as(t).put('/me/profile', { stage: 'boss' });
     expect(bad.status).toBe(400);
+  });
+
+  it('lists real places around a point from OpenStreetMap, rounded, nearest first, and cached', async () => {
+    const asked: string[] = [];
+    const osm = (async (url: string, init: any) => {
+      if (String(url).includes('nominatim')) return new Response('down', { status: 503 }); // Nominatim down: Overpass is used
+      if (String(url).includes('overpass-api.de')) return new Response('busy', { status: 502 }); // first server busy: next one is tried
+      asked.push(String(url) + ' ' + decodeURIComponent(String(init.body)));
+      return new Response(JSON.stringify({ elements: [
+        { type: 'node', id: 2, lat: 12.99, lon: 77.60, tags: { name: 'Far Bakery', shop: 'bakery' } },
+        { type: 'way', id: 1, center: { lat: 12.9721, lon: 77.5951 }, tags: { name: 'Near Cakes', shop: 'pastry', website: 'https://near.example', 'addr:street': 'MG Road' } },
+        { type: 'node', id: 3, lat: 12.98, lon: 77.59, tags: { shop: 'bakery' } },
+      ] }), { status: 200 });
+    }) as any;
+    const pdeps = makeDeps(config, db, deps.sms, storage, undefined, osm);
+    const t = (await login('+919000000321')).accessToken;
+    const papp = createApp(pdeps);
+    const call = () => request(papp).post('/api/build/nearby/places').set('authorization', `Bearer ${t}`).send({ lat: 12.97163, lng: 77.59468, radiusKm: 3, category: 'bakery' });
+    const r = (await call().expect(200)).body.data;
+    expect(r.attribution).toMatch(/OpenStreetMap/);
+    expect(r.places.map((p: any) => p.name)).toEqual(['Near Cakes', 'Far Bakery']); // unnamed dropped, nearest first
+    expect(r.places[0]).toMatchObject({ kind: 'pastry', website: 'https://near.example', mapUrl: 'https://www.openstreetmap.org/way/1', address: 'MG Road' });
+    expect(asked[0]).toContain('around:3000,12.97,77.59'); // exact position never sent
+    await call().expect(200);
+    expect(asked).toHaveLength(1); // second call served from cache
+    expect(overpassQuery([['shop', 'tailor']], 1, 2, 500)).toContain('nwr["shop"="tailor"]["name"](around:500,1,2);');
+    const badCat = await request(papp).post('/api/build/nearby/places').set('authorization', `Bearer ${t}`).send({ lat: 1, lng: 2, category: 'rockets' });
+    expect(badCat.status).toBe(400);
+  });
+
+  it('uses Nominatim first and keeps only real matches of the wanted kind', async () => {
+    const urls: string[] = [];
+    const nom = (async (url: string) => {
+      urls.push(String(url));
+      const word = new URL(String(url)).searchParams.get('q');
+      const rows = word === 'tailor'
+        ? [{ name: 'Lakshmi Tailors', category: 'shop', type: 'tailor', lat: '12.301', lon: '76.651', osm_type: 'node', osm_id: 9, address: { road: 'Sayyaji Rao Road', city: 'Mysuru' }, extratags: { phone: '+91 821 000 0000' } },
+           { name: 'Tailor Street', category: 'highway', type: 'residential', lat: '12.302', lon: '76.652', osm_type: 'way', osm_id: 8 }]
+        : [];
+      return new Response(JSON.stringify(rows), { status: 200 });
+    }) as any;
+    const t = (await login('+919000000323')).accessToken;
+    const papp = createApp(makeDeps(config, db, deps.sms, storage, undefined, nom));
+    const r = (await request(papp).post('/api/build/nearby/places').set('authorization', `Bearer ${t}`).send({ lat: 12.3, lng: 76.65, radiusKm: 2, category: 'tailoring' }).expect(200)).body.data;
+    expect(r.places).toEqual([expect.objectContaining({ name: 'Lakshmi Tailors', kind: 'tailor', address: 'Sayyaji Rao Road, Mysuru', phone: '+91 821 000 0000', mapUrl: 'https://www.openstreetmap.org/node/9' })]);
+    expect(urls.every(u => u.includes('nominatim.openstreetmap.org'))).toBe(true);
+    expect(urls.some(u => u.includes('viewbox='))).toBe(true);
+  }, 20_000);
+
+  it('searches the internet with sources only when a real model is set, and counts it against the AI limit', async () => {
+    const t = (await login('+919000000322')).accessToken;
+    const none = await request(createApp(deps)).post('/api/build/nearby/search').set('authorization', `Bearer ${t}`).send({ question: 'craft fairs near me', area: 'Mysuru' });
+    expect(none.status).toBe(503); // sample model: no fake internet answers
+    let seen = '';
+    const webLlm: Llm = { model: 'paid', sample: false, async json() { return {}; }, async speak() { return { mime: 'audio/wav', data: Buffer.alloc(1) }; },
+      async search(_sys, input) { seen = input; return { text: '1. Dasara crafts fair, Mysuru', sources: [{ title: 'Fair', url: 'https://fair.example' }, { title: 'Dup', url: 'https://fair.example' }, { title: 'Bad', url: 'javascript:alert(1)' }] }; } };
+    const sdeps = makeDeps(loadConfig({ ...secrets, AI_DAILY_LIMIT_PER_USER: '1' }), db, deps.sms, storage, webLlm);
+    const sapp = createApp(sdeps);
+    const go = () => request(sapp).post('/api/build/nearby/search').set('authorization', `Bearer ${t}`).send({ question: 'craft fairs near me, call me on 9876543210', area: 'Mysuru' });
+    const r = (await go().expect(200)).body.data;
+    expect(r).toMatchObject({ fromInternet: true, answer: '1. Dasara crafts fair, Mysuru' });
+    expect(r.sources).toEqual([{ title: 'Fair', url: 'https://fair.example' }]);
+    expect(seen).not.toContain('9876543210'); // phone numbers are masked before searching
+    expect((await go()).status).toBe(429); // daily AI limit applies
   });
 
   it('shows phone codes on screen only in local tests, never by default or in production', async () => {

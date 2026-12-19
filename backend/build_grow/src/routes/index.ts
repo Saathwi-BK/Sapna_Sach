@@ -7,4 +7,5 @@ import { contentRoutes } from './content.ts';
 import { notifyRoutes } from './notify.ts';
 import { setupRoutes } from './setup.ts';
 import { todayRoutes } from './today.ts';
-export const routes = [...authRoutes, ...shopRoutes, ...startRoutes, ...growRoutes, ...trustRoutes, ...contentRoutes, ...notifyRoutes, ...setupRoutes, ...todayRoutes];
+import { nearbyRoutes } from './nearby.ts';
+export const routes = [...authRoutes, ...shopRoutes, ...startRoutes, ...growRoutes, ...trustRoutes, ...contentRoutes, ...notifyRoutes, ...setupRoutes, ...todayRoutes, ...nearbyRoutes];

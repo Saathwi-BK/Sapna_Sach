@@ -15,7 +15,7 @@ const limit = (max: number, byUser = false) => rateLimit({
   message: { error: { code: 'too_many_requests', message: 'Please slow down' } },
 });
 // Routes that cost money (AI or SMS) get a tighter limit.
-const costly = /draft|extract|generate|\/speech|assistant|coach\/tips|\/ads$|quiz$|start-plan|lessons$|next-step|social\/(text|posts$)|offers|read$|live-work$|translate|stories\/draft|cost-calculator$/;
+const costly = /draft|extract|generate|\/speech|assistant|coach\/tips|\/ads$|quiz$|start-plan|lessons$|next-step|social\/(text|posts$)|offers|read$|live-work$|translate|stories\/draft|cost-calculator$|nearby\/(places|search)$/;
 
 export function createApp(deps: Deps, list: Route[] = routes) {
   const app = express();

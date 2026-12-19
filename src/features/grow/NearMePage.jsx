@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Calendar, LocateFixed, MapPin, Megaphone, Plus, RefreshCw, Store, Users } from 'lucide-react';
+import { Calendar, ExternalLink, Globe, LocateFixed, MapPin, Megaphone, Plus, RefreshCw, Search, Store, Users } from 'lucide-react';
+import { MicButton } from '../../components/voice/VoiceControls';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { build, find } from '../../lib/api';
@@ -216,6 +217,9 @@ export function NearMePage() {
               </span>
             </section>
 
+            <OutsidePlaces place={place} radiusKm={radiusKm} category={category} />
+            <AskInternet area={u.city || (place.label.startsWith('Your location') ? '' : 'Bengaluru')} category={category} />
+
             {/* Festivals */}
             <section className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }} aria-labelledby="nm-fests">
               <h2 id="nm-fests" style={{ fontSize: 'var(--fs-h2)', display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -246,5 +250,128 @@ export function NearMePage() {
         )}
       </div>
     </div>
+  );
+}
+
+/** Real places around you from OpenStreetMap: same kind of work, or places that may buy from you. */
+function OutsidePlaces({ place, radiusKm, category }) {
+  const [group, setGroup] = useState('same');
+  const [res, setRes] = useState({ loading: false, places: null, error: '', attribution: '' });
+
+  useEffect(() => {
+    let live = true;
+    setRes((r) => ({ ...r, loading: true, error: '' }));
+    build
+      .post('/nearby/places', { lat: place.lat, lng: place.lng, radiusKm, category, group })
+      .then((d) => live && setRes({ loading: false, places: d.places || [], error: '', attribution: d.attribution }))
+      .catch((e) => live && setRes({ loading: false, places: [], error: e?.message || 'Could not search the map', attribution: '' }));
+    return () => { live = false; };
+  }, [place.lat, place.lng, radiusKm, category, group]);
+
+  return (
+    <section className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }} aria-labelledby="nm-osm">
+      <h2 id="nm-osm" style={{ fontSize: 'var(--fs-h2)', display: 'flex', alignItems: 'center', gap: 8 }}>
+        <MapPin size={22} aria-hidden="true" /> Also around you (from the map)
+      </h2>
+      <div role="radiogroup" aria-label="What to show" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button type="button" role="radio" aria-checked={group === 'same'} className={`ss-chip ${group === 'same' ? 'ss-chip-saffron' : ''}`} onClick={() => setGroup('same')}>
+          Shops doing the same work
+        </button>
+        <button type="button" role="radio" aria-checked={group === 'buyers'} className={`ss-chip ${group === 'buyers' ? 'ss-chip-saffron' : ''}`} onClick={() => setGroup('buyers')}>
+          Places that may buy from you
+        </button>
+      </div>
+      {group === 'buyers' && (
+        <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-700)' }}>
+          For example cafés and hotels for cakes, or wedding halls for catering. Visit or call them to offer your work.
+        </span>
+      )}
+      {res.loading || res.places === null ? (
+        <span>Searching the map…</span>
+      ) : res.error ? (
+        <span>{res.error}</span>
+      ) : res.places.length === 0 ? (
+        <span>Nothing found on the map within {radiusKm} km. Some areas are not fully mapped yet.</span>
+      ) : (
+        res.places.slice(0, 15).map((p) => (
+          <div key={p.mapUrl} className="ss-hang-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <strong>{p.name}</strong>
+              <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-700)' }}>
+                {p.kind.replace(/_/g, ' ')} · {(p.distanceM / 1000).toFixed(1)} km{p.address ? ` · ${p.address}` : ''}
+              </span>
+            </span>
+            <span style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+              {p.website && (
+                <a className="ss-chip" href={p.website} target="_blank" rel="noopener noreferrer nofollow">Website</a>
+              )}
+              <a className="ss-chip" href={p.mapUrl} target="_blank" rel="noopener noreferrer" aria-label={`${p.name} on the map`}>
+                <ExternalLink size={14} /> Map
+              </a>
+            </span>
+          </div>
+        ))
+      )}
+      {res.attribution && <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-500)' }}>Map data {res.attribution}</span>}
+    </section>
+  );
+}
+
+/** Ask the internet (Gemini + Google Search). Type or speak; answers show their sources. */
+function AskInternet({ area, category }) {
+  const { showToast } = useApp();
+  const label = categoryLabel(category).toLowerCase();
+  const where = area || 'my area';
+  const suggestions = [
+    `Fairs and exhibitions in ${where} this month`,
+    `Festivals coming up in ${where} where ${label} sell well`,
+    `Who buys ${label} in bulk in ${where}`,
+  ];
+  const [question, setQuestion] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null);
+
+  const ask = async (q = question) => {
+    const text = q.trim();
+    if (text.length < 3) return showToast('Please type or say what to search');
+    setBusy(true);
+    setResult(null);
+    try {
+      setResult(await build.post('/nearby/search', { question: text, area }));
+    } catch (e) {
+      setResult({ error: e?.message || 'Internet search is not available right now.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }} aria-labelledby="nm-web">
+      <h2 id="nm-web" style={{ fontSize: 'var(--fs-h2)', display: 'flex', alignItems: 'center', gap: 8 }}>
+        <Globe size={22} aria-hidden="true" /> Search the internet
+      </h2>
+      <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-700)' }}>
+        Ask about fairs, festivals, markets or buyers near you. Speak or type. Only your question and area are sent.
+      </span>
+      <MicButton value={question} onChange={setQuestion} suggestions={suggestions} />
+      <PrimaryButton icon={Search} onClick={() => ask()} loading={busy}>Search</PrimaryButton>
+      {result?.error && <span role="alert">{result.error}</span>}
+      {result && !result.error && (
+        <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--indigo-50, #eef2ff)', borderRadius: 12, padding: 12 }}>
+          <span className="ss-chip" style={{ alignSelf: 'flex-start' }}><Globe size={14} /> {result.label}</span>
+          <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{result.answer || 'Nothing reliable found.'}</div>
+          {result.sources?.length > 0 && (
+            <>
+              <strong style={{ fontSize: 'var(--fs-caption)' }}>Sources</strong>
+              {result.sources.map((src) => (
+                <a key={src.url} href={src.url} target="_blank" rel="noopener noreferrer nofollow" style={{ fontSize: 'var(--fs-caption)', color: 'var(--indigo-700)', wordBreak: 'break-word' }}>
+                  {src.title || src.url}
+                </a>
+              ))}
+            </>
+          )}
+        </div>
+      )}
+    </section>
   );
 }

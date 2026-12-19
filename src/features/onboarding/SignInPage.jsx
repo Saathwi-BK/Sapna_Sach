@@ -14,7 +14,7 @@ export function SignInPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = params.get('next') || '/';
-  const [mode, setMode] = useState('phone');
+  const [mode, setMode] = useState(params.get('mode') === 'email' ? 'email' : 'phone');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
@@ -53,13 +53,24 @@ export function SignInPage() {
       <Seo title="Sign in | Sapne Sach" canonicalPath="/signin" noindex />
       <PageHeader title="Sign in" backTo="/" />
       <div className="page-pad" style={{ gap: 16 }}>
-        <div style={{ display: 'flex', gap: 8 }} role="tablist" aria-label="How to sign in">
-          <button type="button" role="tab" aria-selected={mode === 'phone'} className={`ss-chip ${mode === 'phone' ? 'ss-chip-indigo' : ''}`} onClick={() => setMode('phone')}>
-            Phone
-          </button>
-          <button type="button" role="tab" aria-selected={mode === 'email'} className={`ss-chip ${mode === 'email' ? 'ss-chip-indigo' : ''}`} onClick={() => setMode('email')}>
-            Email
-          </button>
+        <p style={{ fontWeight: 600 }}>Choose how to sign in:</p>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }} role="tablist" aria-label="How to sign in">
+          {[
+            ['phone', 'Mobile number'],
+            ['email', 'Email ID'],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={mode === key}
+              className={mode === key ? 'ss-btn ss-btn-primary' : 'ss-btn ss-btn-secondary'}
+              onClick={() => { setMode(key); setError(''); }}
+              style={{ minHeight: 56 }}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         {mode === 'phone' ? (

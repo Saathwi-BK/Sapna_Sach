@@ -1,5 +1,5 @@
 import React from 'react';
-import { Accessibility, Check, Sparkles } from 'lucide-react';
+import { Accessibility, Check, Mail, Phone, Sparkles } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { LANGUAGES, SPOKEN_GREETINGS, ensureLocaleLoaded } from '../../lib/i18n';
@@ -21,8 +21,8 @@ export function WelcomePage() {
   };
 
   // Connected to the real backends: real sign-in (Part 2) instead of the demo people.
-  const handleGoogleSignIn = () => {
-    if (isLive) return navigate('/signin?next=/onboarding/profile');
+  const handleSignIn = (mode) => {
+    if (isLive) return navigate(`/signin?mode=${mode}&next=/onboarding/profile`);
     signInDemo('seller');
     navigate('/onboarding/profile');
   };
@@ -145,24 +145,29 @@ export function WelcomePage() {
       </button>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
-        <button
-          type="button"
-          onClick={handleGoogleSignIn}
-          className="ss-btn"
-          style={{
-            minHeight: 56,
-            width: '100%',
-            background: '#FFFFFF',
-            color: 'var(--indigo-900)',
-            border: '1.5px solid var(--line)',
-            boxShadow: 'var(--shadow-card)',
-          }}
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"/>
-          </svg>
-          <span>{t('welcome.continueGoogle')}</span>
-        </button>
+        {/* Two ways to sign in, both served by Part 2: mobile number (6-digit code) or email ID. */}
+        {[
+          ['phone', Phone, 'Continue with mobile number'],
+          ['email', Mail, 'Continue with email ID'],
+        ].map(([mode, Icon, label]) => (
+          <button
+            key={mode}
+            type="button"
+            onClick={() => handleSignIn(mode)}
+            className="ss-btn"
+            style={{
+              minHeight: 56,
+              width: '100%',
+              background: '#FFFFFF',
+              color: 'var(--indigo-900)',
+              border: '1.5px solid var(--line)',
+              boxShadow: 'var(--shadow-card)',
+            }}
+          >
+            <Icon size={20} aria-hidden="true" />
+            <span>{label}</span>
+          </button>
+        ))}
 
         <p style={{ textAlign: 'center', fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>
           {t('welcome.neverPost')}

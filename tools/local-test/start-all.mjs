@@ -79,7 +79,7 @@ const secrets = JSON.parse(readFileSync(secretFile, 'utf8'));
 
 // Only the AI keys are taken from backend/.env, never its database or storage settings.
 const ai = {};
-const dotenv = join(BACKEND, '.env');
+const dotenv = process.env.LOCAL_ENV_FILE || join(BACKEND, '.env'); // LOCAL_ENV_FILE: use another copy's .env
 if (existsSync(dotenv)) {
   for (const line of readFileSync(dotenv, 'utf8').split(/\r?\n/)) {
     const m = line.match(/^\s*(GEMINI_API_KEY|GEMINI_MODEL|ANTHROPIC_API_KEY)\s*=\s*(.*)\s*$/);

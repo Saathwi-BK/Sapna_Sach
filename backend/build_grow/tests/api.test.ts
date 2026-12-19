@@ -692,3 +692,23 @@ describe('free Google Search model', () => {
     expect(seen).toEqual(['gemini-2.5-flash']); // remembered
   });
 });
+
+describe('fast summary model and clear search reason', () => {
+  it('uses the lite model first for fast summaries, and reports 429 over 404', async () => {
+    const { geminiLlm } = await import('../ai/gemini.ts');
+    const seen: string[] = [];
+    const ok = (t: string) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: t }] } }] }), { status: 200 });
+    const f = (async (url: string, init: any) => {
+      const m = String(url).split('/models/')[1].split(':')[0]; seen.push(m);
+      if (String(init.body).includes('google_search')) return m === 'gemini-2.0-flash'
+        ? new Response(JSON.stringify({ error: { status: 'NOT_FOUND' } }), { status: 404 })
+        : new Response(JSON.stringify({ error: { status: 'RESOURCE_EXHAUSTED', message: 'limit: 0' } }), { status: 429 });
+      return ok('{"answer":"x"}');
+    }) as typeof fetch;
+    const llm = geminiLlm('k', 'slow-model', 'tts', f, []);
+    await llm.json('s', 'i', undefined, { fast: true });
+    expect(seen[0]).toBe('gemini-flash-lite-latest');
+    const err = (await llm.search!('s', 'q').catch((e) => e)) as Error;
+    expect(err.message).toMatch(/ 429 /);
+  });
+});

@@ -45,13 +45,13 @@ const confidence = z.enum(['low', 'medium', 'high']);
 export function createAi(llm: Llm, log: AiLog, budget: AiBudget = async () => {}) {
   async function run<S extends z.ZodTypeAny>(o: {
     userId: string | null; action: string; task: string; shape: string; schema: S;
-    input: unknown; sample: z.infer<S>; media?: Media; trusted?: string[]; verbatim?: boolean;
+    input: unknown; sample: z.infer<S>; media?: Media; trusted?: string[]; verbatim?: boolean; fast?: boolean;
   }): Promise<Draft<z.infer<S>>> {
     if (!llm.sample) await budget(o.userId);
     let ok = false;
     try {
       const raw = llm.sample ? o.sample : await llm.json(
-        SYSTEM, `Task: ${o.task}\nJSON shape: ${o.shape}\nData:\n${JSON.stringify(maskDeep(o.input))}`, o.media);
+        SYSTEM, `Task: ${o.task}\nJSON shape: ${o.shape}\nData:\n${JSON.stringify(maskDeep(o.input))}`, o.media, o.fast ? { fast: true } : undefined);
       const parsed = o.schema.parse(raw);
       ok = true;
       // verbatim: the user's own words or a document reading, which must not be rewritten.
@@ -83,8 +83,8 @@ export function createAi(llm: Llm, log: AiLog, budget: AiBudget = async () => {}
       if (llm.sample || !articles.length) return null;
       const lang = LANGUAGES.find(l => l.code === language)?.name ?? 'English';
       const out = await run({
-        userId, action: 'answerFromArticles', verbatim: true,
-        task: `Answer the question in ${lang} using ONLY the articles given. List at most 6 relevant items as short lines: name, place, and when it usually happens (month or season) only if the article says so; otherwise write that the date is not given. Do not add anything that is not in the articles. If the articles do not answer the question, say that in one line.`,
+        userId, action: 'answerFromArticles', verbatim: true, fast: true,
+        task: `Write in ${lang}. From the articles given, list the festivals, fairs, markets and events (at most 6), one per line: name - place - when it usually happens (month or season), only if the article says when; if not, write "date not given". Then add one short line saying which of them could be good for selling, based on the question. Use ONLY facts from the articles; never invent dates. Do not say what the articles lack; just list what they have. Skip articles that are not about an event.`,
         shape: '{"answer": string}',
         schema: z.object({ answer: str }),
         input: { question, area, articles },

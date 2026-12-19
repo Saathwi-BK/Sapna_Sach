@@ -2,7 +2,8 @@ export interface Media { mime: string; data: Buffer }
 export interface Llm {
   model: string;
   sample: boolean;
-  json(system: string, input: string, media?: Media): Promise<unknown>;
+  /** fast: try the quick 'lite' model first (short summaries that must come back in seconds). */
+  json(system: string, input: string, media?: Media, opts?: { fast?: boolean }): Promise<unknown>;
   speak(text: string): Promise<Media>;
   /** Answer using Google Search; returns plain text and the web pages it used. Optional. */
   search?(system: string, input: string): Promise<{ text: string; sources: { title: string; url: string }[] }>;
@@ -32,6 +33,8 @@ async function reason(r: Response): Promise<string> {
 }
 
 // Extra models tried only for Google Search (names that do not exist for a key are skipped).
+// Quick model for short summaries (about 1 s, versus 20-30 s for the newest flash models).
+const FAST_MODEL = 'gemini-flash-lite-latest';
 const SEARCH_FALLBACKS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
 
 class BusyError extends Error { constructor(msg: string, public slow = false) { super(msg); } }
@@ -81,10 +84,10 @@ export function geminiLlm(key: string, model: string, ttsModel: string, doFetch:
   let searchBlockedUntil = 0;
   return {
     model, sample: false,
-    async json(system, input, media) {
+    async json(system, input, media, opts) {
       const parts: unknown[] = [{ text: input }];
       if (media) parts.push({ inlineData: { mimeType: media.mime, data: media.data.toString('base64') } });
-      const out = await call(textModels, {
+      const out = await call(opts?.fast ? [FAST_MODEL, ...textModels.filter(m => m !== FAST_MODEL)] : textModels, {
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: 'user', parts }],
         generationConfig: { responseMimeType: 'application/json' },
@@ -104,7 +107,11 @@ export function geminiLlm(key: string, model: string, ttsModel: string, doFetch:
       let out: any; let last: Error = new Error('no model');
       for (const m of order) {
         try { out = await once(m, req); searchWorked = m; break; }
-        catch (e) { last = e as Error; if (!(e instanceof BusyError)) throw e; }
+        catch (e) {
+          if (!(e instanceof BusyError)) throw e;
+          // Keep the most telling reason: "429 / no free search" beats "404 model not found".
+          if (!/ 429 /.test(last.message) || / 429 /.test((e as Error).message)) last = e as Error;
+        }
       }
       if (!out) {
         if (/ 429 /.test(last.message)) searchBlockedUntil = Date.now() + 6 * 3600_000; // free key without Google Search

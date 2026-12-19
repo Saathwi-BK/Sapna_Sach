@@ -18,7 +18,10 @@ export function googleProblem(msg: string): string {
   if (/API_KEY_INVALID|API key not valid| 400 .*INVALID_ARGUMENT/.test(msg)) return 'The Gemini key is not valid. Copy it again from AI Studio into backend/.env.';
   if (/ 403 /.test(msg)) return 'This Gemini key is not allowed to use this service. Check the key in AI Studio.';
   if (/ 404 /.test(msg)) return 'None of the Gemini models are available for this key.';
-  if (/ 429 /.test(msg)) return 'The free Gemini limit is used up for now. Try again later.';
+  if (/ 429 /.test(msg) && /LIMIT_ZERO/.test(msg)) return 'This Gemini key has no free allowance for this (Google says the limit is 0). Turn on billing for the key in Google AI Studio, or use another key.';
+  if (/ 429 /.test(msg) && /PerDay/i.test(msg)) return 'The free Gemini amount for today is used up. It resets tomorrow.';
+  if (/ 429 /.test(msg) && /PerMinute/i.test(msg)) return 'Too many Gemini requests this minute. Wait one minute and try again.';
+  if (/ 429 /.test(msg)) return 'Google says the Gemini limit for this key is used up for now. Try again later.';
   return 'Google search did not answer right now.';
 }
 // Thrown before calling the model when the daily budget is used up. Nothing is spent.

@@ -21,8 +21,13 @@ export function pcmToWav(pcm: Buffer, rate = 24000): Buffer {
 async function reason(r: Response): Promise<string> {
   try {
     const j: any = await r.json();
-    const d = (j?.error?.details ?? []).find((x: any) => x?.reason)?.reason;
-    return String(d || j?.error?.status || '').replace(/[^A-Z_]/g, '').slice(0, 40);
+    const details: any[] = j?.error?.details ?? [];
+    const d = details.find((x: any) => x?.reason)?.reason;
+    // For quota errors: which limit (per minute / per day) and whether the free amount is zero.
+    const quota = details.flatMap((x: any) => x?.violations ?? []).map((v: any) => String(v?.quotaId ?? '')).find(Boolean) ?? '';
+    const zero = /limit:\s*0\b/.test(String(j?.error?.message ?? '')) ? ' LIMIT_ZERO' : '';
+    const code = String(d || j?.error?.status || '').replace(/[^A-Z_]/g, '').slice(0, 40);
+    return `${code}${quota ? ` ${quota.replace(/[^A-Za-z-]/g, '').slice(0, 80)}` : ''}${zero}`;
   } catch { return ''; }
 }
 

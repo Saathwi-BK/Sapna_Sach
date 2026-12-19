@@ -641,3 +641,17 @@ describe('gemini model fallback', () => {
     expect(out.text).toBe('Dasara, 2 Oct');
   });
 });
+
+describe('gemini quota reasons', () => {
+  it('tells apart per-minute, per-day and zero free limits', async () => {
+    const { googleProblem } = await import('../ai/functions.ts');
+    const { geminiLlm } = await import('../ai/gemini.ts');
+    const body = { error: { status: 'RESOURCE_EXHAUSTED', message: 'Quota exceeded ... limit: 0, model: x', details: [{ '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } };
+    const f = (async () => new Response(JSON.stringify(body), { status: 429 })) as typeof fetch;
+    const err = (await geminiLlm('k', 'm', 'tts', f, []).search!('s', 'q').catch((e) => e)) as Error;
+    expect(err.message).toContain('GenerateRequestsPerDayPerProjectPerModel-FreeTier');
+    expect(googleProblem(err.message)).toMatch(/limit is 0/);
+    expect(googleProblem('Gemini m returned 429 RESOURCE_EXHAUSTED GenerateRequestsPerDay')).toMatch(/today/);
+    expect(googleProblem('Gemini m returned 429 RESOURCE_EXHAUSTED GenerateRequestsPerMinute')).toMatch(/minute/);
+  }, 20_000);
+});

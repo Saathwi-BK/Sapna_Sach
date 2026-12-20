@@ -126,75 +126,192 @@ export function AdMakerPage() {
 
       const ctx = canvas.getContext('2d');
       const W = 720;
-      const H = aspectRatio === '9:16' ? 1280 : 720;
+      const tall = aspectRatio === '9:16';
+      const H = tall ? 1280 : 720;
       canvas.width = W;
       canvas.height = H;
+      const band = customAccent || tpl.band;
+      const ink = '#1E1B4B';
+      const FONT_HEAD = '"Baloo 2", "Noto Sans", sans-serif';
+      const FONT_BODY = '"Noto Sans", sans-serif';
+      const badgeWords = words[tpl.id] || tpl.badge;
+      const emoji = badgeWords.split(' ')[0];
+      const badgeText = badgeWords.split(' ').slice(1).join(' ');
 
-      // Background
-      ctx.fillStyle = tpl.bg;
+      const rr = (x, y, w, h, r) => {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+      };
+      // Fit text into maxW by shrinking, then cut with "…" if still too long.
+      const fitText = (text, maxW, size, weight, family, min = 18) => {
+        let s = size;
+        ctx.font = `${weight} ${s}px ${family}`;
+        while (ctx.measureText(text).width > maxW && s > min) {
+          s -= 2;
+          ctx.font = `${weight} ${s}px ${family}`;
+        }
+        let t = text;
+        while (ctx.measureText(t).width > maxW && t.length > 1) t = t.slice(0, -2) + '…';
+        return t;
+      };
+      const wrap = (text, maxW, maxLines) => {
+        const out = [];
+        let line = '';
+        for (const w of String(text).split(/\s+/)) {
+          const next = line ? `${line} ${w}` : w;
+          if (ctx.measureText(next).width > maxW && line) {
+            out.push(line);
+            line = w;
+          } else line = next;
+        }
+        if (line) out.push(line);
+        if (out.length > maxLines) {
+          out.length = maxLines;
+          out[maxLines - 1] = out[maxLines - 1].replace(/.{0,2}$/, '…');
+        }
+        return out;
+      };
+
+      // Background: soft colour wash with two large decorative circles
+      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      bgGrad.addColorStop(0, tpl.bg);
+      bgGrad.addColorStop(1, '#FFFFFF');
+      ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, W, H);
+      ctx.save();
+      ctx.globalAlpha = 0.14;
+      ctx.fillStyle = band;
+      ctx.beginPath();
+      ctx.arc(W - 40, 30, 190, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.09;
+      ctx.beginPath();
+      ctx.arc(30, H - 40, 160, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
 
-      // Top brand header band
-      ctx.fillStyle = customAccent || tpl.band;
-      ctx.fillRect(0, 0, W, 132);
+      // Badge pill
+      ctx.font = `700 22px ${FONT_BODY}`;
+      const pillW = Math.min(ctx.measureText(`${emoji}  ${badgeText}`).width + 44, W - 80);
+      ctx.fillStyle = band;
+      rr(40, 36, pillW, 46, 23);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(fitText(`${emoji}  ${badgeText}`, pillW - 40, 22, 700, FONT_BODY), 62, 67);
 
-      ctx.fillStyle = tpl.text;
-      ctx.font = '700 36px "Baloo 2", "Noto Sans", sans-serif';
-      ctx.fillText(myShop?.shopName || 'Sapne Sach Shop', 36, 66);
+      // Shop name and city
+      ctx.fillStyle = ink;
+      ctx.fillText(fitText(myShop?.shopName || 'Sapne Sach', W - 80, 46, 800, FONT_HEAD, 26), 40, 136);
+      if (listing.city) {
+        ctx.fillStyle = '#6F6657';
+        ctx.font = `600 21px ${FONT_BODY}`;
+        ctx.fillText(`📍 ${listing.city}`, 40, 170);
+      }
 
-      ctx.font = '600 21px "Noto Sans", sans-serif';
-      ctx.fillText([words[tpl.id] || tpl.badge, listing.city].filter(Boolean).join('  ·  '), 36, 106);
-
-      // Product photo frame (a coloured box with a big emoji when there is no photo)
       const finish = (img) => {
-        const photoH = aspectRatio === '9:16' ? 540 : 320;
+        const photoY = 192;
+        const photoH = tall ? 700 : 262;
+        const photoW = W - 80;
+        // Photo card with a soft shadow; photo is cropped to fill (not stretched)
         ctx.save();
+        ctx.shadowColor = 'rgba(30,27,75,0.18)';
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 8;
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(36, 160, W - 72, photoH);
+        rr(40, photoY, photoW, photoH, 26);
+        ctx.fill();
+        ctx.restore();
+        ctx.save();
+        rr(40, photoY, photoW, photoH, 26);
+        ctx.clip();
         if (img) {
-          ctx.drawImage(img, 46, 170, W - 92, photoH - 20);
+          const s = Math.max(photoW / img.width, photoH / img.height);
+          const dw = img.width * s;
+          const dh = img.height * s;
+          ctx.drawImage(img, 40 + (photoW - dw) / 2, photoY + (photoH - dh) / 2, dw, dh);
         } else {
-          ctx.fillStyle = customAccent || tpl.band;
-          ctx.globalAlpha = 0.15;
-          ctx.fillRect(46, 170, W - 92, photoH - 20);
-          ctx.globalAlpha = 1;
-          ctx.font = '120px "Noto Color Emoji", "Segoe UI Emoji", sans-serif';
+          // No photo: a coloured card with the badge emoji and a dotted pattern, so it never looks empty
+          const g = ctx.createLinearGradient(40, photoY, 40 + photoW, photoY + photoH);
+          g.addColorStop(0, band);
+          g.addColorStop(1, tpl.accent);
+          ctx.fillStyle = g;
+          ctx.fillRect(40, photoY, photoW, photoH);
+          ctx.fillStyle = 'rgba(255,255,255,0.12)';
+          for (let x = 60; x < 40 + photoW; x += 34) {
+            for (let y = photoY + 20; y < photoY + photoH; y += 34) {
+              ctx.beginPath();
+              ctx.arc(x, y, 3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          ctx.fillStyle = 'rgba(255,255,255,0.22)';
+          ctx.beginPath();
+          ctx.arc(W / 2, photoY + photoH / 2, Math.min(photoH, photoW) * 0.36, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = `${Math.round(Math.min(photoH, photoW) * 0.4)}px "Noto Color Emoji", "Segoe UI Emoji", sans-serif`;
           ctx.textAlign = 'center';
-          ctx.fillText((words[tpl.id] || '✨').split(' ')[0], W / 2, 170 + (photoH - 20) / 2 + 42);
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(emoji, W / 2, photoY + photoH / 2 + 6);
           ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
         }
         ctx.restore();
 
-        const titleY = 160 + photoH + 54;
-        ctx.fillStyle = '#1E1B4B';
-        ctx.font = '700 32px "Baloo 2", "Noto Sans", sans-serif';
-        const titleLine = (overlayText || listing.title).slice(0, 40);
-        ctx.fillText(titleLine, 36, titleY);
-
+        // Product title (up to 2 lines) and short description, centred between photo and footer
+        const footH = 88;
+        const footY = H - footH - 32;
+        const titleSize = tall ? 48 : 38;
+        const titleGap = tall ? 56 : 44;
+        const descSize = tall ? 26 : 22;
+        const descGap = tall ? 36 : 30;
+        ctx.font = `800 ${titleSize}px ${FONT_HEAD}`;
+        const titleLines = wrap(overlayText || listing.title, W - 80, 2);
+        ctx.font = `500 ${descSize}px ${FONT_BODY}`;
+        const descLines = listing.description && (tall || titleLines.length < 2) ? wrap(listing.description, W - 80, tall ? 3 : 1) : [];
+        const blockH = titleLines.length * titleGap + descLines.length * descGap;
+        const space = footY - (photoY + photoH);
+        let y = photoY + photoH + Math.max(14, (space - blockH) / 2) + titleSize * 0.85;
+        ctx.fillStyle = ink;
+        ctx.font = `800 ${titleSize}px ${FONT_HEAD}`;
+        for (const l of titleLines) {
+          ctx.fillText(l, 40, y);
+          y += titleGap;
+        }
         ctx.fillStyle = '#4A4338';
-        ctx.font = '500 22px "Noto Sans", sans-serif';
-        if (listing.description) ctx.fillText(listing.description.slice(0, 52), 36, titleY + 42);
-
-        const footerY = H - 118;
-        const hasPrice = showPrice && listing.price !== '' && listing.price != null;
-        if (hasPrice) {
-          ctx.fillStyle = tpl.accent;
-          ctx.beginPath();
-          ctx.roundRect(36, footerY, 220, 78, 20);
-          ctx.fill();
-
-          ctx.fillStyle = '#FFFFFF';
-          ctx.font = '800 40px "Baloo 2", sans-serif';
-          ctx.fillText(`₹${listing.price}`, 64, footerY + 52);
+        ctx.font = `500 ${descSize}px ${FONT_BODY}`;
+        for (const l of descLines) {
+          ctx.fillText(l, 40, y - titleGap + descGap + 4);
+          y += descGap;
         }
 
-        const ctaX = hasPrice ? 286 : 36;
-        ctx.fillStyle = '#1E1B4B';
-        ctx.font = '700 24px "Noto Sans", sans-serif';
-        ctx.fillText(words.order, ctaX, footerY + 34);
+        // Footer card: price + how to order
+        ctx.save();
+        ctx.shadowColor = 'rgba(30,27,75,0.12)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 4;
+        ctx.fillStyle = '#FFFFFF';
+        rr(40, footY, W - 80, footH, 24);
+        ctx.fill();
+        ctx.restore();
+        const hasPrice = showPrice && listing.price !== '' && listing.price != null;
+        let tx = 68;
+        if (hasPrice) {
+          ctx.font = `800 40px ${FONT_HEAD}`;
+          const priceTxt = `₹${listing.price}`;
+          const pw = Math.max(ctx.measureText(priceTxt).width + 44, 130);
+          ctx.fillStyle = tpl.accent;
+          rr(52, footY + 12, pw, footH - 24, 18);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(priceTxt, 74, footY + 59);
+          tx = 52 + pw + 24;
+        }
+        ctx.fillStyle = '#25A244';
+        ctx.fillText(fitText(`💬 ${words.order}`, W - 40 - tx - 24, 24, 700, FONT_BODY, 16), tx, footY + 40);
         ctx.fillStyle = '#6F6657';
-        ctx.font = '600 20px "Noto Sans", sans-serif';
-        ctx.fillText(SITE_HOST, ctaX, footerY + 68);
+        ctx.font = `600 19px ${FONT_BODY}`;
+        ctx.fillText(SITE_HOST, tx, footY + 68);
       };
       if (listing.photoUrl) {
         const img = new Image();
@@ -408,6 +525,8 @@ export function AdMakerPage() {
               aria-label={t('imgAlt.posterPreview', { title: listing?.title || '' })}
               style={{
                 width: '100%',
+                maxWidth: aspectRatio === '9:16' ? 340 : 480,
+                alignSelf: 'center',
                 aspectRatio: aspectRatio === '9:16' ? '9 / 16' : '1 / 1',
                 borderRadius: 16,
                 border: '1px solid var(--line)',

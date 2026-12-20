@@ -323,6 +323,7 @@ describe('stub mode', () => {
     // No Gemini key: free Wikipedia search instead. Real articles with links, no written answer.
     const wikiAsked: string[] = [];
     const wiki = (async (url: string) => {
+      if (String(url).includes('news.google.com')) return new Response('<rss><channel></channel></rss>', { status: 200 });
       wikiAsked.push(decodeURIComponent(String(url)));
       return new Response(JSON.stringify({ query: { search: [
         { title: 'Mysuru', snippet: 'city' },
@@ -333,7 +334,7 @@ describe('stub mode', () => {
       .set('authorization', `Bearer ${t}`).send({ question: 'craft fairs near me', area: 'Mysuru' }).expect(200)).body.data;
     expect(none.provider).toBe('wikipedia');
     expect(none.answer).toBe('');
-    expect(none.results).toEqual([{ title: 'Mysore Dasara', url: 'https://en.wikipedia.org/wiki/Mysore_Dasara', snippet: 'The festival of Mysuru' }]);
+    expect(none.results).toEqual([{ title: 'Mysore Dasara', url: 'https://en.wikipedia.org/wiki/Mysore_Dasara', snippet: 'The festival of Mysuru', kind: 'wiki' }]);
     expect(wikiAsked[0]).toContain('en.wikipedia.org/w/api.php');
     expect(wikiAsked[0]).toContain('srsearch=Mysuru craft fairs');
     // Key set but Google refuses (bad key): Wikipedia results, with the reason in plain words.
@@ -361,7 +362,7 @@ describe('stub mode', () => {
     const fr = (await request(fapp).post('/api/build/nearby/summary')
       .set('authorization', `Bearer ${t3}`).send({ question: 'craft fairs near me', area: 'Mysuru', titles: ['Mysore Dasara'] }).expect(200)).body.data;
     expect(fr.answer).toBe('1. Mysore Dasara, Mysuru, September or October');
-    expect(fr.label).toMatch(/summarised by AI/);
+    expect(fr.label).toMatch(/summarised by AI/i);
     expect(given).toContain('Held in September or October in Mysuru.');
     let seen = '';
     const webLlm: Llm = { model: 'paid', sample: false, async json() { return {}; }, async speak() { return { mime: 'audio/wav', data: Buffer.alloc(1) }; },
@@ -710,5 +711,19 @@ describe('fast summary model and clear search reason', () => {
     expect(seen[0]).toBe('gemini-flash-lite-latest');
     const err = (await llm.search!('s', 'q').catch((e) => e)) as Error;
     expect(err.message).toMatch(/ 429 /);
+  });
+});
+
+describe('free news search', () => {
+  it('reads Google News RSS: headline without the paper name, paper, date, newest first', async () => {
+    const { parseRss, newsQueries } = await import('../src/news.ts');
+    const xml = `<rss><channel><item><title>Old fair - Deccan Herald</title><link>https://news.google.com/a</link><pubDate>Mon, 02 Nov 2026 08:00:00 GMT</pubDate><source url="x">Deccan Herald</source></item>
+<item><title>Bengaluru Jatre to begin on December 4 &amp; book fair - The Hindu</title><link>https://news.google.com/b</link><pubDate>Mon, 23 Nov 2026 08:00:00 GMT</pubDate><source url="y">The Hindu</source></item></channel></rss>`;
+    const out = parseRss(xml);
+    expect(out[0].title).toBe('Bengaluru Jatre to begin on December 4 & book fair');
+    expect(out[0].source).toBe('The Hindu');
+    expect(out[0].snippet).toMatch(/The Hindu · 23 Nov 2026/);
+    expect(out[1].title).toBe('Old fair');
+    expect(newsQueries('festivals in the next 2 months', 'Bengaluru').at(-1)).toMatch(/^Bengaluru \(fair OR mela/);
   });
 });

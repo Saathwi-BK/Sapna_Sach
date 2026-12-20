@@ -1,5 +1,6 @@
 // Near me, from outside Sapne Sach: real places (OpenStreetMap) and internet search (Gemini + Google Search).
 import { wikiExtracts, wikiSearch } from '../wiki.ts';
+import { newsSearch } from '../news.ts';
 import { AiLimitError } from '../../ai/functions.ts';
 import { z } from 'zod';
 import { route, HttpError, userLanguage } from '../lib.ts';
@@ -37,21 +38,29 @@ export const nearbyRoutes = [
       }
       // No Gemini key, or Google failed: free results from Wikipedia straight away (real articles with links).
       // The short AI summary of these articles is a separate call (/nearby/summary), so a slow AI never hides the list.
-      let results;
-      try { results = await withTimeout(wikiSearch(deps.fetch, body.question, body.area), 12_000); }
-      catch { throw new HttpError(503, 'search_unavailable', 'Internet search is busy right now. Please try again in a minute.'); }
-      return { answer: '', results, sources: results.map((r) => ({ title: r.title, url: r.url })), fromInternet: true, provider: 'wikipedia',
-        canSummarise: deps.ai.canSummarise && results.length > 0, googleError, label: 'From Wikipedia. Please check before you rely on it.' };
+      // Free sources, side by side: Google News feed (current events with dates) and Wikipedia (yearly events).
+      const [news, wiki] = await Promise.all([
+        withTimeout(newsSearch(deps.fetch, body.question, body.area), 10_000).catch(() => []),
+        withTimeout(wikiSearch(deps.fetch, body.question, body.area), 10_000).catch(() => []),
+      ]);
+      const results = [...news.slice(0, 6), ...wiki.map((w) => ({ ...w, kind: 'wiki' as const })).slice(0, 4)];
+      if (!results.length) throw new HttpError(503, 'search_unavailable', 'Internet search is busy right now. Please try again in a minute.');
+      const provider = news.length ? (wiki.length ? 'news+wikipedia' : 'news') : 'wikipedia';
+      return { answer: '', results, sources: results.map((r) => ({ title: r.title, url: r.url })), fromInternet: true, provider,
+        canSummarise: deps.ai.canSummarise, googleError,
+        label: news.length ? 'From news sites and Wikipedia. Please check before you rely on it.' : 'From Wikipedia. Please check before you rely on it.' };
     } }),
 
   route({ method: 'post', path: '/nearby/summary', features: [43, 14], summary: 'Short AI answer written only from the given Wikipedia articles (free AI, no web search)',
-    body: z.object({ question: z.string().trim().min(3).max(300), area: z.string().trim().max(80).default(''), titles: z.array(z.string().max(200)).min(1).max(5) }),
+    body: z.object({ question: z.string().trim().min(3).max(300), area: z.string().trim().max(80).default(''), titles: z.array(z.string().max(200)).max(5).default([]),
+      news: z.array(z.object({ title: z.string().max(300), source: z.string().max(100).default(''), date: z.string().max(40).default('') })).max(8).default([]) }),
     sample: { answer: '' },
     handler: async ({ deps, user, body }) => {
-      const articles = await withTimeout(wikiExtracts(deps.fetch, body.titles), 10_000).catch(() => []);
+      const wiki = body.titles.length ? await withTimeout(wikiExtracts(deps.fetch, body.titles), 10_000).catch(() => []) : [];
+      const articles = [...body.news.map((n: { title: string; source: string; date: string }) => ({ title: n.title, text: `News headline from ${n.source || 'a news site'}, published ${n.date || 'recently'}.` })), ...wiki];
       const answer = await withTimeout(deps.ai.answerFromArticles(user.id, body.question, body.area, await userLanguage(deps.db, user.id), articles), 40_000)
         .catch((e) => { if (e instanceof AiLimitError) throw e; return null; });
-      return { answer: answer ?? '', label: 'From Wikipedia, summarised by AI. Please check before you rely on it.' };
+      return { answer: answer ?? '', label: 'Summarised by AI from the results below. Please check before you rely on it.' };
     } }),
 ];
 

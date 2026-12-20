@@ -84,7 +84,7 @@ export function createAi(llm: Llm, log: AiLog, budget: AiBudget = async () => {}
       const lang = LANGUAGES.find(l => l.code === language)?.name ?? 'English';
       const out = await run({
         userId, action: 'answerFromArticles', verbatim: true, fast: true,
-        task: `Write in ${lang}. From the articles given, list the festivals, fairs, markets and events (at most 6), one per line: name - place - when it usually happens (month or season), only if the article says when; if not, write "date not given". Then add one short line saying which of them could be good for selling, based on the question. Use ONLY facts from the articles; never invent dates. Do not say what the articles lack; just list what they have. Skip articles that are not about an event.`,
+        task: `Write in ${lang}. The items are recent news headlines (with newspaper and publish date) and encyclopedia articles. List EVERY festival, fair, exhibition, expo, mela, market or event named in them (up to 6; list all of them if there are fewer; never stop at one), newest news first, one per line: name - place - when it happens. Take "when" ONLY from the headline or article text (for example "begins December 4"); if it is not given, write "date not given" (the publish date is not the event date). Skip items that are not about an event. Then add one short line saying which could be good for selling, based on the question. Never invent anything. Do not say what the items lack.`,
         shape: '{"answer": string}',
         schema: z.object({ answer: str }),
         input: { question, area, articles },

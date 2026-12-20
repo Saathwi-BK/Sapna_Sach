@@ -348,7 +348,11 @@ function AskInternet({ area, category, askNow }) {
       // Free path: the list is shown now; the short AI summary of those articles follows.
       if (found?.canSummarise) {
         setSummarising(true);
-        build.post('/nearby/summary', { question: text, area, titles: found.results.slice(0, 5).map((x) => x.title) }, { timeoutMs: 60000 })
+        build.post('/nearby/summary', {
+          question: text, area,
+          titles: found.results.filter((x) => x.kind !== 'news').slice(0, 5).map((x) => x.title),
+          news: found.results.filter((x) => x.kind === 'news').slice(0, 8).map((x) => ({ title: x.title, source: x.source || '', date: x.date || '' })),
+        }, { timeoutMs: 60000 })
           .then((s) => s?.answer && setResult((cur) => (cur === found ? { ...found, answer: s.answer } : cur)))
           .catch(() => {})
           .finally(() => setSummarising(false));
@@ -364,6 +368,7 @@ function AskInternet({ area, category, askNow }) {
     if (askNow?.q) { setQuestion(askNow.q); ask(askNow.q); }
   }, [askNow?.at]);
 
+  const free = !!result && /wikipedia|news/.test(result.provider || '');
   return (
     <section id="ask-internet" className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10, scrollMarginTop: 90 }} aria-labelledby="nm-web">
       <h2 id="nm-web" style={{ fontSize: 'var(--fs-h2)', display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -382,8 +387,8 @@ function AskInternet({ area, category, askNow }) {
       )}
       {result && !result.error && (
         <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--indigo-50, #eef2ff)', borderRadius: 12, padding: 12 }}>
-          <span className="ss-chip" style={{ alignSelf: 'flex-start' }}><Globe size={14} /> {result.provider === 'wikipedia' ? (result.answer ? t('ui.web.labelWikiAi') : t('ui.web.labelWiki')) : t('ui.web.label')}</span>
-          {result.provider === 'wikipedia' ? (
+          <span className="ss-chip" style={{ alignSelf: 'flex-start' }}><Globe size={14} /> {free ? (result.answer ? t('ui.web.labelFreeAi') : /news/.test(result.provider) ? t('ui.web.labelNews') : t('ui.web.labelWiki')) : t('ui.web.label')}</span>
+          {free ? (
             <>
               {summarising && !result.answer && <span style={{ color: 'var(--ink-500)' }}>{t('ui.web.summarising')}</span>}
               {result.answer && <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{result.answer}</div>}
@@ -396,7 +401,7 @@ function AskInternet({ area, category, askNow }) {
               {result.results?.length ? result.results.map((r) => (
                 <div key={r.url} style={{ background: 'var(--white)', borderRadius: 10, padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <strong>{r.title}</strong>
-                  {r.snippet && <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-700)' }}>{r.snippet}…</span>}
+                  {r.snippet && <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-700)' }}>{r.kind === 'news' ? `📰 ${r.snippet}` : `${r.snippet}…`}</span>}
                   <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="ss-chip" style={{ alignSelf: 'flex-start' }}>
                     <ExternalLink size={14} /> {t('ui.web.read')}
                   </a>
@@ -407,7 +412,7 @@ function AskInternet({ area, category, askNow }) {
           ) : (
           <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{result.answer || t('ui.web.nothing')}</div>
           )}
-          {result.provider !== 'wikipedia' && result.sources?.length > 0 && (
+          {!free && result.sources?.length > 0 && (
             <>
               <strong style={{ fontSize: 'var(--fs-caption)' }}>{t('ui.web.sources')}</strong>
               {result.sources.map((src) => (

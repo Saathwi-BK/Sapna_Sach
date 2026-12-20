@@ -1,5 +1,5 @@
 import React from 'react';
-import { applyVoice } from '../../lib/voicePrefs';
+import { speakAloud, stopSpeaking } from '../../lib/voicePrefs';
 import { AlertCircle, ArrowLeft, Info, Loader2, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
@@ -131,18 +131,13 @@ export function InlineSpeak({ text, langOverride }) {
 
   const toggle = () => {
     if (speaking) {
-      window.speechSynthesis.cancel();
+      stopSpeaking();
       setSpeaking(false);
       return;
     }
     try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      applyVoice(utter, langOverride || state.lang);
-      utter.onstart = () => setSpeaking(true);
-      utter.onend = () => setSpeaking(false);
-      utter.onerror = () => setSpeaking(false);
-      window.speechSynthesis.speak(utter);
+      setSpeaking(true);
+      speakAloud(text, langOverride || state.lang, { onEnd: () => setSpeaking(false) });
     } catch {
       setSpeaking(false);
     }

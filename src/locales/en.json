@@ -708,5 +708,10 @@
   "ui.signin.err.wrong_login": "Email or password is wrong. Tap 👁 Show to check what you typed. No account on this website yet? Tap \"New here? Create an account\".",
   "ui.signin.err.email_taken": "This email already has an account. Tap \"I already have an account\" and sign in.",
   "ui.signin.err.locked": "Too many wrong tries. Please wait 10 minutes and try again.",
-  "ui.signin.err.too_many_requests": "Too many tries. Please wait a few minutes."
+  "ui.signin.err.too_many_requests": "Too many tries. Please wait a few minutes.",
+  "ui.voice.ai": "AI voice (natural, needs internet)",
+  "ui.voice.aiNote": "Using the natural AI voice. It takes 2 to 4 seconds to start. If it is not available, the phone voice reads instead.",
+  "ui.voice.deviceNote": "Using this phone's voice. For a more natural voice choose \"AI voice\".",
+  "ui.voice.signInForAi": "Sign in to use the natural AI voice. Until then the phone's own voice is used.",
+  "ui.voice.loading": "Getting the voice…"
 }

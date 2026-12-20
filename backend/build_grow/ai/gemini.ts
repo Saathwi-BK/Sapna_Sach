@@ -34,6 +34,7 @@ async function reason(r: Response): Promise<string> {
 
 // Extra models tried only for Google Search (names that do not exist for a key are skipped).
 // Quick model for short summaries (about 1 s, versus 20-30 s for the newest flash models).
+const TTS_FALLBACKS = ['gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];
 const FAST_MODEL = 'gemini-flash-lite-latest';
 const SEARCH_FALLBACKS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
 
@@ -125,7 +126,8 @@ export function geminiLlm(key: string, model: string, ttsModel: string, doFetch:
       return { text, sources };
     },
     async speak(text) {
-      const out = await call([ttsModel], {
+      // Free keys have small daily voice limits per model, so busy/limit errors move on to the next voice model.
+      const out = await call([ttsModel, ...TTS_FALLBACKS.filter(m => m !== ttsModel)], {
         contents: [{ role: 'user', parts: [{ text }] }],
         generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } } },
       });

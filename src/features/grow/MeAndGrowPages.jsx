@@ -29,7 +29,8 @@ import { useLive } from '../../hooks/useLive';
 import { build } from '../../lib/api';
 import { TRUSTED_SITES } from '../../data/demoData';
 import { LANGUAGES, SPOKEN_GREETINGS, getLanguageMeta } from '../../lib/i18n';
-import { applyVoice, getVoicePref, setVoicePref, voicesFor } from '../../lib/voicePrefs';
+import { getVoicePref, setVoicePref, speakAloud, usesAiVoice, voicesFor } from '../../lib/voicePrefs';
+import { hasSession, LIVE } from '../../lib/api';
 import { generateUniqueSlug } from '../../lib/slug';
 import { Breadcrumbs, buildBreadcrumbJsonLd } from '../../components/seo/Breadcrumbs';
 import { Seo, buildShopSchema } from '../../components/seo/Seo';
@@ -856,6 +857,8 @@ function VoicePicker({ lang }) {
   const { t } = useApp();
   const [voices, setVoices] = useState(() => voicesFor(lang));
   const [pref, setPref] = useState(() => getVoicePref(lang));
+  const [loading, setLoading] = useState(false);
+  const aiPossible = LIVE && hasSession();
 
   useEffect(() => {
     setPref(getVoicePref(lang));
@@ -872,17 +875,16 @@ function VoicePicker({ lang }) {
   };
 
   const tryIt = () => {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
     const sample = lang === 'en' ? 'Hello! This is how Sapne Sach will sound.' : (SPOKEN_GREETINGS[lang] || SPOKEN_GREETINGS.en);
-    window.speechSynthesis.speak(applyVoice(new SpeechSynthesisUtterance(sample), lang));
+    setLoading(false);
+    speakAloud(sample, lang, { onLoading: setLoading });
   };
 
   const name = getLanguageMeta(lang)?.englishName || lang;
   return (
     <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <h2>{t('ui.voice.title', { name })}</h2>
-      {voices.length === 0 ? (
+      {voices.length === 0 && !aiPossible ? (
         <p style={{ color: 'var(--ink-500)' }}>
           {t('ui.voice.none', { name })}
         </p>
@@ -891,6 +893,7 @@ function VoicePicker({ lang }) {
           <label className="ss-label" htmlFor="voice-pick">{t('ui.voice.voice')}</label>
           <select id="voice-pick" className="ss-select ss-input" value={pref.voice} onChange={(e) => update({ voice: e.target.value })}>
             <option value="">{t('ui.voice.auto')}</option>
+            {aiPossible && <option value="ai">✨ {t('ui.voice.ai')}</option>}
             {voices.map((v) => (
               <option key={v.name} value={v.name}>
                 {v.name} ({v.lang})
@@ -899,7 +902,10 @@ function VoicePicker({ lang }) {
           </select>
           <label className="ss-label" htmlFor="voice-rate">{t('ui.voice.speed')}: {Number(pref.rate).toFixed(2)}x</label>
           <input id="voice-rate" type="range" min="0.6" max="1.4" step="0.05" value={pref.rate} onChange={(e) => update({ rate: Number(e.target.value) })} />
-          <SecondaryButton onClick={tryIt}>{t('ui.voice.try')}</SecondaryButton>
+          <p style={{ margin: 0, color: 'var(--ink-500)', fontSize: 14 }}>
+            {usesAiVoice(lang) ? t('ui.voice.aiNote') : aiPossible ? t('ui.voice.deviceNote') : t('ui.voice.signInForAi')}
+          </p>
+          <SecondaryButton onClick={tryIt} disabled={loading}>{loading ? t('ui.voice.loading') : t('ui.voice.try')}</SecondaryButton>
         </>
       )}
     </div>

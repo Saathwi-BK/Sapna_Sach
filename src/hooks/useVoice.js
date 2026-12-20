@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getLanguageMeta } from '../lib/i18n';
-import { applyVoice } from '../lib/voicePrefs';
+import { speakAloud, stopSpeaking as stopAll } from '../lib/voicePrefs';
 
 /**
  * Unified voice hook (PRD Section 6.1 & 9).
@@ -95,13 +95,8 @@ export function useVoice(langCode = 'en') {
     (text, overrideLang) => {
       if (!canSpeak || !text) return;
       try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        applyVoice(utter, overrideLang || langCode);
-        utter.onstart = () => setIsSpeaking(true);
-        utter.onend = () => setIsSpeaking(false);
-        utter.onerror = () => setIsSpeaking(false);
-        window.speechSynthesis.speak(utter);
+        setIsSpeaking(true);
+        speakAloud(text, overrideLang || langCode, { onEnd: () => setIsSpeaking(false) });
       } catch {
         setIsSpeaking(false);
       }
@@ -110,9 +105,7 @@ export function useVoice(langCode = 'en') {
   );
 
   const stopSpeaking = useCallback(() => {
-    if (canSpeak) {
-      window.speechSynthesis.cancel();
-    }
+    stopAll();
     setIsSpeaking(false);
   }, [canSpeak]);
 

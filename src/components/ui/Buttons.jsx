@@ -1,4 +1,5 @@
 import React from 'react';
+import { LanguageSwitch } from './LanguageSwitch';
 import { speakAloud, stopSpeaking } from '../../lib/voicePrefs';
 import { AlertCircle, ArrowLeft, Info, Loader2, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -193,7 +194,10 @@ export function PageHeader({ title, subtitle, backTo, rightSlot }) {
           )}
         </div>
       </div>
-      {rightSlot}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+        {rightSlot}
+        <LanguageSwitch />
+      </div>
     </header>
   );
 }

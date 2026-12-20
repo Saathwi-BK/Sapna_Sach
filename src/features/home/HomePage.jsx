@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { LanguageSwitch } from '../../components/ui/LanguageSwitch';
 import {
   ArrowRight,
   Award,
@@ -55,6 +56,10 @@ export function HomePage() {
         jsonLd={[buildWebAppSchema(t('seo.homeDesc'))]}
       />
       <WalkthroughSheet screenKey="home" />
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 6 }}>
+        <LanguageSwitch />
+      </div>
 
       {/* 1. Greeting with speaker button */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>

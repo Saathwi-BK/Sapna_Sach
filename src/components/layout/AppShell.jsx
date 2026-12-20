@@ -7,6 +7,7 @@ import { useApp } from '../../context/AppContext';
 import { SunSeedLogo } from '../ui/BrandMark';
 import { CelebrationLayer } from '../ui/CelebrationLayer';
 import { SiteFooter } from './SiteFooter';
+import { LanguageSwitch } from '../ui/LanguageSwitch';
 
 export function AppShell({ children, showTabs = true }) {
   const { t, isOffline, toast } = useApp();
@@ -31,6 +32,7 @@ export function AppShell({ children, showTabs = true }) {
             <p style={{ color: 'var(--indigo-700)', fontWeight: 600 }}>{t('app.tagline')}</p>
           </div>
         </div>
+        <LanguageSwitch style={{ alignSelf: 'flex-start' }} />
         <SideMenu />
       </aside>
 

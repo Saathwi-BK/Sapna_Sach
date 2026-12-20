@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { route, bad, notFound, HttpError, saveFile, getDoc, putDoc, addItem, listItems, userLanguage, myShop, trustedList, type Deps } from '../lib.ts';
 import { renderPoster } from '../../ai/poster.ts';
 import { healthScore } from '../health.ts';
+import { LANGUAGES, LANGUAGE_CODES } from '../../ai/functions.ts';
 
 const ai = { aiGuess: true, label: 'AI guess, please check', sample: true };
 const platform = z.enum(['whatsapp_business', 'instagram', 'facebook', 'google_business']);
@@ -125,11 +126,11 @@ export const growRoutes = [
       if (!r.length) throw notFound('Approved post');
       return { status: 'shared' };
     } }),
-  route({ method: 'post', path: '/assistant/chat', features: [30], summary: 'Business helper; reads my data and the trusted list', body: z.object({ message: z.string().min(1).max(2000) }), sample: { answer: 'Start with your costs.', nextStep: 'Open the cost calculator', ...ai },
+  route({ method: 'post', path: '/assistant/chat', features: [30], summary: 'Business helper; reads my data and the trusted list', body: z.object({ message: z.string().min(1).max(2000), language: z.enum(LANGUAGE_CODES).optional() }), sample: { answer: 'Start with your costs.', nextStep: 'Open the cost calculator', ...ai },
     handler: async ({ deps, user, body }) => {
       const c = await context(deps, user.id), trusted = await trustedList(deps.db);
       const history = (await listItems(deps.db, user.id, 'chat', 6)).reverse().map((r: any) => r.data);
-      const out = await deps.ai.adviseBusiness(user.id, { question: body.message, history, language: c.language,
+      const out = await deps.ai.adviseBusiness(user.id, { question: body.message, history, language: LANGUAGES.find(l => l.code === (body.language ?? c.language))?.name ?? 'English',
         business: { shop: c.shop && { name: c.shop.name, category: c.shop.category, description: c.shop.description }, profile: c.profile, stats: c.stats },
         trustedLinks: trusted.map(t => ({ title: t.title, url: t.url })) }, trusted.map(t => t.url));
       await addItem(deps.db, user.id, 'chat', { question: body.message, answer: out.answer });

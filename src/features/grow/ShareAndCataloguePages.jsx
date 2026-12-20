@@ -27,12 +27,48 @@ import { Code } from '../../components/ui/Code';
 import { MiddleTruncate } from '../../components/ui/MiddleTruncate';
 import { Seo } from '../../components/seo/Seo';
 import { MyProductsEditor } from './MyProductsEditor';
+import { NeedShop } from '../../components/ui/NeedShop';
+import { build } from '../../lib/api';
+import { loadMyProducts } from '../../lib/myProducts';
 
 /**
  * F4: Share-ready shop card (1080x1350 portrait PNG) + QR code
  */
 export function ShareShopPage() {
-  const { state, myShop, showToast, t } = useApp();
+  const { state, isLiveUser, t } = useApp();
+  if (isLiveUser && !state.user?.hasShop) {
+    return (
+      <div>
+        <Seo title={`${t('shareCard.title')} | Sapne Sach`} canonicalPath="/me/share" noindex />
+        <PageHeader title={t('shareCard.title')} subtitle={t('shareCard.subtitle')} backTo={-1} />
+        <div className="page-pad">
+          <NeedShop what={t('shareCard.title')} />
+        </div>
+      </div>
+    );
+  }
+  return <ShareShopCard />;
+}
+
+function ShareShopCard() {
+  const { state, myShop: ctxShop, isLiveUser, showToast, t } = useApp();
+  // Real accounts: read my own shop and products from the server (not the nearby market list).
+  const [liveShop, setLiveShop] = useState(null);
+  const [liveProducts, setLiveProducts] = useState([]);
+  useEffect(() => {
+    if (!isLiveUser) return;
+    build.get('/shop').then(setLiveShop).catch(() => {});
+    loadMyProducts(state.user?.shopId).then(setLiveProducts);
+  }, [isLiveUser, state.user?.shopId]);
+  const myShop = isLiveUser
+    ? {
+        ...(ctxShop || {}),
+        id: ctxShop?.id || liveShop?.id,
+        shopName: liveShop?.name || ctxShop?.shopName || state.user?.name || '',
+        story: liveShop?.description || ctxShop?.story || '',
+        city: ctxShop?.city || liveShop?.approxAreaName || state.user?.city || '',
+      }
+    : ctxShop;
   const celebrate = useCelebrate();
   const [cardLang, setCardLang] = useState(state.lang || 'en');
   const [printMode, setPrintMode] = useState(false);
@@ -40,10 +76,10 @@ export function ShareShopPage() {
   const canvasRef = useRef(null);
   const qrCanvasWrapRef = useRef(null);
 
-  const shopSlug = myShop?.slug || myShop?.id || 'lakshmi-home-bakes';
+  const shopSlug = myShop?.slug || myShop?.id || '';
   const shopUrl = `${SITE_URL}/shop/${shopSlug}`;
   const shopListings = state.listings.filter((l) => l.sellerId === myShop?.id);
-  const topListing = shopListings[0] || state.listings[0];
+  const topListing = isLiveUser ? liveProducts[0] || null : shopListings[0] || state.listings[0];
 
   useEffect(() => {
     loadScriptFont(cardLang);
@@ -88,7 +124,7 @@ export function ShareShopPage() {
       ctx.fillText((myShop.shopName || 'Sapne Sach Shop').slice(0, 26), 218, 118);
 
       ctx.font = '600 32px "Noto Sans", sans-serif';
-      ctx.fillText(`📍 ${myShop.city || 'Chennai'}`, 218, 174);
+      if (myShop.city) ctx.fillText(`📍 ${myShop.city}`, 218, 174);
 
       // Story
       ctx.fillStyle = '#4A4338';
@@ -97,14 +133,16 @@ export function ShareShopPage() {
 
       const finishFooter = () => {
         // Price starting from
-        ctx.fillStyle = accent;
-        ctx.beginPath();
-        ctx.roundRect(60, 960, 420, 110, 24);
-        ctx.fill();
+        if (topListing?.price) {
+          ctx.fillStyle = accent;
+          ctx.beginPath();
+          ctx.roundRect(60, 960, 420, 110, 24);
+          ctx.fill();
 
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = '800 48px "Baloo 2", sans-serif';
-        ctx.fillText(`From ₹${topListing?.price || 450}`, 94, 1030);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '800 48px "Baloo 2", sans-serif';
+          ctx.fillText(`₹${topListing.price}+`, 94, 1030);
+        }
 
         ctx.fillStyle = '#1E1B4B';
         ctx.font = '700 34px "Noto Sans", sans-serif';
@@ -140,6 +178,24 @@ export function ShareShopPage() {
         img.onerror = finishFooter;
         img.src = topListing.photoUrl;
       } else {
+        // No photo: show the product name (or the shop's line) big in the middle, so the card is never empty.
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.roundRect(60, 360, W - 120, 500, 28);
+        ctx.fill();
+        ctx.textAlign = 'center';
+        ctx.font = '120px "Noto Color Emoji", sans-serif';
+        ctx.fillText('🛍️', W / 2, 560);
+        ctx.fillStyle = accent;
+        ctx.font = '800 56px "Baloo 2", "Noto Sans", sans-serif';
+        const mid = topListing?.title || myShop.shopName || '';
+        ctx.fillText(mid.slice(0, 28), W / 2, 700);
+        if (topListing?.title && shopListings.length + liveProducts.length > 1) {
+          ctx.fillStyle = '#6F6657';
+          ctx.font = '600 32px "Noto Sans", sans-serif';
+          ctx.fillText(`+ ${Math.max(shopListings.length, liveProducts.length) - 1}`, W / 2, 770);
+        }
+        ctx.textAlign = 'left';
         finishFooter();
       }
     };
@@ -156,7 +212,7 @@ export function ShareShopPage() {
     a.href = canvasRef.current.toDataURL('image/png');
     a.download = shareFilename;
     a.click();
-    showToast('Shop card downloaded!');
+    showToast(t('ui.ad.downloaded'));
   };
 
   const handleShareWa = async () => {
@@ -279,6 +335,22 @@ export function ShareShopPage() {
  * F9: Catalogue / price-list PDF (lazy-loaded jsPDF + QR)
  */
 export function CataloguePdfPage() {
+  const { state, isLiveUser, t } = useApp();
+  if (isLiveUser && !state.user?.hasShop) {
+    return (
+      <div>
+        <Seo title={`${t('catalogue.title')} | Sapne Sach`} canonicalPath="/me/catalogue" noindex />
+        <PageHeader title={t('catalogue.title')} backTo={-1} />
+        <div className="page-pad">
+          <NeedShop what={t('catalogue.title')} />
+        </div>
+      </div>
+    );
+  }
+  return <CataloguePdfInner />;
+}
+
+function CataloguePdfInner() {
   const { state, myShop, showToast, isLiveUser, t } = useApp();
   // Real accounts: only your own products (loaded by the editor). Demo: the sample listings.
   const [mine, setMine] = useState(null);

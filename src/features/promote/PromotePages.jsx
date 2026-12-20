@@ -6,6 +6,7 @@ import { FESTIVALS, SOCIAL_GUIDES } from '../../data/demoData';
 import { generateAdAssets } from '../../lib/aiEngine';
 import { LANGUAGES, loadScriptFont } from '../../lib/i18n';
 import { SITE_HOST, SITE_URL } from '../../config/site';
+import { loadMyProducts } from '../../lib/myProducts';
 import {
   AIChip,
   BottomSheet,
@@ -28,12 +29,49 @@ const POSTER_TEMPLATES = [
   { id: 'service', name: 'Service', badge: '🛠️ Trusted Service', bg: '#F5F3FF', band: '#4F46E5', text: '#FFFFFF', accent: '#F59E0B' },
 ];
 
+// Words printed ON the poster, in the ad's language (not the app's language).
+const POSTER_WORDS = {
+  en: { order: 'Order on WhatsApp', festival: '🪔 Festive Special', discount: '🏷️ Special Offer', new: '✨ New Arrival', handmade: '🧶 Handmade', food: '🍲 Homemade Fresh', service: '🛠️ Trusted Service' },
+  hi: { order: 'WhatsApp पर ऑर्डर करें', festival: '🪔 त्योहार स्पेशल', discount: '🏷️ ख़ास ऑफ़र', new: '✨ नया आया', handmade: '🧶 हाथ से बना', food: '🍲 घर का ताज़ा', service: '🛠️ भरोसेमंद सेवा' },
+  ta: { order: 'WhatsApp-இல் ஆர்டர் செய்யுங்கள்', festival: '🪔 பண்டிகை சிறப்பு', discount: '🏷️ சிறப்புச் சலுகை', new: '✨ புதிய வரவு', handmade: '🧶 கையால் செய்தது', food: '🍲 வீட்டுச் சுவை', service: '🛠️ நம்பகமான சேவை' },
+  bn: { order: 'WhatsApp-এ অর্ডার করুন', festival: '🪔 উৎসব স্পেশাল', discount: '🏷️ বিশেষ অফার', new: '✨ নতুন এসেছে', handmade: '🧶 হাতে তৈরি', food: '🍲 ঘরের তাজা', service: '🛠️ ভরসার পরিষেবা' },
+  kn: { order: 'WhatsApp ನಲ್ಲಿ ಆರ್ಡರ್ ಮಾಡಿ', festival: '🪔 ಹಬ್ಬದ ವಿಶೇಷ', discount: '🏷️ ವಿಶೇಷ ಆಫರ್', new: '✨ ಹೊಸ ಆಗಮನ', handmade: '🧶 ಕೈಯಿಂದ ಮಾಡಿದ್ದು', food: '🍲 ಮನೆಯ ತಾಜಾ', service: '🛠️ ನಂಬಿಕೆಯ ಸೇವೆ' },
+};
+
 export function AdMakerPage() {
-  const { state, myShop, showToast, setAdDraftSeed, t } = useApp();
+  const { state, myShop: ctxShop, isLiveUser, showToast, setAdDraftSeed, t } = useApp();
   const celebrate = useCelebrate();
   const canvasRef = useRef(null);
 
-  const [selectedListingId, setSelectedListingId] = useState(state.listings[0]?.id || 'list-1');
+  // Signed-in people advertise THEIR OWN products (not other sellers' market items).
+  const [myProducts, setMyProducts] = useState([]);
+  const [loadingProducts, setLoadingProducts] = useState(isLiveUser);
+  useEffect(() => {
+    if (!isLiveUser) return undefined;
+    let on = true;
+    loadMyProducts(state.user?.shopId)
+      .then((list) => on && setMyProducts(list.map((p) => ({ ...p, city: state.user?.city || '' }))))
+      .finally(() => on && setLoadingProducts(false));
+    return () => {
+      on = false;
+    };
+  }, [isLiveUser, state.user?.shopId]);
+  const products = isLiveUser ? myProducts : state.listings;
+  // The shop shown on the poster: your own shop, or your name if you have no shop yet.
+  const myShop = isLiveUser
+    ? state.user?.hasShop
+      ? { ...ctxShop, city: state.user?.city || ctxShop?.city || '' }
+      : { shopName: state.user?.name || 'Sapne Sach', city: state.user?.city || '', slug: '' }
+    : ctxShop;
+
+  const [selectedListingId, setSelectedListingId] = useState(isLiveUser ? 'custom' : state.listings[0]?.id || 'custom');
+  useEffect(() => {
+    if (isLiveUser && myProducts.length && selectedListingId === 'custom') setSelectedListingId(myProducts[0].id);
+  }, [myProducts]);
+  // "Write my own product": works even before you have a shop.
+  const [customTitle, setCustomTitle] = useState('');
+  const [customPrice, setCustomPrice] = useState('');
+  const [customPhoto, setCustomPhoto] = useState('');
   const [adLang, setAdLang] = useState(state.lang || 'ta');
   const [activeTab, setActiveTab] = useState('poster'); // poster | whatsapp | caption | reel
   const [templateId, setTemplateId] = useState('festival');
@@ -43,7 +81,16 @@ export function AdMakerPage() {
   const [overlayText, setOverlayText] = useState(state.adDraftSeed || '');
   const [assets, setAssets] = useState({ whatsapp: '', caption: '', reel: '', headline: '' });
 
-  const listing = state.listings.find((l) => l.id === selectedListingId) || state.listings[0];
+  const custom = {
+    id: 'custom',
+    title: customTitle.trim() || t('ui.ad.yourProduct'),
+    price: customPrice === '' ? '' : Number(customPrice),
+    photoUrl: customPhoto,
+    description: '',
+    city: myShop?.city || state.user?.city || '',
+  };
+  const listing = selectedListingId === 'custom' ? custom : products.find((l) => l.id === selectedListingId) || custom;
+  const words = POSTER_WORDS[adLang] || POSTER_WORDS.en;
   const tpl = POSTER_TEMPLATES.find((p) => p.id === templateId) || POSTER_TEMPLATES[0];
 
   useEffect(() => {
@@ -62,7 +109,7 @@ export function AdMakerPage() {
     return () => {
       active = false;
     };
-  }, [selectedListingId, adLang, overlayText]);
+  }, [selectedListingId, adLang, overlayText, customTitle, customPrice, myProducts]);
 
   // Render real PNG poster onto HTML5 Canvas (PRD Section 7.10)
   useEffect(() => {
@@ -96,17 +143,26 @@ export function AdMakerPage() {
       ctx.fillText(myShop?.shopName || 'Sapne Sach Shop', 36, 66);
 
       ctx.font = '600 21px "Noto Sans", sans-serif';
-      ctx.fillText(`${tpl.badge}  ·  ${listing.city}`, 36, 106);
+      ctx.fillText([words[tpl.id] || tpl.badge, listing.city].filter(Boolean).join('  ·  '), 36, 106);
 
-      // Product photo frame
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
+      // Product photo frame (a coloured box with a big emoji when there is no photo)
+      const finish = (img) => {
         const photoH = aspectRatio === '9:16' ? 540 : 320;
         ctx.save();
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(36, 160, W - 72, photoH);
-        ctx.drawImage(img, 46, 170, W - 92, photoH - 20);
+        if (img) {
+          ctx.drawImage(img, 46, 170, W - 92, photoH - 20);
+        } else {
+          ctx.fillStyle = customAccent || tpl.band;
+          ctx.globalAlpha = 0.15;
+          ctx.fillRect(46, 170, W - 92, photoH - 20);
+          ctx.globalAlpha = 1;
+          ctx.font = '120px "Noto Color Emoji", "Segoe UI Emoji", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText((words[tpl.id] || '✨').split(' ')[0], W / 2, 170 + (photoH - 20) / 2 + 42);
+          ctx.textAlign = 'left';
+        }
         ctx.restore();
 
         const titleY = 160 + photoH + 54;
@@ -117,10 +173,11 @@ export function AdMakerPage() {
 
         ctx.fillStyle = '#4A4338';
         ctx.font = '500 22px "Noto Sans", sans-serif';
-        ctx.fillText(listing.description.slice(0, 52), 36, titleY + 42);
+        if (listing.description) ctx.fillText(listing.description.slice(0, 52), 36, titleY + 42);
 
         const footerY = H - 118;
-        if (showPrice) {
+        const hasPrice = showPrice && listing.price !== '' && listing.price != null;
+        if (hasPrice) {
           ctx.fillStyle = tpl.accent;
           ctx.beginPath();
           ctx.roundRect(36, footerY, 220, 78, 20);
@@ -131,19 +188,27 @@ export function AdMakerPage() {
           ctx.fillText(`₹${listing.price}`, 64, footerY + 52);
         }
 
-        const ctaX = showPrice ? 286 : 36;
+        const ctaX = hasPrice ? 286 : 36;
         ctx.fillStyle = '#1E1B4B';
         ctx.font = '700 24px "Noto Sans", sans-serif';
-        ctx.fillText('Order via WhatsApp', ctaX, footerY + 34);
+        ctx.fillText(words.order, ctaX, footerY + 34);
         ctx.fillStyle = '#6F6657';
         ctx.font = '600 20px "Noto Sans", sans-serif';
         ctx.fillText(SITE_HOST, ctaX, footerY + 68);
       };
-      img.src = listing.photoUrl;
+      if (listing.photoUrl) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => finish(img);
+        img.onerror = () => finish(null);
+        img.src = listing.photoUrl;
+      } else {
+        finish(null);
+      }
     };
 
     drawPoster();
-  }, [listing, tpl, myShop, overlayText, adLang, aspectRatio, showPrice, customAccent]);
+  }, [selectedListingId, customTitle, customPrice, customPhoto, myProducts, tpl, overlayText, adLang, aspectRatio, showPrice, customAccent]);
 
   const handleDownloadPoster = () => {
     const canvas = canvasRef.current;
@@ -153,12 +218,12 @@ export function AdMakerPage() {
     a.href = url;
     a.download = `sapne-sach-${listing?.id || 'poster'}.png`;
     a.click();
-    showToast('Poster PNG downloaded!');
+    showToast(t('ui.ad.downloaded'));
   };
 
   const handleShare = async () => {
     celebrate('adShared', t('celebrate.adShared'));
-    const shareText = assets.whatsapp || `${listing?.title} - ₹${listing?.price}`;
+    const shareText = assets.whatsapp || `${listing?.title}${listing?.price !== '' ? ` - ₹${listing?.price}` : ''}`;
     try {
       if (navigator.share && canvasRef.current) {
         const blob = await new Promise((resolve) => canvasRef.current.toBlob(resolve, 'image/png'));
@@ -182,7 +247,7 @@ export function AdMakerPage() {
       await navigator.clipboard.writeText(txt);
       showToast(t('common.copied'));
     } catch {
-      showToast('Copy ready');
+      showToast(t('common.copied'));
     }
   };
 
@@ -194,19 +259,38 @@ export function AdMakerPage() {
         {/* Product & Language Pickers */}
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div>
-            <label className="ss-label">{t('promote.pickProduct')}</label>
-            <select
-              className="ss-select"
-              value={selectedListingId}
-              onChange={(e) => setSelectedListingId(e.target.value)}
-            >
-              {state.listings.map((l) => (
+            <label className="ss-label" htmlFor="ad-product">{t('promote.pickProduct')}</label>
+            <select id="ad-product" className="ss-select" value={selectedListingId} onChange={(e) => setSelectedListingId(e.target.value)}>
+              {products.map((l) => (
                 <option key={l.id} value={l.id}>
-                  {l.title} (₹{l.price})
+                  {l.title}{l.price !== '' && l.price != null ? ` (₹${l.price})` : ''}
                 </option>
               ))}
+              <option value="custom">✍️ {t('ui.ad.writeOwn')}</option>
             </select>
+            {isLiveUser && !loadingProducts && !myProducts.length && (
+              <p style={{ margin: '6px 0 0', fontSize: 'var(--fs-caption)', color: 'var(--ink-500)' }}>{t('ui.ad.noProducts')}</p>
+            )}
           </div>
+          {selectedListingId === 'custom' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <label className="ss-label" htmlFor="ad-title">{t('ui.ad.productName')}</label>
+              <input id="ad-title" className="ss-input" value={customTitle} maxLength={60} placeholder={t('ui.ad.productNameEg')} onChange={(e) => setCustomTitle(e.target.value)} />
+              <label className="ss-label" htmlFor="ad-price">{t('ui.ad.price')}</label>
+              <input id="ad-price" className="ss-input" inputMode="numeric" value={customPrice} placeholder="450" onChange={(e) => setCustomPrice(e.target.value.replace(/[^0-9]/g, '').slice(0, 7))} />
+              <label className="ss-label" htmlFor="ad-photo">{t('ui.ad.photo')}</label>
+              <input
+                id="ad-photo"
+                type="file"
+                accept="image/*"
+                className="ss-input"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) setCustomPhoto(URL.createObjectURL(f));
+                }}
+              />
+            </div>
+          )}
 
           <div>
             <label className="ss-label">{t('promote.adLanguage')}</label>
@@ -259,7 +343,7 @@ export function AdMakerPage() {
                   }}
                   className={`ss-chip ${templateId === p.id ? 'ss-chip-saffron' : ''}`}
                 >
-                  {p.name}
+                  {t(`ui.ad.tpl.${p.id}`)}
                 </button>
               ))}
             </div>
@@ -271,14 +355,14 @@ export function AdMakerPage() {
                   onClick={() => setAspectRatio('1:1')}
                   className={`ss-chip ${aspectRatio === '1:1' ? 'ss-chip-indigo' : ''}`}
                 >
-                  1:1 Post
+                  {t('ui.ad.square')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setAspectRatio('9:16')}
                   className={`ss-chip ${aspectRatio === '9:16' ? 'ss-chip-indigo' : ''}`}
                 >
-                  9:16 Status
+                  {t('ui.ad.status')}
                 </button>
               </div>
               <button
@@ -286,12 +370,12 @@ export function AdMakerPage() {
                 onClick={() => setShowPrice((v) => !v)}
                 className={`ss-chip ${showPrice ? 'ss-chip-saffron' : ''}`}
               >
-                {showPrice ? '₹ Price ON' : 'Price OFF'}
+                {showPrice ? t('ui.ad.priceOn') : t('ui.ad.priceOff')}
               </button>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--ink-500)' }}>Accent:</span>
+              <span style={{ fontSize: 'var(--fs-caption)', fontWeight: 700, color: 'var(--ink-500)' }}>{t('ui.ad.colour')}</span>
               {['#F59E0B', '#3730A3', '#2B7549', '#D97706'].map((col) => (
                 <button
                   key={col}
@@ -314,8 +398,8 @@ export function AdMakerPage() {
               className="ss-input"
               value={overlayText}
               onChange={(e) => setOverlayText(e.target.value)}
-              placeholder="Custom poster headline (optional)…"
-              aria-label="Custom poster headline"
+              placeholder={t('ui.ad.headline')}
+              aria-label={t('ui.ad.headline')}
             />
 
             <canvas
@@ -332,7 +416,7 @@ export function AdMakerPage() {
             />
 
             <div style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-500)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <MiddleTruncate text={`${(myShop?.slug || 'sapne-sach')}-poster-${tpl.id}_v1.png`} tailLength={10} />
+              <MiddleTruncate text={`${(myShop?.slug || 'sapne-sach')}-poster-${tpl.id}.png`} tailLength={10} />
             </div>
 
             <div className="ss-2col-stack">
@@ -348,7 +432,7 @@ export function AdMakerPage() {
               <SecondaryButton compact onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(assets.whatsapp || `${listing?.title || ''} - ₹${listing?.price || ''}`)}`, '_blank', 'noopener,noreferrer')}>
                 {t('ui.share.whatsapp')}
               </SecondaryButton>
-              <SecondaryButton compact onClick={() => window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`${SITE_URL}/shop/${myShop?.slug || myShop?.id || ''}`)}`, '_blank', 'noopener,noreferrer')}>
+              <SecondaryButton compact onClick={() => window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(myShop?.slug || myShop?.id ? `${SITE_URL}/shop/${myShop.slug || myShop.id}` : SITE_URL)}`, '_blank', 'noopener,noreferrer')}>
                 {t('ui.share.facebook')}
               </SecondaryButton>
             </div>

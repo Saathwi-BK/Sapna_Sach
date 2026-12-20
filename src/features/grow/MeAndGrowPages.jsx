@@ -35,6 +35,7 @@ import { generateUniqueSlug } from '../../lib/slug';
 import { Breadcrumbs, buildBreadcrumbJsonLd } from '../../components/seo/Breadcrumbs';
 import { Seo, buildShopSchema } from '../../components/seo/Seo';
 import { generateHelperReply } from '../../lib/aiEngine';
+import { NeedShop } from '../../components/ui/NeedShop';
 import {
   AIBox,
   BottomSheet,
@@ -163,20 +164,71 @@ export function MeHubPage() {
 }
 
 export function MyShopEditorPage() {
-  const { state, myShop, updateSellerProfile, showToast, t } = useApp();
+  const { state, isLiveUser, t } = useApp();
+  if (isLiveUser && !state.user?.hasShop) {
+    return (
+      <div>
+        <Seo title={`${t('me.brandKit')} | Sapne Sach`} canonicalPath="/me/shop" noindex />
+        <PageHeader title={t('me.brandKit')} backTo="/me" />
+        <div className="page-pad">
+          <NeedShop what={t('me.brandKit')} />
+        </div>
+      </div>
+    );
+  }
+  return <MyShopEditorInner />;
+}
+
+function MyShopEditorInner() {
+  const { state, myShop, isLiveUser, updateSellerProfile, showToast, t } = useApp();
   const navigate = useNavigate();
 
-  const [shopName, setShopName] = useState(myShop?.shopName || 'Lakshmi Home Bakes');
+  const [shopName, setShopName] = useState(myShop?.shopName || '');
   const [story, setStory] = useState(myShop?.story || '');
-  const [city, setCity] = useState(myShop?.city || 'Chennai');
+  const [city, setCity] = useState(myShop?.city || state.user?.city || '');
   const [palette, setPalette] = useState(myShop?.brandColors || BRAND_PALETTES[0]);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
-  const handleSave = () => {
-    const otherSlugs = state.sellers.filter((s) => s.id !== myShop.id).map((s) => s.slug);
-    const nextSlug = generateUniqueSlug(shopName, otherSlugs);
-    updateSellerProfile(myShop.id, { shopName, story, city, brandColors: palette, slug: nextSlug });
-    showToast('Brand kit saved!');
-    navigate(`/shop/${nextSlug}`);
+  // Real accounts: start from the shop saved on the server.
+  useEffect(() => {
+    if (!isLiveUser) return;
+    build.get('/shop').then((s) => {
+      if (!s) return;
+      if (s.name) setShopName(s.name);
+      if (s.description) setStory(s.description);
+    }).catch(() => {});
+  }, [isLiveUser]);
+
+  const handleSave = async () => {
+    if (shopName.trim().length < 2) {
+      setSaveError(t('ui.shopEdit.nameNeeded'));
+      return;
+    }
+    setSaveError('');
+    if (isLiveUser) {
+      setSaving(true);
+      try {
+        const cur = await build.get('/shop');
+        await build.put('/shop', {
+          name: shopName.trim(),
+          category: cur?.category || state.user?.shopCategory || 'other',
+          description: story.trim(),
+          languages: cur?.languages?.length ? cur.languages : [state.lang],
+          status: cur?.status || 'published',
+        });
+      } catch (e) {
+        setSaving(false);
+        setSaveError(e?.message || t('ui.signin.error'));
+        return;
+      }
+      setSaving(false);
+    }
+    const otherSlugs = state.sellers.filter((s) => s.id !== myShop?.id).map((s) => s.slug);
+    const nextSlug = isLiveUser ? myShop?.id : generateUniqueSlug(shopName, otherSlugs);
+    if (myShop?.id) updateSellerProfile(myShop.id, { shopName, story, city, brandColors: palette, ...(isLiveUser ? {} : { slug: nextSlug }) });
+    showToast(t('ui.shopEdit.saved'));
+    if (nextSlug) navigate(`/shop/${nextSlug}`);
   };
 
   return (
@@ -221,20 +273,20 @@ export function MyShopEditorPage() {
 
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div>
-            <label className="ss-label">Shop name</label>
+            <label className="ss-label">{t('ui.shopEdit.name')}</label>
             <input className="ss-input" value={shopName} onChange={(e) => setShopName(e.target.value)} />
           </div>
           <div>
-            <label className="ss-label">City / Area</label>
+            <label className="ss-label">{t('ui.shopEdit.city')}</label>
             <input className="ss-input" value={city} onChange={(e) => setCity(e.target.value)} />
           </div>
           <div>
-            <label className="ss-label">One-line story</label>
+            <label className="ss-label">{t('ui.shopEdit.story')}</label>
             <textarea className="ss-textarea" value={story} onChange={(e) => setStory(e.target.value)} />
           </div>
 
           <div>
-            <label className="ss-label">Brand colours (6 palettes)</label>
+            <label className="ss-label">{t('ui.shopEdit.colours')}</label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
               {BRAND_PALETTES.map((p) => (
                 <button
@@ -257,8 +309,9 @@ export function MyShopEditorPage() {
           </div>
         </div>
 
-        <PrimaryButton icon={Check} onClick={handleSave}>
-          {t('common.save')} & Preview Shop
+        {saveError && <p role="alert" style={{ color: 'var(--danger, #B42318)', margin: 0 }}>{saveError}</p>}
+        <PrimaryButton icon={Check} onClick={handleSave} loading={saving}>
+          {t('ui.shopEdit.save')}
         </PrimaryButton>
       </div>
     </div>
@@ -513,15 +566,15 @@ export function HealthScorePage() {
 
   // Live: Part 2's health score (feature 33), from fixed rules and Part 3's shop stats.
   const liveScore = useLive(() => build.get('/health-score'), []);
-  const PART_LABELS = { profile: 'Profile & Shop', response_time: 'Quick Replies', reviews: 'Orders & Reviews' };
+  const PART_LABELS = { profile: t('ui.health.profile'), response_time: t('ui.health.replies'), reviews: t('ui.health.reviews') };
   const score = liveScore.data?.score ?? (state.user?.hasShop ? 78 : 54);
   const factors = liveScore.data?.parts
     ? liveScore.data.parts.map((p) => ({ label: PART_LABELS[p.key] || p.key, pct: p.max ? Math.round((p.points / p.max) * 100) : 0 }))
     : [
-        { label: 'Profile & Story', pct: state.user?.skill ? 90 : 50 },
-        { label: 'Product Photos', pct: state.user?.hasShop ? 85 : 30 },
-        { label: 'Quick Replies', pct: 80 },
-        { label: 'Orders & Reviews', pct: 60 },
+        { label: t('ui.health.profile'), pct: state.user?.skill ? 90 : 50 },
+        { label: t('ui.health.photos'), pct: state.user?.hasShop ? 85 : 30 },
+        { label: t('ui.health.replies'), pct: 80 },
+        { label: t('ui.health.reviews'), pct: 60 },
       ];
 
   return (
@@ -563,11 +616,11 @@ export function HealthScorePage() {
           </div>
           <div style={{ flex: 1 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <h2 style={{ fontSize: 'var(--fs-h2)' }}>Growing steadily!</h2>
+              <h2 style={{ fontSize: 'var(--fs-h2)' }}>{score >= 70 ? t('ui.health.good') : score >= 30 ? t('ui.health.growing') : t('ui.health.start')}</h2>
               <EstimateChip />
             </div>
             <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)', marginTop: 4 }}>
-              Great start — adding 1 more daylight photo and sharing a festive poster can boost local orders.
+              {state.user?.hasShop ? t('ui.health.tipShop') : t('ui.health.tipNoShop')}
             </p>
           </div>
         </div>
@@ -583,7 +636,7 @@ export function HealthScorePage() {
 
         {liveScore.live && (
           <PrimaryButton compact onClick={() => navigate('/me/coach')}>
-            Get my weekly goals from the growth coach
+            {t('ui.health.coach')}
           </PrimaryButton>
         )}
 
@@ -591,8 +644,8 @@ export function HealthScorePage() {
         <h2 style={{ fontSize: 'var(--fs-h2)' }}>{t('health.tipsTitle')}</h2>
         <div className="ss-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
           <div>
-            <strong>Share your WhatsApp poster in 2 groups</strong>
-            <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>Takes 2 minutes, brings first enquiries</p>
+            <strong>{t('ui.health.task')}</strong>
+            <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)' }}>{t('ui.health.taskWhy')}</p>
           </div>
           <PrimaryButton compact onClick={() => navigate('/me/ads')}>
             {t('health.doNow')}
@@ -602,27 +655,27 @@ export function HealthScorePage() {
         {/* Smart Price Helper Calculator (PRD Section 7.23) */}
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 style={{ fontSize: 'var(--fs-h2)' }}>Smart Price Helper</h2>
+            <h2 style={{ fontSize: 'var(--fs-h2)' }}>{t('ui.health.priceTitle')}</h2>
             <EstimateChip />
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
             <div>
-              <label className="ss-label" style={{ fontSize: 'var(--fs-caption)' }}>Materials (₹)</label>
+              <label className="ss-label" style={{ fontSize: 'var(--fs-caption)' }}>{t('ui.health.materials')}</label>
               <input type="number" className="ss-input" value={materials} onChange={(e) => setMaterials(e.target.value)} />
             </div>
             <div>
-              <label className="ss-label" style={{ fontSize: 'var(--fs-caption)' }}>Packing (₹)</label>
+              <label className="ss-label" style={{ fontSize: 'var(--fs-caption)' }}>{t('ui.health.packing')}</label>
               <input type="number" className="ss-input" value={packaging} onChange={(e) => setPackaging(e.target.value)} />
             </div>
             <div>
-              <label className="ss-label" style={{ fontSize: 'var(--fs-caption)' }}>Hours</label>
+              <label className="ss-label" style={{ fontSize: 'var(--fs-caption)' }}>{t('ui.health.hours')}</label>
               <input type="number" className="ss-input" value={hours} onChange={(e) => setHours(e.target.value)} />
             </div>
           </div>
           <div className="ss-card" style={{ background: 'var(--info-bg)', borderColor: 'var(--info-border)' }}>
-            <strong style={{ color: 'var(--indigo-900)' }}>Suggested fair price: ₹{suggestedPrice}</strong>
+            <strong style={{ color: 'var(--indigo-900)' }}>{t('ui.health.fair', { n: suggestedPrice })}</strong>
             <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500, color: 'var(--ink-500)', marginTop: 2 }}>
-              Includes ₹{cost} base cost + time + 30% healthy profit margin. Nearby range: ₹{Math.round(suggestedPrice * 0.9)} – ₹{Math.round(suggestedPrice * 1.15)}.
+              {t('ui.health.fairWhy', { cost, lo: Math.round(suggestedPrice * 0.9), hi: Math.round(suggestedPrice * 1.15) })}
             </p>
           </div>
         </div>
@@ -632,14 +685,9 @@ export function HealthScorePage() {
 }
 
 export function HelperPage() {
-  const { state, t } = useApp();
+  const { state, isLiveUser, t } = useApp();
   const [messages, setMessages] = useState([
-    {
-      id: 'h1',
-      role: 'ai',
-      text: 'Namaste! Ask me anything by voice or text — pricing cakes, government schemes, or getting your first buyer.',
-      siteIds: ['udyam'],
-    },
+    { id: 'h1', role: 'ai', text: t('ui.helper.hello'), siteIds: ['udyam'] },
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -651,7 +699,18 @@ export function HelperPage() {
     setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: 'user', text: q }]);
     setLoading(true);
     try {
-      const reply = await generateHelperReply(q, state.lang);
+      let reply;
+      if (isLiveUser) {
+        // Real AI answer from the server (uses your shop and profile, and only trusted links).
+        try {
+          const r = await build.post('/assistant/chat', { message: q, language: state.lang }, { timeoutMs: 60000 });
+          reply = { text: [r?.answer, r?.nextStep ? `👉 ${r.nextStep}` : ''].filter(Boolean).join('\n\n'), siteIds: [] };
+        } catch (e) {
+          reply = { text: e?.code === 'ai_daily_limit' ? e.message : t('ui.helper.busy'), siteIds: [] };
+        }
+      } else {
+        reply = await generateHelperReply(q, state.lang);
+      }
       setMessages((prev) => [
         ...prev,
         { id: `a-${Date.now()}`, role: 'ai', text: reply.text, siteIds: reply.siteIds },
@@ -667,7 +726,7 @@ export function HelperPage() {
       <PageHeader title={t('helper.title')} backTo={-1} />
       <div className="page-pad">
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {['How do I price my cake?', 'Which scheme can I apply for?', 'How to get my first 5 buyers?'].map((chip) => (
+          {[t('ui.helper.q1'), t('ui.helper.q2'), t('ui.helper.q3')].map((chip) => (
             <button key={chip} type="button" className="ss-chip ss-chip-saffron" onClick={() => ask(chip)}>
               {chip}
             </button>
@@ -688,11 +747,11 @@ export function HelperPage() {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                   <strong style={{ fontSize: 'var(--fs-caption)', color: 'var(--indigo-700)' }}>
-                    {m.role === 'user' ? 'You' : t('helper.title')}
+                    {m.role === 'user' ? t('ui.helper.you') : t('helper.title')}
                   </strong>
                   {m.role === 'ai' && <InlineSpeak text={m.text} />}
                 </div>
-                <p>{m.text}</p>
+                <p style={{ whiteSpace: 'pre-wrap' }}>{m.text}</p>
               </div>
               {m.siteIds?.map((sid) => {
                 const site = TRUSTED_SITES.find((s) => s.id === sid);

@@ -164,32 +164,62 @@ a {
   flex-direction: column;
 }
 
+/* Laptop and computer: use the whole screen like a normal website.
+   Menu on the left, the page fills the rest; text columns stay readable. */
 @media (min-width: 920px) {
   .app-desktop-shell {
-    gap: 40px;
-    padding: 0 var(--space-6);
-    align-items: center;
+    --container-max: 980px;
+    justify-content: flex-start;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
   }
 
   .app-desktop-aside {
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    max-height: 100vh;
+    flex: 0 0 300px;
+    height: 100vh;
+    height: 100svh;
     overflow-y: auto;
-    max-width: 380px;
-    padding: var(--space-6);
-    gap: var(--space-6);
+    padding: var(--space-5, 20px) var(--space-4);
+    gap: var(--space-4);
+    border-right: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.55);
   }
 
   .app-phone-frame {
-    height: min(92vh, 860px);
-    height: min(92svh, 860px);
-    min-height: 680px;
-    border-radius: 32px;
-    border: 2px solid var(--line);
-    box-shadow: var(--shadow-indigo);
-    overflow: hidden;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    height: 100vh;
+    height: 100svh;
+  }
+
+  /* The left menu has every link, so the phone tab bar is not needed here. */
+  .app-desktop-shell .ss-tabbar {
+    display: none;
+  }
+
+  .app-desktop-shell .app-scroll-area {
+    padding-bottom: var(--space-8);
+  }
+
+  .app-desktop-shell .ss-helper-fab {
+    bottom: var(--space-6);
+    right: var(--space-6);
+  }
+
+  /* Pop-up sheets: a centred card instead of a full-width strip. */
+  .app-desktop-shell .ss-sheet-backdrop {
+    justify-content: center;
+    align-items: center;
+  }
+
+  .app-desktop-shell .ss-sheet {
+    max-width: 640px;
+    border-radius: var(--radius-sheet);
   }
 }
 

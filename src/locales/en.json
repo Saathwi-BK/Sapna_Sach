@@ -701,5 +701,12 @@
   "quiz.idea.handicrafts.2.name": "Handmade gift hampers",
   "quiz.idea.handicrafts.2.fit": "Popular for weddings and housewarmings.",
   "quiz.idea.handicrafts.3.name": "Wooden or clay home decor",
-  "quiz.idea.handicrafts.3.fit": "Sells well at local fairs."
+  "quiz.idea.handicrafts.3.fit": "Sells well at local fairs.",
+  "ui.signin.showPassword": "Show",
+  "ui.signin.hidePassword": "Hide",
+  "ui.signin.passwordHint": "At least 8 letters or numbers. Write it down: for your safety nobody can see your password later, not even us.",
+  "ui.signin.err.wrong_login": "Email or password is wrong. Tap 👁 Show to check what you typed. No account on this website yet? Tap \"New here? Create an account\".",
+  "ui.signin.err.email_taken": "This email already has an account. Tap \"I already have an account\" and sign in.",
+  "ui.signin.err.locked": "Too many wrong tries. Please wait 10 minutes and try again.",
+  "ui.signin.err.too_many_requests": "Too many tries. Please wait a few minutes."
 }

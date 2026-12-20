@@ -23,6 +23,7 @@ export function SignInPage() {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [newAccount, setNewAccount] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -37,7 +38,9 @@ export function SignInPage() {
     try {
       await fn();
     } catch (e) {
-      setError(e?.message || t('ui.signin.error'));
+      // Known server codes get a translated message; others show the server's own words.
+      const known = e?.code && t(`ui.signin.err.${e.code}`);
+      setError(known && known !== `ui.signin.err.${e.code}` ? known : (e?.message || t('ui.signin.error')));
     } finally {
       setBusy(false);
     }
@@ -133,7 +136,13 @@ export function SignInPage() {
             <label className="ss-label" htmlFor="email">{t('ui.signin.emailLabel')}</label>
             <input id="email" className="ss-input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             <label className="ss-label" htmlFor="password">{t('ui.signin.password')}</label>
-            <input id="password" className="ss-input" type="password" autoComplete={newAccount ? 'new-password' : 'current-password'} minLength={newAccount ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
+              <input id="password" className="ss-input" style={{ flex: 1, minWidth: 0 }} type={showPassword ? 'text' : 'password'} autoComplete={newAccount ? 'new-password' : 'current-password'} minLength={newAccount ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <button type="button" className="ss-btn ss-btn-secondary" style={{ whiteSpace: 'nowrap', width: 'auto', flex: '0 0 auto', paddingInline: 14 }} aria-pressed={showPassword} aria-controls="password" onClick={() => setShowPassword(!showPassword)}>
+                {showPassword ? `🙈 ${t('ui.signin.hidePassword')}` : `👁 ${t('ui.signin.showPassword')}`}
+              </button>
+            </div>
+            {newAccount && <p className="ss-muted" style={{ margin: 0, fontSize: 14 }}>{t('ui.signin.passwordHint')}</p>}
             <PrimaryButton type="submit" loading={busy}>{newAccount ? t('ui.signin.createAccount') : t('ui.signin.title')}</PrimaryButton>
             <SecondaryButton type="button" onClick={() => setNewAccount(!newAccount)}>
               {newAccount ? t('ui.signin.haveAccount') : t('ui.signin.newHere')}

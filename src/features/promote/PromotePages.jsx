@@ -5,7 +5,7 @@ import { useApp } from '../../context/AppContext';
 import { FESTIVALS, SOCIAL_GUIDES } from '../../data/demoData';
 import { generateAdAssets } from '../../lib/aiEngine';
 import { LANGUAGES, loadScriptFont } from '../../lib/i18n';
-import { SITE_HOST } from '../../config/site';
+import { SITE_HOST, SITE_URL } from '../../config/site';
 import {
   AIChip,
   BottomSheet,
@@ -343,6 +343,16 @@ export function AdMakerPage() {
                 {t('common.share')}
               </PrimaryButton>
             </div>
+            {/* Direct buttons too, for phones and computers where the share menu does not open. No account or approval needed. */}
+            <div className="ss-2col-stack">
+              <SecondaryButton compact onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(assets.whatsapp || `${listing?.title || ''} - ₹${listing?.price || ''}`)}`, '_blank', 'noopener,noreferrer')}>
+                {t('ui.share.whatsapp')}
+              </SecondaryButton>
+              <SecondaryButton compact onClick={() => window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`${SITE_URL}/shop/${myShop?.slug || myShop?.id || ''}`)}`, '_blank', 'noopener,noreferrer')}>
+                {t('ui.share.facebook')}
+              </SecondaryButton>
+            </div>
+            <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-500)' }}>{t('ui.share.instagramTip')}</span>
           </div>
         )}
 

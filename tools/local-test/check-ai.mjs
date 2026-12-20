@@ -49,7 +49,7 @@ const names = ((await list.json()).models ?? [])
 console.log(`Your key is valid. It lists ${names.length} models.\n`);
 
 // 2. Try the models the app uses, plus a few common "flash" ones the key lists.
-const wanted = [env.GEMINI_MODEL || 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+const wanted = [env.GEMINI_MODEL || 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
 const extra = names.filter((n) => /flash/.test(n) && !/tts|image|audio|live|embedding|thinking/.test(n)).slice(-4);
 const models = [...new Set([...wanted, ...extra])].slice(0, 9);
 

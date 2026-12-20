@@ -14,6 +14,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useApp } from '../../context/AppContext';
 import { DEMO_START_PLAN, TRUSTED_SITES } from '../../data/demoData';
+import { JOBS, categoryFromSkill } from '../../lib/jobs';
 import { Breadcrumbs, buildBreadcrumbJsonLd } from '../../components/seo/Breadcrumbs';
 import { UrgencyBadge } from '../../components/ui/UrgencyBadge';
 import { Seo } from '../../components/seo/Seo';
@@ -137,87 +138,39 @@ export function StartHubPage() {
   );
 }
 
+const JOB_EMOJI = { bakery: '🎂', sweets: '🍬', pickles: '🫙', tailoring: '🧵', beauty: '✨', catering: '🍱', handicrafts: '🪵' };
+// Text is in the locale files (quiz.q.*, quiz.o.*, quiz.idea.*). The work list is the same as the profile's.
 const QUIZ_QUESTIONS = [
-  {
-    key: 'skill',
-    title: 'Which skill feels easiest to start with?',
-    options: [
-      { id: 'food', label: 'Baking, cooking & pickles', emoji: '🎂' },
-      { id: 'tailor', label: 'Stitching, sarees & embroidery', emoji: '🧵' },
-      { id: 'craft', label: 'Handmade crafts & wood/decor', emoji: '🪵' },
-      { id: 'service', label: 'Mehendi, beauty or tuition', emoji: '✨' },
-    ],
-  },
-  {
-    key: 'budget',
-    title: 'How much can you spend to start?',
-    options: [
-      { id: 'low', label: 'Under ₹1,500', emoji: '🪙' },
-      { id: 'mid', label: '₹1,500 – ₹5,000', emoji: '💵' },
-      { id: 'high', label: '₹5,000 – ₹15,000', emoji: '💰' },
-    ],
-  },
-  {
-    key: 'hours',
-    title: 'Time you can give each day?',
-    options: [
-      { id: '2h', label: '1–2 hours (part-time)', emoji: '⏰' },
-      { id: '4h', label: '3–4 hours', emoji: '🌤️' },
-      { id: 'full', label: 'Full day', emoji: '☀️' },
-    ],
-  },
-  {
-    key: 'city',
-    title: 'Where will you sell first?',
-    options: [
-      { id: 'local', label: 'My street & apartments', emoji: '🏘️' },
-      { id: 'city', label: 'Across my city', emoji: '🏙️' },
-      { id: 'india', label: 'Ship across India', emoji: '📦' },
-    ],
-  },
-  {
-    key: 'buyer',
-    title: 'Who will buy most often?',
-    options: [
-      { id: 'families', label: 'Families & birthdays', emoji: '👨‍👩‍👧' },
-      { id: 'events', label: 'Weddings & festivals', emoji: '🪔' },
-      { id: 'shops', label: 'Local shops & offices', emoji: '🏪' },
-    ],
-  },
+  { key: 'skill', options: JOBS.map((id) => ({ id, labelKey: `ui.job.${id}`, emoji: JOB_EMOJI[id] })) },
+  { key: 'budget', options: [{ id: 'low', emoji: '🪙' }, { id: 'mid', emoji: '💵' }, { id: 'high', emoji: '💰' }] },
+  { key: 'hours', options: [{ id: '2h', emoji: '⏰' }, { id: '4h', emoji: '🌤️' }, { id: 'full', emoji: '☀️' }] },
+  { key: 'city', options: [{ id: 'local', emoji: '🏘️' }, { id: 'city', emoji: '🏙️' }, { id: 'india', emoji: '📦' }] },
+  { key: 'buyer', options: [{ id: 'families', emoji: '👨‍👩‍👧' }, { id: 'events', emoji: '🪔' }, { id: 'shops', emoji: '🏪' }] },
 ];
-
-const IDEA_BY_SKILL = {
-  food: [
-    { rank: 1, name: 'Home Eggless Party Cakes & Millet Bakes', fit: 'High margin per order, starts from your home oven.', effort: 'Medium · Pre-order only' },
-    { rank: 2, name: 'Small-Batch Homemade Pickles & Spice Powders', fit: 'Long shelf life, easy to gift during festivals.', effort: 'Low · Weekly batch' },
-    { rank: 3, name: 'Weekend Family Snack & Tiffin Box', fit: 'Steady repeat neighbours with ₹0 ad spend.', effort: 'Medium · Weekend focus' },
-  ],
-  tailor: [
-    { rank: 1, name: 'Custom Blouse & Kurti Alteration Studio', fit: 'Immediate local demand in every apartment block.', effort: 'Low · Steady cashflow' },
-    { rank: 2, name: 'Festive Saree Fall-Pico & Embroidery', fit: 'High seasonal demand during Pongal & weddings.', effort: 'Low · Home machine' },
-    { rank: 3, name: 'Kids Ethnic Wear & Return Gift Cloth Bags', fit: 'Great for bulk orders.', effort: 'Medium · 3-day turnaround' },
-  ],
-  craft: [
-    { rank: 1, name: 'Festive Toran & Haldi Marigold Decor Kits', fit: 'Lightweight, easy to photograph and share on WhatsApp.', effort: 'Low · Seasonal spike' },
-    { rank: 2, name: 'Handcrafted Wooden Spice Boxes & Trays', fit: 'Sells well on Meesho & local fairs.', effort: 'Medium' },
-    { rank: 3, name: 'Eco-Friendly Return Gift Hampers', fit: 'Popular for housewarmings & weddings.', effort: 'Low' },
-  ],
-  service: [
-    { rank: 1, name: 'Bridal & Festive Mehendi Appointments', fit: 'Very low material cost, high word-of-mouth.', effort: 'Low · Weekend bookings' },
-    { rank: 2, name: 'Home Saree Draping & Styling', fit: 'Pairs naturally with wedding season.', effort: 'Low' },
-    { rank: 3, name: 'Kids Hobby & Art Weekend Classes', fit: 'Predictable monthly fee from nearby families.', effort: 'Medium' },
-  ],
+// Effort level of each idea (1, 2, 3) for each work.
+const IDEA_EFFORT = {
+  bakery: ['medium', 'low', 'medium'], sweets: ['medium', 'low', 'medium'], pickles: ['low', 'low', 'low'],
+  tailoring: ['low', 'low', 'medium'], beauty: ['low', 'low', 'low'], catering: ['medium', 'medium', 'low'],
+  handicrafts: ['low', 'low', 'medium'],
 };
 
 export function QuizPage() {
-  const { t } = useApp();
+  const { t, state } = useApp();
   const navigate = useNavigate();
-  const [idx, setIdx] = useState(0);
-  const [answers, setAnswers] = useState({});
+  // The work chosen on the profile (if any) is used, so that question is skipped.
+  const profileJob = categoryFromSkill(state.user?.skill);
+  const [answers, setAnswers] = useState(profileJob ? { skill: profileJob } : {});
+  const [idx, setIdx] = useState(profileJob ? 1 : 0);
   const [done, setDone] = useState(false);
 
   const q = QUIZ_QUESTIONS[idx];
-  const ideas = IDEA_BY_SKILL[answers.skill || 'food'] || IDEA_BY_SKILL.food;
+  const job = JOBS.includes(answers.skill) ? answers.skill : 'bakery';
+  const ideas = IDEA_EFFORT[job].map((effort, i) => ({
+    rank: i + 1, effort,
+    name: t(`quiz.idea.${job}.${i + 1}.name`), fit: t(`quiz.idea.${job}.${i + 1}.fit`),
+  }));
+  const qTitle = q ? t(`quiz.q.${q.key}`) : '';
+  const optLabel = (opt) => t(opt.labelKey || `quiz.o.${opt.id}`);
 
   const pickOption = (optId) => {
     const next = { ...answers, [q.key]: optId };
@@ -241,9 +194,15 @@ export function QuizPage() {
         {!done ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h2 style={{ fontSize: 'var(--fs-h2)' }}>{q.title}</h2>
-              <InlineSpeak text={q.title} />
+              <h2 style={{ fontSize: 'var(--fs-h2)' }}>{qTitle}</h2>
+              <InlineSpeak text={qTitle} />
             </div>
+            {idx > 0 && answers.skill && (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <span className="ss-chip ss-chip-indigo">{t('quiz.forJob', { job: t(`ui.job.${answers.skill}`) })}</span>
+                <button type="button" className="ss-chip" onClick={() => setIdx(0)}>{t('quiz.changeJob')}</button>
+              </div>
+            )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {q.options.map((opt) => (
                 <button
@@ -261,7 +220,7 @@ export function QuizPage() {
                   }}
                 >
                   <span style={{ fontSize: 'var(--fs-display)' }}>{opt.emoji}</span>
-                  <strong style={{ color: 'var(--indigo-900)', fontSize: 'var(--fs-body)' }}>{opt.label}</strong>
+                  <strong style={{ color: 'var(--indigo-900)', fontSize: 'var(--fs-body)' }}>{optLabel(opt)}</strong>
                 </button>
               ))}
             </div>
@@ -270,6 +229,7 @@ export function QuizPage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
               <h2>{t('quiz.resultTitle')}</h2>
+              <span className="ss-chip ss-chip-indigo">{t('quiz.forJob', { job: t(`ui.job.${job}`) })}</span>
               <AIChip label={t('quiz.disclaimer')} />
             </div>
 
@@ -277,14 +237,14 @@ export function QuizPage() {
               <div key={idea.rank} className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span className="ss-chip ss-chip-saffron" style={{ minHeight: 28 }}>
-                    #{idea.rank} Fit
+                    {t('quiz.fit', { n: idea.rank })}
                   </span>
                   <InlineSpeak text={`${idea.name}. ${idea.fit}`} />
                 </div>
                 <h3 style={{ margin: 0, color: 'var(--indigo-900)', fontSize: 'var(--fs-h2)' }}>{idea.name}</h3>
                 <p style={{ fontSize: 'var(--fs-caption)', fontWeight: 500 }}>{idea.fit}</p>
                 <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--indigo-700)', fontWeight: 700 }}>
-                  Effort: {idea.effort}
+                  {t('quiz.effortLabel')}: {t(`quiz.effort.${idea.effort}`)}
                 </span>
               </div>
             ))}

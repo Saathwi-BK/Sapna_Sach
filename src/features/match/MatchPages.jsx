@@ -345,7 +345,7 @@ export function EventBundlePage() {
         {bundle && (
           <>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {bundle.eventType && <span className="ss-chip ss-chip-indigo">{bundle.eventType}</span>}
+              {bundle.eventType && <span className="ss-chip ss-chip-indigo">{tOr(t, `ui.evtype.${bundle.eventType}`, bundle.eventType)}</span>}
               {bundle.guests && <span className="ss-chip">{t('ui.ev.guests', { n: bundle.guests })}</span>}
               {bundle.eventDate && <span className="ss-chip">{bundle.eventDate}</span>}
               {bundle.budget && <span className="ss-chip">{t('ui.need.budget')}: ₹{Number(bundle.budget).toLocaleString('en-IN')}</span>}
@@ -353,7 +353,7 @@ export function EventBundlePage() {
             {bundle.parts.map((p) => (
               <div key={p.category + p.label} className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
-                  <span className="ss-chip ss-chip-indigo" style={{ minHeight: 26 }}>{t(`ui.cat.${p.category}`) !== `ui.cat.${p.category}` ? t(`ui.cat.${p.category}`) : p.label}</span>
+                  <span className="ss-chip ss-chip-indigo" style={{ minHeight: 26 }}>{tOr(t, `ui.evpart.${String(p.label).toLowerCase().replace(/[^a-z]+/g, '_').replace(/^_|_$/g, '')}`, tOr(t, `ui.cat.${p.category}`, p.label))}</span>
                   {p.estimate !== null && (
                     <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-700)' }}>
                       {t('ui.ev.estimate', { n: Number(p.estimate).toLocaleString('en-IN') })}
@@ -461,4 +461,10 @@ export function SupplierMatchPage() {
       </div>
     </div>
   );
+}
+
+// Translated text if the key exists, otherwise the given fallback (server text).
+function tOr(t, key, fallback) {
+  const v = t(key);
+  return v && v !== key ? v : fallback;
 }

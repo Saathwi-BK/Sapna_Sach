@@ -1,5 +1,7 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { LanguageSwitch } from './LanguageSwitch';
+import { StepsGuide } from './StepsGuide';
 import { speakAloud, stopSpeaking } from '../../lib/voicePrefs';
 import { AlertCircle, ArrowLeft, Info, Loader2, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -194,8 +196,9 @@ export function PageHeader({ title, subtitle, backTo, rightSlot }) {
           )}
         </div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
         {rightSlot}
+        <StepsGuide />
         <LanguageSwitch />
       </div>
     </header>
@@ -229,7 +232,9 @@ export function BottomSheet({ open, onClose, title, children }) {
 
   if (!open) return null;
 
-  return (
+  // Render over the whole app screen, so a sheet opened from a header or a small box is not cut off.
+  const host = typeof document !== 'undefined' ? document.querySelector('.app-phone-frame') : null;
+  const sheet = (
     <div className="ss-sheet-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
       <div
         ref={sheetRef}
@@ -253,6 +258,7 @@ export function BottomSheet({ open, onClose, title, children }) {
       </div>
     </div>
   );
+  return host ? createPortal(sheet, host) : sheet;
 }
 
 export function EmptyState({ message, actionLabel, onAction }) {

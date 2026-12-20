@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { LanguageSwitch } from '../../components/ui/LanguageSwitch';
+import { StepsGuide } from '../../components/ui/StepsGuide';
 import {
   ArrowRight,
   Award,
@@ -57,7 +58,8 @@ export function HomePage() {
       />
       <WalkthroughSheet screenKey="home" />
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 6 }}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginBottom: 6 }}>
+        <StepsGuide />
         <LanguageSwitch />
       </div>
 

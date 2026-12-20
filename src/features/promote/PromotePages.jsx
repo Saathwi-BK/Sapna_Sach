@@ -19,6 +19,7 @@ import { useCelebrate } from '../../components/ui/CelebrationLayer';
 import { MiddleTruncate } from '../../components/ui/MiddleTruncate';
 import { UrgencyBadge } from '../../components/ui/UrgencyBadge';
 import { Seo } from '../../components/seo/Seo';
+import { QRCodeCanvas } from 'qrcode.react';
 
 const POSTER_TEMPLATES = [
   { id: 'festival', name: 'Festival', badge: '🪔 Festive Special', bg: '#FEF3C7', band: '#D97706', text: '#FFFFFF', accent: '#1E1B4B' },
@@ -31,11 +32,11 @@ const POSTER_TEMPLATES = [
 
 // Words printed ON the poster, in the ad's language (not the app's language).
 const POSTER_WORDS = {
-  en: { order: 'Order on WhatsApp', festival: '🪔 Festive Special', discount: '🏷️ Special Offer', new: '✨ New Arrival', handmade: '🧶 Handmade', food: '🍲 Homemade Fresh', service: '🛠️ Trusted Service' },
-  hi: { order: 'WhatsApp पर ऑर्डर करें', festival: '🪔 त्योहार स्पेशल', discount: '🏷️ ख़ास ऑफ़र', new: '✨ नया आया', handmade: '🧶 हाथ से बना', food: '🍲 घर का ताज़ा', service: '🛠️ भरोसेमंद सेवा' },
-  ta: { order: 'WhatsApp-இல் ஆர்டர் செய்யுங்கள்', festival: '🪔 பண்டிகை சிறப்பு', discount: '🏷️ சிறப்புச் சலுகை', new: '✨ புதிய வரவு', handmade: '🧶 கையால் செய்தது', food: '🍲 வீட்டுச் சுவை', service: '🛠️ நம்பகமான சேவை' },
-  bn: { order: 'WhatsApp-এ অর্ডার করুন', festival: '🪔 উৎসব স্পেশাল', discount: '🏷️ বিশেষ অফার', new: '✨ নতুন এসেছে', handmade: '🧶 হাতে তৈরি', food: '🍲 ঘরের তাজা', service: '🛠️ ভরসার পরিষেবা' },
-  kn: { order: 'WhatsApp ನಲ್ಲಿ ಆರ್ಡರ್ ಮಾಡಿ', festival: '🪔 ಹಬ್ಬದ ವಿಶೇಷ', discount: '🏷️ ವಿಶೇಷ ಆಫರ್', new: '✨ ಹೊಸ ಆಗಮನ', handmade: '🧶 ಕೈಯಿಂದ ಮಾಡಿದ್ದು', food: '🍲 ಮನೆಯ ತಾಜಾ', service: '🛠️ ನಂಬಿಕೆಯ ಸೇವೆ' },
+  en: { scan: 'Scan to see all products', visit: 'Visit our shop', from: 'from', order: 'Order on WhatsApp', festival: '🪔 Festive Special', discount: '🏷️ Special Offer', new: '✨ New Arrival', handmade: '🧶 Handmade', food: '🍲 Homemade Fresh', service: '🛠️ Trusted Service' },
+  hi: { scan: 'सारा सामान देखने के लिए स्कैन करें', visit: 'हमारी दुकान पर आइए', from: 'से शुरू', order: 'WhatsApp पर ऑर्डर करें', festival: '🪔 त्योहार स्पेशल', discount: '🏷️ ख़ास ऑफ़र', new: '✨ नया आया', handmade: '🧶 हाथ से बना', food: '🍲 घर का ताज़ा', service: '🛠️ भरोसेमंद सेवा' },
+  ta: { scan: 'எல்லாப் பொருட்களையும் பார்க்க ஸ்கேன் செய்யுங்கள்', visit: 'எங்கள் கடைக்கு வாருங்கள்', from: 'முதல்', order: 'WhatsApp-இல் ஆர்டர் செய்யுங்கள்', festival: '🪔 பண்டிகை சிறப்பு', discount: '🏷️ சிறப்புச் சலுகை', new: '✨ புதிய வரவு', handmade: '🧶 கையால் செய்தது', food: '🍲 வீட்டுச் சுவை', service: '🛠️ நம்பகமான சேவை' },
+  bn: { scan: 'সব জিনিস দেখতে স্ক্যান করুন', visit: 'আমাদের দোকানে আসুন', from: 'থেকে', order: 'WhatsApp-এ অর্ডার করুন', festival: '🪔 উৎসব স্পেশাল', discount: '🏷️ বিশেষ অফার', new: '✨ নতুন এসেছে', handmade: '🧶 হাতে তৈরি', food: '🍲 ঘরের তাজা', service: '🛠️ ভরসার পরিষেবা' },
+  kn: { scan: 'ಎಲ್ಲ ವಸ್ತುಗಳನ್ನು ನೋಡಲು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ', visit: 'ನಮ್ಮ ಅಂಗಡಿಗೆ ಬನ್ನಿ', from: 'ರಿಂದ', order: 'WhatsApp ನಲ್ಲಿ ಆರ್ಡರ್ ಮಾಡಿ', festival: '🪔 ಹಬ್ಬದ ವಿಶೇಷ', discount: '🏷️ ವಿಶೇಷ ಆಫರ್', new: '✨ ಹೊಸ ಆಗಮನ', handmade: '🧶 ಕೈಯಿಂದ ಮಾಡಿದ್ದು', food: '🍲 ಮನೆಯ ತಾಜಾ', service: '🛠️ ನಂಬಿಕೆಯ ಸೇವೆ' },
 };
 
 export function AdMakerPage() {
@@ -63,6 +64,15 @@ export function AdMakerPage() {
       ? { ...ctxShop, city: state.user?.city || ctxShop?.city || '' }
       : { shopName: state.user?.name || 'Sapne Sach', city: state.user?.city || '', slug: '' }
     : ctxShop;
+
+  // Poster for the WHOLE shop (several products + QR) or for one product
+  const [mode, setMode] = useState('shop');
+  const shopProducts = isLiveUser
+    ? myProducts
+    : (state.listings.filter((l) => l.sellerId === ctxShop?.id).length ? state.listings.filter((l) => l.sellerId === ctxShop?.id) : state.listings);
+  const shopSlug = myShop?.slug || (isLiveUser ? state.user?.shopId : myShop?.id) || '';
+  const shopUrl = shopSlug ? `${SITE_URL}/shop/${shopSlug}` : SITE_URL;
+  const qrWrapRef = useRef(null);
 
   const [selectedListingId, setSelectedListingId] = useState(isLiveUser ? 'custom' : state.listings[0]?.id || 'custom');
   useEffect(() => {
@@ -202,10 +212,125 @@ export function AdMakerPage() {
       // Shop name and city
       ctx.fillStyle = ink;
       ctx.fillText(fitText(myShop?.shopName || 'Sapne Sach', W - 80, 46, 800, FONT_HEAD, 26), 40, 136);
-      if (listing.city) {
+      const cityName = mode === 'shop' ? myShop?.city || state.user?.city || '' : listing.city;
+      if (mode === 'shop' && overlayText) {
+        ctx.fillStyle = band;
+        ctx.fillText(fitText(overlayText, W - 80, 24, 700, FONT_BODY, 14), 40, 172);
+      } else if (cityName) {
         ctx.fillStyle = '#6F6657';
         ctx.font = `600 21px ${FONT_BODY}`;
-        ctx.fillText(`📍 ${listing.city}`, 40, 170);
+        ctx.fillText(`📍 ${cityName}`, 40, 170);
+      }
+
+      // ---------- Whole-shop poster: product grid + QR code ----------
+      const loadImg = (src) =>
+        new Promise((res) => {
+          if (!src) return res(null);
+          const im = new Image();
+          im.crossOrigin = 'anonymous';
+          im.onload = () => res(im);
+          im.onerror = () => res(null);
+          im.src = src;
+        });
+      const coverDraw = (im, x, y, w, h) => {
+        const sc = Math.max(w / im.width, h / im.height);
+        ctx.drawImage(im, x + (w - im.width * sc) / 2, y + (h - im.height * sc) / 2, im.width * sc, im.height * sc);
+      };
+      const emojiCard = (x, y, w, h, size) => {
+        const g = ctx.createLinearGradient(x, y, x + w, y + h);
+        g.addColorStop(0, band);
+        g.addColorStop(1, tpl.accent);
+        ctx.fillStyle = g;
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.beginPath();
+        ctx.arc(x + w / 2, y + h / 2, Math.min(w, h) * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = `${size}px "Noto Color Emoji", "Segoe UI Emoji", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(emoji, x + w / 2, y + h / 2 + 4);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+      };
+      const drawShop = async () => {
+        const items = shopProducts.slice(0, tall ? 6 : 4);
+        const imgs = await Promise.all(items.map((it) => loadImg(it.photoUrl)));
+        const footH = tall ? 170 : 124;
+        const footY = H - footH - 32;
+        const top = 196;
+        const bottom = footY - 22;
+        if (!items.length) {
+          ctx.save();
+          rr(40, top, W - 80, bottom - top, 26);
+          ctx.clip();
+          emojiCard(40, top, W - 80, bottom - top, tall ? 200 : 120);
+          ctx.restore();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.textAlign = 'center';
+          ctx.fillText(fitText(overlayText || words.visit, W - 140, tall ? 52 : 38, 800, FONT_HEAD), W / 2, bottom - 36);
+          ctx.textAlign = 'left';
+        } else {
+          const cols = items.length === 1 ? 1 : 2;
+          const rows = Math.ceil(items.length / cols);
+          const gap = 18;
+          const tw = (W - 80 - gap * (cols - 1)) / cols;
+          const th = (bottom - top - gap * (rows - 1)) / rows;
+          const textH = 70;
+          items.forEach((it, i) => {
+            const isLastAlone = cols === 2 && i === items.length - 1 && items.length % 2 === 1;
+            const x = isLastAlone ? 40 : 40 + (i % cols) * (tw + gap);
+            const w = isLastAlone ? W - 80 : tw;
+            const y = top + Math.floor(i / cols) * (th + gap);
+            ctx.save();
+            ctx.shadowColor = 'rgba(30,27,75,0.14)';
+            ctx.shadowBlur = 16;
+            ctx.shadowOffsetY = 5;
+            ctx.fillStyle = '#FFFFFF';
+            rr(x, y, w, th, 20);
+            ctx.fill();
+            ctx.restore();
+            ctx.save();
+            rr(x, y, w, th - textH, [20, 20, 0, 0]);
+            ctx.clip();
+            if (imgs[i]) coverDraw(imgs[i], x, y, w, th - textH);
+            else emojiCard(x, y, w, th - textH, Math.min(w, th - textH) * 0.42);
+            ctx.restore();
+            ctx.fillStyle = ink;
+            ctx.fillText(fitText(it.title || '', w - 28, 22, 700, FONT_HEAD, 20), x + 14, y + th - textH + 30);
+            if (showPrice && it.price !== '' && it.price != null) {
+              ctx.fillStyle = tpl.accent === '#1E1B4B' ? '#B23A2E' : tpl.accent;
+              ctx.font = `800 22px ${FONT_HEAD}`;
+              ctx.fillText(`₹${it.price}`, x + 14, y + th - 14);
+            }
+          });
+        }
+        // Footer: QR to the shop + how to order
+        ctx.save();
+        ctx.shadowColor = 'rgba(30,27,75,0.12)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 4;
+        ctx.fillStyle = '#FFFFFF';
+        rr(40, footY, W - 80, footH, 24);
+        ctx.fill();
+        ctx.restore();
+        const qr = qrWrapRef.current?.querySelector('canvas');
+        const q = footH - 24;
+        if (qr) ctx.drawImage(qr, 52, footY + 12, q, q);
+        const tx = 52 + q + 22;
+        const maxW = W - 40 - tx - 20;
+        ctx.fillStyle = ink;
+        ctx.fillText(fitText(`📱 ${words.scan}`, maxW, tall ? 28 : 22, 800, FONT_BODY, 14), tx, footY + (tall ? 50 : 38));
+        ctx.fillStyle = '#25A244';
+        ctx.fillText(fitText(`💬 ${words.order}`, maxW, tall ? 26 : 20, 700, FONT_BODY, 14), tx, footY + (tall ? 94 : 70));
+        ctx.fillStyle = '#6F6657';
+        ctx.font = `600 ${tall ? 22 : 17}px ${FONT_BODY}`;
+        ctx.fillText(SITE_HOST, tx, footY + (tall ? 134 : 100));
+      };
+      if (mode === 'shop') {
+        await drawShop();
+        return;
       }
 
       const finish = (img) => {
@@ -325,7 +450,7 @@ export function AdMakerPage() {
     };
 
     drawPoster();
-  }, [selectedListingId, customTitle, customPrice, customPhoto, myProducts, tpl, overlayText, adLang, aspectRatio, showPrice, customAccent]);
+  }, [mode, shopUrl, selectedListingId, customTitle, customPrice, customPhoto, myProducts, tpl, overlayText, adLang, aspectRatio, showPrice, customAccent]);
 
   const handleDownloadPoster = () => {
     const canvas = canvasRef.current;
@@ -376,6 +501,21 @@ export function AdMakerPage() {
         {/* Product & Language Pickers */}
         <div className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div>
+            <label className="ss-label">{t('ui.ad.whatFor')}</label>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" onClick={() => setMode('shop')} className={`ss-chip ${mode === 'shop' ? 'ss-chip-saffron' : ''}`}>
+                🏪 {t('ui.ad.wholeShop')}
+              </button>
+              <button type="button" onClick={() => setMode('product')} className={`ss-chip ${mode === 'product' ? 'ss-chip-saffron' : ''}`}>
+                📦 {t('ui.ad.oneProduct')}
+              </button>
+            </div>
+            {mode === 'shop' && isLiveUser && !loadingProducts && !myProducts.length && (
+              <p style={{ margin: '6px 0 0', fontSize: 'var(--fs-caption)', color: 'var(--ink-500)' }}>{t('ui.ad.shopNoProducts')}</p>
+            )}
+          </div>
+          {mode === 'product' && (
+          <div>
             <label className="ss-label" htmlFor="ad-product">{t('promote.pickProduct')}</label>
             <select id="ad-product" className="ss-select" value={selectedListingId} onChange={(e) => setSelectedListingId(e.target.value)}>
               {products.map((l) => (
@@ -389,7 +529,8 @@ export function AdMakerPage() {
               <p style={{ margin: '6px 0 0', fontSize: 'var(--fs-caption)', color: 'var(--ink-500)' }}>{t('ui.ad.noProducts')}</p>
             )}
           </div>
-          {selectedListingId === 'custom' && (
+          )}
+          {mode === 'product' && selectedListingId === 'custom' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <label className="ss-label" htmlFor="ad-title">{t('ui.ad.productName')}</label>
               <input id="ad-title" className="ss-input" value={customTitle} maxLength={60} placeholder={t('ui.ad.productNameEg')} onChange={(e) => setCustomTitle(e.target.value)} />
@@ -519,6 +660,9 @@ export function AdMakerPage() {
               aria-label={t('ui.ad.headline')}
             />
 
+            <div ref={qrWrapRef} style={{ display: 'none' }} aria-hidden="true">
+              <QRCodeCanvas value={shopUrl} size={300} bgColor="#FFFFFF" fgColor="#1E1B4B" includeMargin={false} />
+            </div>
             <canvas
               ref={canvasRef}
               role="img"

@@ -850,5 +850,9 @@
   "ui.helper.q1": "How do I price my product?",
   "ui.helper.q2": "Which government scheme can I apply for?",
   "ui.helper.q3": "How do I get my first 5 buyers?",
-  "ui.helper.you": "You"
+  "ui.helper.you": "You",
+  "ui.ad.whatFor": "What is this ad for?",
+  "ui.ad.wholeShop": "Whole shop",
+  "ui.ad.oneProduct": "One product",
+  "ui.ad.shopNoProducts": "Add products in My Shop to show them on your shop poster."
 }

@@ -8,7 +8,7 @@ const cache = new Map<string, { at: number; value: NewsResult[] }>();
 const HOUR = 3600_000;
 const EVENT_WORDS = '(fair OR mela OR exhibition OR expo OR festival OR habba OR utsav OR jatre OR santhe OR carnival OR "flea market" OR "food fest")';
 // Keep only headlines that name an event (drops property, traffic and job news).
-const EVENT_RE = /\b(fair|mela|exhibition|expo|festival|fest|habba|utsav|utsava|jatre|jatra|santhe|carnival|flea market|bazaar|parishe|celebration|summit|show)\b/i;
+const EVENT_RE = /\b(fair|mela|exhibition|expo|festival|fest|habba|utsav|utsava|jatre|jatra|santhe|carnival|flea market|bazaar|parishe|(flower|trade|food|craft|book|art) show)\b/i;
 
 export type NewsResult = { title: string; url: string; snippet: string; kind: 'news'; source: string; date: string };
 

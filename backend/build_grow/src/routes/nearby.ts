@@ -1,6 +1,7 @@
 // Near me, from outside Sapne Sach: real places (OpenStreetMap) and internet search (Gemini + Google Search).
 import { wikiExtracts, wikiSearch } from '../wiki.ts';
 import { newsSearch } from '../news.ts';
+import { englishPlace, englishPlacesInText } from '../placename.ts';
 import { AiLimitError } from '../../ai/functions.ts';
 import { z } from 'zod';
 import { route, HttpError, userLanguage } from '../lib.ts';
@@ -25,7 +26,10 @@ export const nearbyRoutes = [
   route({ method: 'post', path: '/nearby/search', features: [43, 14], summary: 'Search the internet for shops, buyers, fairs and festivals near an area (Gemini + Google Search, with sources)',
     body: z.object({ question: z.string().trim().min(3).max(300), area: z.string().trim().max(80).default('') }),
     sample: { answer: '1. Sample craft fair, Mysuru, 20 Jan', sources: [{ title: 'Example', url: 'https://example.com' }], fromInternet: true, label: 'From the internet. Please check before you rely on it.' },
-    handler: async ({ deps, user, body }) => {
+    handler: async ({ deps, user, body: raw }) => {
+      // Free search only knows English place names: "बेंगलुरु" → "Bengaluru" (in the area and in the question).
+      const area = await englishPlace(deps.fetch, raw.area);
+      const body = { ...raw, area, question: englishPlacesInText(raw.area && area !== raw.area ? raw.question.split(raw.area.trim()).join(area) : raw.question) };
       let googleError: string | undefined;
       if (deps.ai.canWebSearch) {
         try {
@@ -39,12 +43,15 @@ export const nearbyRoutes = [
       // No Gemini key, or Google failed: free results from Wikipedia straight away (real articles with links).
       // The short AI summary of these articles is a separate call (/nearby/summary), so a slow AI never hides the list.
       // Free sources, side by side: Google News feed (current events with dates) and Wikipedia (yearly events).
+      let failed = 0;
       const [news, wiki] = await Promise.all([
-        withTimeout(newsSearch(deps.fetch, body.question, body.area), 10_000).catch(() => []),
-        withTimeout(wikiSearch(deps.fetch, body.question, body.area), 10_000).catch(() => []),
+        withTimeout(newsSearch(deps.fetch, body.question, body.area), 10_000).catch(() => { failed++; return []; }),
+        withTimeout(wikiSearch(deps.fetch, body.question, body.area), 10_000).catch(() => { failed++; return []; }),
       ]);
       const results = [...news.slice(0, 6), ...wiki.map((w) => ({ ...w, kind: 'wiki' as const })).slice(0, 4)];
-      if (!results.length) throw new HttpError(503, 'search_unavailable', 'Internet search is busy right now. Please try again in a minute.');
+      // Both sources down: "busy". Sources answered but found nothing: say so, so the user changes the question.
+      if (!results.length && failed === 2) throw new HttpError(503, 'search_unavailable', 'Internet search is busy right now. Please try again in a minute.');
+      if (!results.length) throw new HttpError(404, 'search_no_results', `Nothing found for this question${body.area ? ` in ${body.area}` : ''}. Try other words, for example "festivals in ${body.area || 'Bengaluru'}".`);
       const provider = news.length ? (wiki.length ? 'news+wikipedia' : 'news') : 'wikipedia';
       return { answer: '', results, sources: results.map((r) => ({ title: r.title, url: r.url })), fromInternet: true, provider,
         canSummarise: deps.ai.canSummarise, googleError,

@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { englishCity } from '../lib/cityNames';
 import { LIVE, build, currentPosition, deal, find, hasSession, signOutLive } from '../lib/api';
 import { loadLiveState } from '../lib/liveSync';
 import { ensureLocaleLoaded, loadScriptFont, translate } from '../lib/i18n';
@@ -262,6 +263,7 @@ export function AppProvider({ children }) {
   /** Saves who I am + profile answers. Real accounts: to Part 2 (PUT /me/profile). */
   const saveProfile = async (patch) => {
     const clean = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== ''));
+    if (clean.city) clean.city = englishCity(clean.city); // store "Bengaluru", not "बेंगलुरु"
     const stage = clean.stage || state.user?.stage || 'beginner';
     const roleMode = stage === 'buyer' ? 'buyer' : state.user?.hasShop ? 'seller' : 'dreamer';
     updateUser({ ...clean, stage, roleMode });

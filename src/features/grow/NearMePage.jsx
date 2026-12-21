@@ -1,4 +1,5 @@
 import { categoryFromSkill } from '../../lib/jobs';
+import { englishCity, cityLabel } from '../../lib/cityNames';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Calendar, ExternalLink, Globe, LocateFixed, MapPin, Megaphone, Plus, RefreshCw, Search, Store, Users } from 'lucide-react';
 import { MicButton } from '../../components/voice/VoiceControls';
@@ -211,7 +212,7 @@ export function NearMePage() {
             </section>
 
             <OutsidePlaces place={place} radiusKm={radiusKm} category={category} />
-            <AskInternet area={u.city || (place.mine ? '' : 'Bengaluru')} category={category} askNow={festAsk} />
+            <AskInternet area={englishCity(u.city) || (place.mine ? '' : 'Bengaluru')} category={category} askNow={festAsk} />
 
             {/* Festivals */}
             <section className="ss-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }} aria-labelledby="nm-fests">
@@ -225,7 +226,7 @@ export function NearMePage() {
                 <span>{t('ui.near.noFestivals')}</span>
                 <SecondaryButton
                   onClick={() => {
-                    const where = u.city || (place.mine ? t('ui.web.myArea') : 'Bengaluru');
+                    const where = cityLabel(u.city || (place.mine ? '' : 'Bengaluru'), t) || t('ui.web.myArea');
                     setFestAsk({ q: t('ui.web.festQ', { where, cat: t(`ui.cat.${category || 'other'}`) }), at: Date.now() });
                     document.getElementById('ask-internet')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }}
@@ -326,7 +327,7 @@ function OutsidePlaces({ place, radiusKm, category }) {
 function AskInternet({ area, category, askNow }) {
   const { showToast, t } = useApp();
   const label = t(`ui.cat.${category || 'other'}`);
-  const where = area || t('ui.web.myArea');
+  const where = cityLabel(area, t) || t('ui.web.myArea');
   const suggestions = [
     t('ui.web.s1', { where }),
     t('ui.web.s2', { where, cat: label }),
@@ -358,7 +359,9 @@ function AskInternet({ area, category, askNow }) {
           .finally(() => setSummarising(false));
       }
     } catch (e) {
-      setResult({ error: t('ui.web.error'), detail: e?.message || '' });
+      if (e?.code === 'search_no_results') setResult({ error: t('ui.web.noResults'), detail: t('ui.web.noResultsHint', { where }) });
+      else if (e?.code === 'search_unavailable') setResult({ error: t('ui.web.error'), detail: t('ui.web.busyHint') });
+      else setResult({ error: t('ui.web.error'), detail: e?.message || '' });
     } finally {
       setBusy(false);
     }
